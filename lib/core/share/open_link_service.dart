@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
@@ -51,8 +52,10 @@ class OpenLinkService {
   }
 
   void _route(Uri uri) {
-    if (uri.scheme == 'zangetsu-remote' && uri.host == 'remote') {
-      _openRemote(uri);
+    final isRemotePairing =
+        uri.scheme == 'zangetsu-remote' && uri.host == 'remote';
+    if (isRemotePairing) {
+      if (!Platform.isAndroid) _openRemote(uri);
       return;
     }
     // A local video handed over from a file manager / Downloads ("Open with").
@@ -66,6 +69,7 @@ class OpenLinkService {
     // landing page). Same payload either way.
     final pair = PairLink.parse(uri);
     if (pair != null) {
+      if (Platform.isAndroid) return;
       if (pair.authority != AuthRoute.active.authority) {
         showGlobalSnack('Update both devices and try pairing again.');
         return;

@@ -49,11 +49,9 @@ class PhonePlayerIntentTest {
     }
 
     @Test
-    fun `phone keys do not collide with the TV player's`() {
-        // Both Activities read their own extras off their own Intent, so equal
-        // string values are harmless — this test exists to make a future
-        // "just share the constants" refactor fail loudly instead of quietly
-        // coupling the two players.
+    fun `phone playback intent keys remain stable`() {
+        // These values are shared with the Dart-to-native phone player bridge.
+        // Keep them stable so existing phone playback requests remain compatible.
         assertEquals("url", PhonePlayerIntent.EXTRA_URL)
         assertEquals("positionMs", PhonePlayerIntent.RESULT_POSITION)
         assertEquals("autoResume", PhonePlayerIntent.EXTRA_AUTO_RESUME)

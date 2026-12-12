@@ -28,19 +28,17 @@ if (hasReleaseKeystore) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-// Set ZANGETSU_NO_DISCORD=1 (CI nightly) when the proprietary Discord SDK is
-// absent: the AAR require becomes a warning, the JNI lib is skipped, and a
-// no-op DiscordPresenceBridge (src/noDiscord) keeps MainActivity compiling.
-// Dart already treats the missing channel as "presence unavailable", so the
-// nightly behaves like a build with Discord disabled.
-val noDiscord =
-    System.getenv("ZANGETSU_NO_DISCORD") == "1" || project.hasProperty("noDiscord")
+// Discord Rich Presence is opt-in because Kurenai has no configured app ID or
+// licensed SDK by default. The no-op bridge keeps the rest of the app usable.
+val withDiscord =
+    System.getenv("KURENAI_ENABLE_DISCORD") == "1" || project.hasProperty("withDiscord")
+val noDiscord = !withDiscord
 
 // CI nightly identity: separate package + launcher name so the nightly
 // installs ALONGSIDE the release build instead of showing up as an "update"
 // that overwrites it for release users.
 val isNightly =
-    System.getenv("ZANGETSU_NIGHTLY") == "1" || project.hasProperty("nightly")
+    System.getenv("KURENAI_NIGHTLY") == "1" || project.hasProperty("nightly")
 
 android {
     namespace = "com.spyou.watch_app"
@@ -63,13 +61,15 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.spyou.watch_app"
+        applicationId = "com.rxmdyrems.kurenai"
+        manifestPlaceholders["discordApplicationId"] =
+            System.getenv("KURENAI_DISCORD_APPLICATION_ID") ?: "0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        resValue("string", "app_name", if (isNightly) "Zangetsu Nightly" else "Zangetsu")
+        resValue("string", "app_name", if (isNightly) "Kurenai Nightly" else "Kurenai")
         if (noDiscord) {
             externalNativeBuild {
                 cmake {
@@ -285,14 +285,11 @@ val patchNextlib = tasks.register("patchNextlibLibNames") {
 // Bundles the CloudStream runtime so .cs3 plugins can be DexClassLoaded against
 // it. GPL-3.0 — see docs/cloudstream-integration-spec.md §7.
 dependencies {
-    // Phone remote QR pairing scanner (Apache-2.0, see NOTICE.md).
-    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
-    implementation("com.google.zxing:core:3.5.3")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     val discordSdk = rootProject.file("discord-sdk/discord_partner_sdk.aar")
     if (noDiscord) {
-        logger.warn("ZANGETSU_NO_DISCORD: skipping proprietary Discord SDK.")
+        logger.warn("Kurenai Discord Rich Presence is not configured; skipping its SDK.")
     } else {
         require(discordSdk.exists()) {
             "Discord SDK missing: run python3 tool/setup_discord_sdk.py /path/to/DiscordSocialSdk-1.10.19337.zip"
@@ -440,8 +437,8 @@ dependencies {
     // injekt-core is already on the implementation classpath and therefore
     // visible to testImplementation transitively — no extra declaration needed.
 
-    // ExoPlayer, powering both the fully-native TV player (TvPlayerActivity) and
-    // the legacy Flutter platform-view TV player (ExoPlayerView). 1.7.1 is the
+    // Media3 powers the Android native phone player and its Flutter platform-view.
+    // Version 1.7.1 is the
     // floor required by the prebuilt nextlib FFmpeg extension below; it's a stable
     // release CloudStream ships even newer (1.9.x), and — unlike the earlier
     // revert — the black screen it was blamed for is now known to be the Flutter
@@ -461,9 +458,8 @@ dependencies {
     // no source build). Version pairs with media3 1.7.1; nextlib 0.9.0 predates
     // the text-renderer crash later versions carry, so plain NextRenderersFactory
     // works (no Fixed* patch needed). Consumed ONLY by TvPlayerActivity, and only
-    // when the user opts into software decoding (default off, like CloudStream —
-    // whose own code disables it on TV by default "because of crashes"). Never
-    // touches the phone player or the Flutter platform-view player.
+    // when the user opts into software decoding. The native phone player uses
+    // this decoder path; the Flutter platform-view player has its own pipeline.
     // Local copy with the FFmpeg libs renamed, see patchNextlib above.
     implementation(files(patchedNextlib).builtBy(patchNextlib))
 }

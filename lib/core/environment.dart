@@ -1,48 +1,112 @@
 /// Public compile-time application settings.
 class Environment {
-  // Public Supabase configuration. Override for staging builds with --dart-define.
+  // Cloud auth is disabled unless a Kurenai-owned project is supplied at build time.
   static const String supabaseUrl = String.fromEnvironment(
-    'SUPABASE_URL',
-    defaultValue: 'https://eogwzrlfoercfwcfwlmv.supabase.co',
+    'KURENAI_SUPABASE_URL',
+    defaultValue: '',
   );
   static const String supabaseAnonKey = String.fromEnvironment(
-    'SUPABASE_ANON_KEY',
-    defaultValue:
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvZ3d6cmxmb2VyY2Z3Y2Z3bG12Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzNjgzODIsImV4cCI6MjA5OTk0NDM4Mn0.qr-nHnB9vb7BodP55XJ9-6Rwp__eOGCS6txhLiuWVZw',
+    'KURENAI_SUPABASE_ANON_KEY',
+    defaultValue: '',
   );
 
   // Keep saved sessions when the auth host changes.
-  static const String supabaseSessionStorageKey =
-      'sb-eogwzrlfoercfwcfwlmv-auth-token';
+  static const String supabaseSessionStorageKey = 'kurenai-auth-token';
 
   // Supabase issues auth tokens; all app cloud-data sync uses the VPS.
   static const String vpsSyncUrl = String.fromEnvironment(
-    'VPS_SYNC_URL',
-    defaultValue: 'https://sync.zangetsu.online',
+    'KURENAI_VPS_SYNC_URL',
+    defaultValue: '',
+  );
+
+  /// Optional Kurenai-owned Supabase-compatible auth endpoint for VPS routing.
+  static const String vpsAuthUrl = String.fromEnvironment(
+    'KURENAI_VPS_AUTH_URL',
+    defaultValue: '',
+  );
+
+  static Uri? get authRoutingManifestUrl {
+    final sync = Uri.tryParse(vpsSyncUrl);
+    if (sync?.scheme != 'https' ||
+        sync?.host.isNotEmpty != true ||
+        sync?.userInfo.isNotEmpty == true ||
+        sync?.hasQuery == true ||
+        sync?.hasFragment == true) {
+      return null;
+    }
+    return sync!.resolve('/auth-routing/v1.json');
+  }
+
+  static bool get vpsAuthConfigured {
+    final auth = Uri.tryParse(vpsAuthUrl);
+    return auth?.scheme == 'https' &&
+        auth?.host.isNotEmpty == true &&
+        auth?.userInfo.isEmpty == true &&
+        auth?.hasQuery == false &&
+        auth?.hasFragment == false;
+  }
+
+  /// True only when a Kurenai-owned Supabase project is supplied at build time.
+  static bool get supabaseConfigured {
+    final auth = Uri.tryParse(supabaseUrl);
+    return supabaseAnonKey.trim().isNotEmpty &&
+        auth?.scheme == 'https' &&
+        auth?.host.isNotEmpty == true &&
+        auth?.userInfo.isEmpty == true &&
+        auth?.hasQuery == false &&
+        auth?.hasFragment == false;
+  }
+
+  /// Account and cloud-sync stack stays disabled unless both Kurenai-owned
+  /// services are configured. Local storage and provider features need neither.
+  static bool get cloudServicesConfigured {
+    final sync = Uri.tryParse(vpsSyncUrl);
+    return supabaseConfigured &&
+        sync?.scheme == 'https' &&
+        sync?.host.isNotEmpty == true &&
+        sync?.userInfo.isEmpty == true &&
+        sync?.hasQuery == false &&
+        sync?.hasFragment == false;
+  }
+
+  /// Firebase analytics, crash reporting and push are opt-in and must use a
+  /// Kurenai-owned Firebase project supplied with this build.
+  static const bool firebaseEnabled = bool.fromEnvironment(
+    'KURENAI_ENABLE_FIREBASE',
+    defaultValue: false,
   );
 
   /// Password-reset landing page.
   /// Password-reset landing. Supabase now drives reset (via the auth `site_url`,
   /// which points at this same page); kept for reference. Not used by the
   /// Supabase AuthCubit, which calls `resetPasswordForEmail`.
-  static const String passwordResetUrl = 'https://zangetsu.online/';
+  static const String passwordResetUrl = String.fromEnvironment(
+    'KURENAI_PASSWORD_RESET_URL',
+    defaultValue: '',
+  );
 
-  /// Base of the Zangetsu website (landing + reset + the share "open" page).
-  static const String siteBaseUrl = 'https://zangetsu.online';
+  /// Optional base of Kurenai's website (landing + reset + share pages).
+  static const String siteBaseUrl = String.fromEnvironment(
+    'KURENAI_SITE_BASE_URL',
+    defaultValue: '',
+  );
 
   /// Share links point here. The page opens the app if installed (via the
   /// [openLinkScheme] scheme below), otherwise offers the download. Its domain
   /// uses the same domain as the password-reset page.
-  static const String siteOpenUrl = '$siteBaseUrl/open/';
+  static const String siteOpenUrl = String.fromEnvironment(
+    'KURENAI_SITE_OPEN_URL',
+    defaultValue: '',
+  );
 
-  /// TV pairing page on the website. Used when someone opens a shared/https
-  /// pair link in a browser; the page can hand off to the app via
-  /// `zangetsu://pair`. App-facing TV QRs encode the deeplink directly.
-  static const String sitePairUrl = '$siteBaseUrl/pair/';
+  /// Optional pairing page. Android phone-to-TV pairing is not supported.
+  static const String sitePairUrl = String.fromEnvironment(
+    'KURENAI_SITE_PAIR_URL',
+    defaultValue: '',
+  );
 
-  /// The "open" page redirects to `zangetsu://open?…`; an installed app catches
-  /// it (see [OpenLinkService] + the Android manifest intent-filter).
-  static const String openLinkScheme = trackerRedirectScheme; // 'zangetsu'
+  /// The optional "open" page redirects to this Kurenai app's URI scheme.
+  static const String openLinkScheme = trackerRedirectScheme;
   static const String openLinkHost = 'open';
   static const String pairLinkHost = 'pair';
 
@@ -57,20 +121,26 @@ class Environment {
   static const String backupsCollectionId = 'backups';
 
   // ── Tracker OAuth ──────────────────────────────────────────────────────────
-  // All redirects share the zangetsu:// scheme; each has its own host with a
+  // All redirects use the Kurenai `kurenai://` scheme; each has its own host with a
   // matching Android intent-filter. Client secrets are embedded where the
   // provider's token exchange requires it (MAL = PKCE, no secret; Simkl needs
   // one) — standard for these APIs and low-risk.
-  static const String trackerRedirectScheme = 'zangetsu';
+  static const String trackerRedirectScheme = 'kurenai';
 
   // AniList — implicit grant (token in URL fragment, 1-year, no secret).
-  static const String anilistClientId = '43052';
+  static const String anilistClientId = String.fromEnvironment(
+    'KURENAI_ANILIST_CLIENT_ID',
+    defaultValue: '',
+  );
   static const String anilistRedirectHost = 'anilist-auth';
   static String get anilistRedirectUri =>
       '$trackerRedirectScheme://$anilistRedirectHost';
 
   // MyAnimeList — OAuth2 PKCE (plain), no client secret.
-  static const String malClientId = 'ac006943589381143c4c4e54eac93a89';
+  static const String malClientId = String.fromEnvironment(
+    'KURENAI_MAL_CLIENT_ID',
+    defaultValue: '',
+  );
   static const String malRedirectHost = 'mal-auth';
   static String get malRedirectUri =>
       '$trackerRedirectScheme://$malRedirectHost';
@@ -78,15 +148,19 @@ class Environment {
   // Simkl wants these on EVERY request (url params + a real User-Agent), or
   // the call is invisible in their debug log and they can't help when
   // something breaks. See https://api.simkl.org/conventions/headers.
-  static const String simklAppName = 'zangetsu';
+  static const String simklAppName = 'kurenai';
   static const String simklApiHost = 'api.simkl.com';
   static const String simklDataHost = 'data.simkl.in';
 
   // Simkl — OAuth2 authorization-code (needs the secret to exchange the code).
-  static const String simklClientId =
-      '8b847b09206ccdb0b3de4cc1293d6dd7d355821f5c179c57315da8ba9030eb53';
-  static const String simklClientSecret =
-      '34ba8e5ac7c8a5c27926dfdf78205e5b913de9928361cb5a243558239298c96d';
+  static const String simklClientId = String.fromEnvironment(
+    'KURENAI_SIMKL_CLIENT_ID',
+    defaultValue: '',
+  );
+  static const String simklClientSecret = String.fromEnvironment(
+    'KURENAI_SIMKL_CLIENT_SECRET',
+    defaultValue: '',
+  );
   static const String simklRedirectHost = 'simkl-auth';
   static String get simklRedirectUri =>
       '$trackerRedirectScheme://$simklRedirectHost';
@@ -103,7 +177,10 @@ class Environment {
   // (the `.org` host; `api.mangabaka.org/.well-known/*` is 404). MangaBaka's
   // own API docs mention neither OAuth nor tokens, so prefer the discovery
   // document over the docs if they ever disagree.
-  static const String mangabakaClientId = 'EkBIEASsBsfRvPKGevUZIcRLSdubVHPK';
+  static const String mangabakaClientId = String.fromEnvironment(
+    'KURENAI_MANGABAKA_CLIENT_ID',
+    defaultValue: '',
+  );
   static const String mangabakaRedirectHost = 'mangabaka-auth';
   static String get mangabakaRedirectUri =>
       '$trackerRedirectScheme://$mangabakaRedirectHost';

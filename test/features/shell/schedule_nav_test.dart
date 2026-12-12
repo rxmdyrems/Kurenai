@@ -30,9 +30,11 @@ import 'package:watch_app/core/models/media_item.dart';
 import 'package:watch_app/core/playback/list_status_store.dart';
 import 'package:watch_app/core/playback/my_list.dart';
 import 'package:watch_app/core/playback/playback_prefs.dart';
+import 'package:watch_app/core/playback/resume_store.dart';
 import 'package:watch_app/core/playback/search_history.dart';
 import 'package:watch_app/core/playback/search_prefs.dart';
 import 'package:watch_app/core/playback/search_source_prefs.dart';
+import 'package:watch_app/core/playback/series_groups.dart';
 import 'package:watch_app/core/profiles/profile_shell_scope.dart';
 import 'package:watch_app/core/profiles/viewer_profile.dart';
 import 'package:watch_app/features/profiles/viewer_profiles_screen.dart';
@@ -80,8 +82,7 @@ class _FakeSourceRepository implements SourceRepository {
   Future<List<HomeSection>> home({
     String category = 'sub',
     String? sourceId,
-  }) async =>
-      throw UnimplementedError('_FakeSourceRepository.home — caught upstream');
+  }) async => const <HomeSection>[];
 
   @override
   String displayName(String sourceId) => sourceId;
@@ -138,6 +139,9 @@ class _FakeSearchPrefs extends ChangeNotifier implements SearchPrefs {
   // provider is loaded before searching it. These fakes are already "loaded".
   @override
   Future<bool> ensureSourceLoaded(String sourceId) async => true;
+
+  @override
+  String get tvSearchStyle => 'new';
 
   @override
   SearchLayout get layout => SearchLayout.vertical;
@@ -348,6 +352,8 @@ void main() {
     // 'app_flags' Hive box. Init Hive + mark it seen so that path no-ops
     // (mirrors production, where Hive is initialized before runApp).
     Hive.init('${Directory.systemTemp.path}/zangetsu_nav_test_hive');
+    await NavPrefs.init();
+    await Hive.box(NavPrefs.boxName).clear();
     await ViewerProfileStore.init();
     final flags = await Hive.openBox('app_flags');
     await flags.put('communitySheetSeen', true);
@@ -358,11 +364,15 @@ void main() {
     // waits on it directly. MyListScreen's header similarly needs a TrackerHub
     // (IndexedStack builds every tab eagerly, TrackerHub included).
     await Hive.openBox(PlaybackPrefs.boxName);
+    await ResumeStore.init();
+    await SeriesGroupStore.init();
 
     final dio = Dio();
     final fakeRepo = _FakeSourceRepository();
     activeSource = ActiveSourceCubit();
+    sl.registerSingleton<ActiveSourceCubit>(activeSource);
     authCubit = AuthCubit(SupabaseService());
+    authCubit.emit(const AuthState(status: AuthStatus.unauthenticated));
     // This suite reuses a fixed on-disk Hive dir (not a fresh temp dir) across
     // runs, so a mode persisted by an earlier run would otherwise leak in here
     // and start tests in the wrong mode.
@@ -386,6 +396,8 @@ void main() {
     sl.registerSingleton<HomeCubit>(HomeCubit(fakeRepo));
     sl.registerSingleton<ContentModeCubit>(contentMode);
     sl.registerSingleton<PlaybackPrefs>(PlaybackPrefs());
+    sl.registerSingleton<ResumeStore>(ResumeStore());
+    sl.registerSingleton<SeriesGroupStore>(SeriesGroupStore());
     sl.registerSingleton<TrackerHub>(TrackerHub(const []));
     sl.registerSingleton<SourceRepository>(fakeRepo);
     sl.registerSingleton<CatalogueRepository>(fakeRepo);
@@ -535,10 +547,16 @@ void main() {
   // Schedule left the dock for the card row on Home, beside the Manga/Novel
   // mode cards — two doors to one screen was the point of removing it — and
   // Sources took the slot it left, moved down from the Home header.
+  // Liquid navigation keeps animating, so advance transitions without waiting for idle.
+  Future<void> pumpHomeAnimations(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+  }
+
   testWidgets('the phone dock swapped Schedule for Sources', (tester) async {
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));
     await tester.pumpWidget(wrap(const RootShell()));
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
 
     expect(dockLabel('Schedule'), findsNothing);
     expect(dockLabel('Sources'), findsOneWidget);
@@ -549,10 +567,10 @@ void main() {
   ) async {
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));
     await tester.pumpWidget(wrap(const RootShell()));
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
 
     await tester.tap(dockLabel('Profile'));
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
 
     expect(find.byType(ViewerProfileHomeScreen), findsOneWidget);
     expect(find.byTooltip('Settings'), findsOneWidget);
@@ -606,8 +624,11 @@ void main() {
   // purely visual change quietly broke, and would break again:
   testWidgets('every dock tab keeps a tappable box and a name', (tester) async {
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+    final nav = NavPrefs();
+    await tester.runAsync(() => nav.setStyle(NavBarStyle.dock));
+    sl.registerSingleton<NavPrefs>(nav);
     await tester.pumpWidget(wrap(const RootShell()));
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
 
     // The dock keeps one clipped live blur behind its static frost surface.
     final dock = find.byKey(const ValueKey('dockPill'));
@@ -629,7 +650,7 @@ void main() {
     expect(taps, findsWidgets);
     addTearDown(DockScrollCollapse.reset);
     dockCollapsedByScroll.value = true;
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
 
     for (var i = 0; i < taps.evaluate().length; i++) {
       expect(
@@ -657,7 +678,7 @@ void main() {
   testWidgets('the dock never offers a Search tab', (tester) async {
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));
     await tester.pumpWidget(wrap(const RootShell()));
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
 
     expect(dockLabel('Search'), findsNothing);
   });
@@ -670,13 +691,16 @@ void main() {
       const ViewerProfile(id: kDefaultProfileId, name: 'Home'),
       const ViewerProfile(id: 'kids', name: 'Kids', isKids: true),
     ]);
+    final nav = NavPrefs();
+    await tester.runAsync(() => nav.setStyle(NavBarStyle.dock));
+    sl.registerSingleton<NavPrefs>(nav);
     await sl.unregister<ViewerProfileStore>();
     sl.registerSingleton<ViewerProfileStore>(profiles);
 
     await tester.pumpWidget(wrap(const RootShell()));
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
     await tester.longPress(dockLabel('Profile'));
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
 
     expect(
       find.byKey(const ValueKey('profile-switcher-sheet')),
@@ -689,7 +713,7 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey('profile-switcher-choice-kids')),
     );
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
 
     expect(profiles.activeId, 'kids');
   });
@@ -702,13 +726,16 @@ void main() {
       const ViewerProfile(id: kDefaultProfileId, name: 'Home'),
       const ViewerProfile(id: 'kids', name: 'Kids', isKids: true),
     ]);
+    final nav = NavPrefs();
+    await tester.runAsync(() => nav.setStyle(NavBarStyle.dock));
+    sl.registerSingleton<NavPrefs>(nav);
     await sl.unregister<ViewerProfileStore>();
     sl.registerSingleton<ViewerProfileStore>(profiles);
 
     await tester.pumpWidget(wrap(const RootShell()));
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
     await tester.longPress(dockLabel('Profile'));
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
 
     final sheet = find.byKey(const ValueKey('profile-switcher-sheet'));
     final optionsCard = find.byKey(
@@ -763,7 +790,7 @@ void main() {
     );
 
     await tester.tap(find.byKey(const ValueKey('profile-switcher-add')));
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
     expect(find.byType(ViewerProfilesScreen), findsOneWidget);
   });
 
@@ -772,24 +799,18 @@ void main() {
   ) async {
     sl.registerSingleton<AppMode>(const AppMode(isTv: true));
     await tester.pumpWidget(wrap(const RootShellTv()));
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
 
     // This fixture has zero loaded sources, so Home's initial focus lands on
     // its own "no sources yet" Browse button rather than the rail — the rail
     // only shows its text labels once expanded. LEFT from content opens it,
     // same bridge root_shell_tv_test.dart exercises directly.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await tester.pumpAndSettle();
+    await pumpHomeAnimations(tester);
 
     expect(find.text('Downloads'), findsOneWidget);
     expect(find.text('Schedule'), findsOneWidget);
   });
-
-  // Liquid navigation keeps animating, so advance transitions without waiting for idle.
-  Future<void> pumpHomeAnimations(WidgetTester tester) async {
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 2));
-  }
 
   testWidgets('phone dock mounts tabs on first visit and keeps them alive', (
     tester,

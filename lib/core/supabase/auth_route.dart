@@ -13,14 +13,16 @@ class AuthRoute {
     required this.authority,
     required this.generation,
     required this.anonKey,
+    this.vpsAuthUrl,
   });
 
   final String authority;
   final int generation;
   final String anonKey;
+  final String? vpsAuthUrl;
 
   String get url => authority == 'vps'
-      ? 'https://sb.zangetsu.online'
+      ? (vpsAuthUrl ?? Environment.vpsAuthUrl)
       : Environment.supabaseUrl;
 
   static const cloud = AuthRoute(
@@ -36,7 +38,7 @@ class AuthRoute {
     'anonKey': anonKey,
   };
 
-  static AuthRoute parse(String value) {
+  static AuthRoute parse(String value, {String? vpsAuthUrl}) {
     if (value.length > 16384) {
       throw const FormatException('Connection settings too large');
     }
@@ -62,6 +64,7 @@ class AuthRoute {
       authority: data['authority'] as String,
       generation: data['generation'] as int,
       anonKey: data['anonKey'] as String,
+      vpsAuthUrl: vpsAuthUrl,
     );
   }
 
@@ -93,25 +96,44 @@ class AuthRouteResolver {
     required this.preferences,
     required this.client,
     this.timeout = const Duration(milliseconds: 1200),
+    this.manifestUrlOverride,
+    this.vpsAuthUrlOverride,
   });
 
   static const cacheKey = 'auth_route_v1';
-  static final manifestUrl = Uri.parse(
-    '${Environment.vpsSyncUrl}/auth-routing/v1.json',
-  );
   final SharedPreferences preferences;
   final http.Client client;
   final Duration timeout;
+  final Uri? manifestUrlOverride;
+  final String? vpsAuthUrlOverride;
+
+  String get _vpsAuthUrl => vpsAuthUrlOverride ?? Environment.vpsAuthUrl;
+
+  bool get _vpsAuthConfigured {
+    final auth = Uri.tryParse(_vpsAuthUrl);
+    return auth?.scheme == 'https' &&
+        auth?.host.isNotEmpty == true &&
+        auth?.userInfo.isEmpty == true &&
+        auth?.hasQuery == false &&
+        auth?.hasFragment == false;
+  }
+
+  Uri? get _manifestUrl =>
+      manifestUrlOverride ?? Environment.authRoutingManifestUrl;
 
   Future<AuthRouteDecision> resolve() async {
     AuthRoute? cached;
     final raw = preferences.getString(cacheKey);
     if (raw != null) {
       try {
-        cached = AuthRoute.parse(raw);
+        cached = AuthRoute.parse(raw, vpsAuthUrl: _vpsAuthUrl);
       } on FormatException {
         /* Recover from the trusted manifest below. */
       }
+    }
+    if (cached?.authority == 'vps' && !_vpsAuthConfigured) {
+      await preferences.remove(cacheKey);
+      cached = null;
     }
     AuthRoute? remote;
     try {
@@ -141,8 +163,10 @@ class AuthRouteResolver {
   }
 
   Future<AuthRoute?> _fetch() async {
+    final url = _manifestUrl;
+    if (url == null) return null;
     final response = await client.send(
-      http.Request('GET', manifestUrl)..followRedirects = false,
+      http.Request('GET', url)..followRedirects = false,
     );
     if (response.statusCode != 200) {
       await response.stream.drain<void>();
@@ -155,6 +179,8 @@ class AuthRouteResolver {
       }
       bytes.addAll(chunk);
     }
-    return AuthRoute.parse(utf8.decode(bytes));
+    final route = AuthRoute.parse(utf8.decode(bytes), vpsAuthUrl: _vpsAuthUrl);
+    if (route.authority == 'vps' && !_vpsAuthConfigured) return null;
+    return route;
   }
 }

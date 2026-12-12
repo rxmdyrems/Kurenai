@@ -69,20 +69,6 @@ class SubtitleViewportTest {
         }
     }
 
-    @Test fun tvPlayerAttachesSubtitlesToItsViewport() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val intent = Intent(context, TvPlayerActivity::class.java)
-            .putExtra(TvPlayerActivity.EXTRA_URL, "file:///dev/null")
-        val controller = Robolectric.buildActivity(TvPlayerActivity::class.java, intent)
-            .create().start().resume()
-        try {
-            val view = controller.get().findViewById<PlayerView>(R.id.player_view)
-            assertSame(view, view.subtitleView!!.parent)
-        } finally {
-            controller.pause().stop().destroy()
-        }
-    }
-
     @Test fun embeddedPlayerAttachesSubtitlesToItsViewport() {
         val messenger = object : BinaryMessenger {
             override fun send(channel: String, message: ByteBuffer?) {}

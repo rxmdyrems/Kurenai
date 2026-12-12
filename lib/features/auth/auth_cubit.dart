@@ -8,6 +8,7 @@ import 'package:hive/hive.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, UserAttributes;
 
+import '../../core/environment.dart';
 import '../../core/supabase/auth_user.dart';
 import '../../core/supabase/supabase_service.dart';
 
@@ -73,9 +74,12 @@ class AuthState extends Equatable {
 /// Owns Supabase email/password auth and the account profile. Other features react
 /// to [isLoggedIn] via BlocBuilder/BlocListener.
 class AuthCubit extends Cubit<AuthState> {
-  AuthCubit(this._sb) : super(const AuthState());
+  AuthCubit(this._sb, {bool? cloudConfigured})
+    : _cloudConfigured = cloudConfigured ?? Environment.cloudServicesConfigured,
+      super(const AuthState());
 
   final SupabaseService _sb;
+  final bool _cloudConfigured;
 
   /// True when the Supabase client holds a session with a VALID (non-expired)
   /// token — i.e. one that can actually write to the cloud. Note a session can
@@ -85,8 +89,13 @@ class AuthCubit extends Cubit<AuthState> {
   /// [AuthState.isLoggedIn] can be true (from cache) while this is false — the
   /// "reconnect" state. Check this before a cloud sync.
   bool get hasLiveSession {
-    final s = _sb.client.auth.currentSession;
-    return s != null && !s.isExpired;
+    if (!_cloudConfigured) return false;
+    try {
+      final s = _sb.client.auth.currentSession;
+      return s != null && !s.isExpired;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Force a fresh, SERVER-VERIFIED session token. This is the only RELIABLE
@@ -98,7 +107,7 @@ class AuthCubit extends Cubit<AuthState> {
   /// - network error → keep whatever we have ([hasLiveSession]) so being offline
   ///   doesn't nag for a password.
   Future<bool> ensureFreshSession() async {
-    if (_sb.client.auth.currentSession == null)
+    if (!_cloudConfigured || _sb.client.auth.currentSession == null)
       return false; // nothing to refresh
     try {
       final res = await _sb.client.auth.refreshSession();
@@ -259,6 +268,11 @@ class AuthCubit extends Cubit<AuthState> {
   /// validate against Supabase in the background. Only when there is no cache
   /// (first run / signed out) do we await the network check.
   Future<void> restore() async {
+    if (!_cloudConfigured) {
+      _clearCachedUser();
+      emit(const AuthState(status: AuthStatus.unauthenticated));
+      return;
+    }
     final cached = _readCachedUser();
     if (cached != null) {
       emit(
@@ -324,6 +338,16 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<bool> login(String email, String password) async {
+    if (!_cloudConfigured) {
+      emit(
+        state.copyWith(
+          busy: false,
+          error: () =>
+              'Cloud account services are not configured for this build',
+        ),
+      );
+      return false;
+    }
     emit(state.copyWith(busy: true, error: () => null));
     try {
       await _sb.client.auth.signInWithPassword(
@@ -345,7 +369,8 @@ class AuthCubit extends Cubit<AuthState> {
   /// A Supabase session was established outside the normal login flow — e.g. the
   /// TV signed itself in via device pairing (`verifyOtp`). Adopt it and emit
   /// authenticated, exactly like a password login would.
-  Future<bool> adoptCurrentSession() => _emitFromCurrentUser();
+  Future<bool> adoptCurrentSession() =>
+      _cloudConfigured ? _emitFromCurrentUser() : Future.value(false);
 
   /// Re-establish a live session for the ALREADY-signed-in user by re-entering
   /// their password. Unlike [logout] + [login], this never signs out and never
@@ -353,6 +378,16 @@ class AuthCubit extends Cubit<AuthState> {
   /// account, then clears [AuthState.needsReconnect]. Used when the session
   /// lapsed but the cached user is intact. Returns true on success.
   Future<bool> reconnect(String password) async {
+    if (!_cloudConfigured) {
+      emit(
+        state.copyWith(
+          busy: false,
+          error: () =>
+              'Cloud account services are not configured for this build',
+        ),
+      );
+      return false;
+    }
     final email = state.user?.email;
     if (email == null || email.isEmpty) return false;
     emit(state.copyWith(busy: true, error: () => null));
@@ -394,6 +429,16 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<bool> signUp(String name, String email, String password) async {
+    if (!_cloudConfigured) {
+      emit(
+        state.copyWith(
+          busy: false,
+          error: () =>
+              'Cloud account services are not configured for this build',
+        ),
+      );
+      return false;
+    }
     emit(state.copyWith(busy: true, error: () => null));
     try {
       await _sb.client.auth.signUp(
@@ -433,6 +478,9 @@ class AuthCubit extends Cubit<AuthState> {
   /// Send a password-recovery email via Supabase. Does NOT touch auth state —
   /// it works while signed out. Returns null on success, or an error message.
   Future<String?> sendRecovery(String email) async {
+    if (!_cloudConfigured) {
+      return 'Cloud account services are not configured for this build';
+    }
     try {
       await _sb.client.auth.resetPasswordForEmail(email);
       return null;
@@ -444,16 +492,19 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<void> logout() async {
-    try {
-      await _sb.client.auth.signOut();
-    } catch (_) {
-      /* ignore — clear locally regardless */
+    if (_cloudConfigured) {
+      try {
+        await _sb.client.auth.signOut();
+      } catch (_) {
+        /* ignore — clear locally regardless */
+      }
     }
     _clearCachedUser();
     emit(const AuthState(status: AuthStatus.unauthenticated));
   }
 
   Future<bool> updateName(String name) async {
+    if (!_cloudConfigured) return false;
     try {
       final uid = _sb.currentUserId();
       if (uid == null) return false;
@@ -481,6 +532,16 @@ class AuthCubit extends Cubit<AuthState> {
   /// Upload a new profile picture from [path], store its object path in the
   /// profile row.
   Future<bool> updateAvatar(String path) async {
+    if (!_cloudConfigured) {
+      emit(
+        state.copyWith(
+          busy: false,
+          error: () =>
+              'Cloud account services are not configured for this build',
+        ),
+      );
+      return false;
+    }
     emit(state.copyWith(busy: true, error: () => null));
     try {
       final uid = _sb.currentUserId();

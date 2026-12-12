@@ -9,7 +9,9 @@ import '../../../l10n/l10n.dart';
 /// control" action per other participant; viewers see a read-only list.
 /// Rebuilds reactively via [AnimatedBuilder] on [controller].
 void showRoomParticipantsSheet(
-    BuildContext context, WatchTogetherController controller) {
+  BuildContext context,
+  WatchTogetherController controller,
+) {
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -53,8 +55,10 @@ class _RoomParticipantsSheet extends StatelessWidget {
                 ),
                 // Header.
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
                   child: Row(
                     children: [
                       const Icon(Icons.group, color: Colors.white70, size: 18),
@@ -79,7 +83,9 @@ class _RoomParticipantsSheet extends StatelessWidget {
                       if (context.mounted) {
                         Navigator.of(context).pop();
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(context.l10n.requestedControl)),
+                          SnackBar(
+                            content: Text(context.l10n.requestedControl),
+                          ),
                         );
                       }
                     },
@@ -129,11 +135,14 @@ class _RoomParticipantsSheet extends StatelessWidget {
                                 children: [
                                   if (isThisHost)
                                     _Chip(
-                                        label: context.l10n.hostBadge, color: Colors.amber),
+                                      label: context.l10n.hostBadge,
+                                      color: Colors.amber,
+                                    ),
                                   if (p.wantsControl && !isThisHost) ...[
                                     _Chip(
-                                        label: context.l10n.wantsControl,
-                                        color: Colors.blueAccent),
+                                      label: context.l10n.wantsControl,
+                                      color: Colors.blueAccent,
+                                    ),
                                   ],
                                 ],
                               ),
@@ -143,14 +152,19 @@ class _RoomParticipantsSheet extends StatelessWidget {
                                         Navigator.of(context).pop();
                                         await controller.grantControl(p.userId);
                                         if (context.mounted) {
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(SnackBar(
-                                            content: Text(
-                                                'Control given to ${p.name.isEmpty ? context.l10n.guest : p.name}'),
-                                          ));
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'Control given to ${p.name.isEmpty ? context.l10n.guest : p.name}',
+                                              ),
+                                            ),
+                                          );
                                         }
                                       },
-                                      child: Text(context.l10n.giveControl,
+                                      child: Text(
+                                        context.l10n.giveControl,
                                         style: TextStyle(
                                           color: Colors.greenAccent,
                                           fontSize: 12,
@@ -192,7 +206,9 @@ class _ViewerControlBanner extends StatelessWidget {
         color: Colors.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-            color: Colors.white.withValues(alpha: 0.1), width: 0.5),
+          color: Colors.white.withValues(alpha: 0.1),
+          width: 0.5,
+        ),
       ),
       child: Row(
         children: [
@@ -209,15 +225,15 @@ class _ViewerControlBanner extends StatelessWidget {
             style: TextButton.styleFrom(
               backgroundColor: Colors.blueAccent.withValues(alpha: 0.85),
               foregroundColor: Colors.white,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            child: Text(context.l10n.requestControl,
+            child: Text(
+              context.l10n.requestControl,
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
@@ -299,16 +315,19 @@ class RoomStrip extends StatelessWidget {
           GestureDetector(
             onTap: () {
               Clipboard.setData(
-                  ClipboardData(text: 'zangetsu://room/${room.code}'));
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(context.l10n.inviteCopied)));
+                ClipboardData(text: 'kurenai://room/${room.code}'),
+              );
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(context.l10n.inviteCopied)),
+              );
             },
             child: const Icon(Icons.copy, size: 12, color: Colors.white54),
           ),
           const SizedBox(width: 8),
           InkWell(
             onTap: () => controller.leave(),
-            child: Text(context.l10n.leave,
+            child: Text(
+              context.l10n.leave,
               style: TextStyle(color: Colors.redAccent, fontSize: 12),
             ),
           ),
@@ -320,7 +339,9 @@ class RoomStrip extends StatelessWidget {
 
 /// Opens a full-width keyboard-aware bottom sheet for Watch Together chat.
 void showRoomChatSheet(
-    BuildContext context, WatchTogetherController controller) {
+  BuildContext context,
+  WatchTogetherController controller,
+) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -368,8 +389,9 @@ class _RoomChatSheetState extends State<_RoomChatSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding:
-          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         decoration: const BoxDecoration(
           color: Color(0xE6121212),
@@ -394,14 +416,20 @@ class _RoomChatSheetState extends State<_RoomChatSheet> {
               ),
               // Header.
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
                 child: Row(
                   children: [
-                    const Icon(Icons.chat_bubble_outline,
-                        color: Colors.white70, size: 18),
+                    const Icon(
+                      Icons.chat_bubble_outline,
+                      color: Colors.white70,
+                      size: 18,
+                    ),
                     const SizedBox(width: 8),
-                    Text(context.l10n.roomChat,
+                    Text(
+                      context.l10n.roomChat,
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 15,
@@ -433,7 +461,9 @@ class _RoomChatSheetState extends State<_RoomChatSheet> {
                             controller: _scrollCtrl,
                             shrinkWrap: true,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 8),
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
                             itemCount: messages.length,
                             itemBuilder: (context, i) =>
                                 _ChatBubble(message: messages[i]),
@@ -451,15 +481,21 @@ class _RoomChatSheetState extends State<_RoomChatSheet> {
                       child: TextField(
                         controller: _textCtrl,
                         style: const TextStyle(
-                            color: Colors.white, fontSize: 14),
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
                         decoration: InputDecoration(
                           hintText: context.l10n.message,
                           hintStyle: const TextStyle(
-                              color: Colors.white38, fontSize: 14),
+                            color: Colors.white38,
+                            fontSize: 14,
+                          ),
                           filled: true,
                           fillColor: Colors.white.withValues(alpha: 0.08),
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(24),
                             borderSide: BorderSide.none,
@@ -471,8 +507,11 @@ class _RoomChatSheetState extends State<_RoomChatSheet> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.send_rounded,
-                          color: Colors.white70, size: 22),
+                      icon: const Icon(
+                        Icons.send_rounded,
+                        color: Colors.white70,
+                        size: 22,
+                      ),
                       onPressed: _send,
                       splashRadius: 20,
                     ),
@@ -494,11 +533,7 @@ class _RoomChatSheetState extends State<_RoomChatSheet> {
 /// whenever the [WatchTogetherController] notifies. Wrap in a [StatefulWidget]
 /// so the [TextEditingController] is properly disposed.
 class RoomChatPanel extends StatefulWidget {
-  const RoomChatPanel({
-    super.key,
-    required this.controller,
-    this.onClose,
-  });
+  const RoomChatPanel({super.key, required this.controller, this.onClose});
 
   final WatchTogetherController controller;
   final VoidCallback? onClose;
@@ -557,8 +592,9 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
                   border: Border(
-                    bottom:
-                        BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                    bottom: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.1),
+                    ),
                   ),
                 ),
                 child: Row(
@@ -574,8 +610,11 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close,
-                          color: Colors.white70, size: 20),
+                      icon: const Icon(
+                        Icons.close,
+                        color: Colors.white70,
+                        size: 20,
+                      ),
                       onPressed: () => widget.onClose?.call(),
                       splashRadius: 18,
                       padding: EdgeInsets.zero,
@@ -592,13 +631,17 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
                         child: Text(
                           context.l10n.noMessagesYet,
                           style: const TextStyle(
-                              color: Colors.white38, fontSize: 12),
+                            color: Colors.white38,
+                            fontSize: 12,
+                          ),
                         ),
                       )
                     : ListView.builder(
                         controller: _scrollCtrl,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
                         itemCount: messages.length,
                         itemBuilder: (context, i) =>
                             _ChatBubble(message: messages[i]),
@@ -614,15 +657,21 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
                       child: TextField(
                         controller: _textCtrl,
                         style: const TextStyle(
-                            color: Colors.white, fontSize: 13),
+                          color: Colors.white,
+                          fontSize: 13,
+                        ),
                         decoration: InputDecoration(
                           hintText: context.l10n.message,
                           hintStyle: const TextStyle(
-                              color: Colors.white38, fontSize: 13),
+                            color: Colors.white38,
+                            fontSize: 13,
+                          ),
                           filled: true,
                           fillColor: Colors.white.withValues(alpha: 0.08),
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(20),
                             borderSide: BorderSide.none,
@@ -634,8 +683,11 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.send_rounded,
-                          color: Colors.white70, size: 20),
+                      icon: const Icon(
+                        Icons.send_rounded,
+                        color: Colors.white70,
+                        size: 20,
+                      ),
                       onPressed: _send,
                       splashRadius: 20,
                     ),

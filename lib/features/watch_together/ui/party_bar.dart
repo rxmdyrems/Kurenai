@@ -23,10 +23,14 @@ class PartyBar extends StatelessWidget {
         final room = controller.room;
         if (room == null) return const SizedBox.shrink();
 
-        final roleLabel = controller.isHost ? 'Hosting' : context.l10n.statusWatching;
+        final roleLabel = controller.isHost
+            ? 'Hosting'
+            : context.l10n.statusWatching;
         final code = room.code;
         final count = controller.participants.length;
-        final modeLabel = controller.mode == 'playing' ? 'Playing' : 'Choosing…';
+        final modeLabel = controller.mode == 'playing'
+            ? 'Playing'
+            : 'Choosing…';
 
         return Material(
           color: Colors.black87,
@@ -88,7 +92,7 @@ class PartyBar extends StatelessWidget {
   }
 
   Future<void> _copyInvite(String code) async {
-    await Clipboard.setData(ClipboardData(text: 'zangetsu://room/$code'));
+    await Clipboard.setData(ClipboardData(text: 'kurenai://room/$code'));
     final ctx = rootNavigatorKey.currentState?.overlay?.context;
     if (ctx == null) return;
     rootMessengerKey.currentState?.showSnackBar(

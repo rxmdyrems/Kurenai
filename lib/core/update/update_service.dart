@@ -10,7 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-/// A newer release found on GitHub (or the Codeberg backup).
+/// A newer release found on Kurenai's GitHub repository.
 class UpdateInfo {
   const UpdateInfo({
     required this.version,
@@ -41,20 +41,16 @@ class UpdateInfo {
   final bool isPrerelease;
 }
 
-/// In-app updater: checks the public GitHub Releases of the app repo, compares
-/// the latest tag to the running build, downloads the matching APK and hands it
-/// to the Android package installer. The repo is public, so no token is needed.
+/// In-app updater: checks Kurenai's public GitHub Releases, compares the latest
+/// tag to the running build, downloads a matching APK and hands it to Android.
+/// Until Kurenai publishes releases, this safely reports no update.
 class UpdateService {
-  static const String _repo = 'Spyou/Zangetsu';
-  // GitHub first, Codeberg as a backup if GitHub is unreachable. Both return
-  // the same release JSON shape (Forgejo mirrors GitHub's API).
+  static const String _repo = 'rxmdyrems/Kurenai';
   static const List<String> _latestUrls = [
     'https://api.github.com/repos/$_repo/releases/latest',
-    'https://codeberg.org/api/v1/repos/VIP-Potato/Zangetsu/releases/latest',
   ];
   static const List<String> _releasesUrls = [
     'https://api.github.com/repos/$_repo/releases?per_page=10',
-    'https://codeberg.org/api/v1/repos/VIP-Potato/Zangetsu/releases?limit=10',
   ];
   static const String _boxName = 'updates';
   static const String _skipKey = 'skippedVersion';
@@ -171,7 +167,7 @@ class UpdateService {
     void Function(double progress)? onProgress,
   }) async {
     final dir = await getTemporaryDirectory();
-    final path = '${dir.path}/zangetsu-update.apk';
+    final path = '${dir.path}/kurenai-update.apk';
     final file = File(path);
     if (await file.exists()) await file.delete(); // drop any stale partial
     await _dio.download(

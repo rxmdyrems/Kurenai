@@ -133,6 +133,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
   /// query). Cleared when we return to idle or dispose, so Home's double-back
   /// and Settings' own intercept are not left stuck.
   bool _ownsIntercept = false;
+  bool _activeInTree = true;
 
   @override
   void initState() {
@@ -160,9 +161,21 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
 
   /// Rebuilds immediately when the saved Classic/New preference changes.
   void _onStyleChanged() {
-    if (!mounted) return;
+    if (!mounted || !_activeInTree) return;
     _syncShellBackIntercept(context.read<SearchBloc>().state);
     setState(() {});
+  }
+
+  @override
+  void deactivate() {
+    _activeInTree = false;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _activeInTree = true;
   }
 
   @override
@@ -182,7 +195,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
   }
 
   void _onStreamKind() {
-    if (!mounted) return;
+    if (!mounted || !_activeInTree) return;
     if (!_isActiveShellTab) return;
     setState(() {});
   }

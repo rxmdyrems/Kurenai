@@ -31,10 +31,14 @@ void main() {
 
   AuthRouteResolver resolver(Map<String, dynamic>? data) => AuthRouteResolver(
     preferences: prefs,
+    manifestUrlOverride: Uri.parse(
+      'https://sync.kurenai.example/auth-routing/v1.json',
+    ),
+    vpsAuthUrlOverride: 'https://sb.kurenai.example',
     client: MockClient((request) async {
       expect(request.followRedirects, isFalse);
       expect(request.headers.containsKey('authorization'), isFalse);
-      expect(request.url.host, 'sync.zangetsu.online');
+      expect(request.url.host, 'sync.kurenai.example');
       return http.Response(
         data == null ? '' : jsonEncode(data),
         data == null ? 404 : 200,
@@ -49,9 +53,24 @@ void main() {
     expect(decision.changed, isFalse);
   });
 
+  test('unconfigured defaults make no network request', () async {
+    var requested = false;
+    final unconfigured = AuthRouteResolver(
+      preferences: prefs,
+      client: MockClient((_) async {
+        requested = true;
+        throw StateError('Unexpected network access');
+      }),
+    );
+    final decision = await unconfigured.resolve();
+    expect(decision.route.authority, 'cloud');
+    expect(decision.route.url, isEmpty);
+    expect(requested, isFalse);
+  });
+
   test('selects and caches VPS endpoint and public key together', () async {
     final decision = await resolver(manifest()).resolve();
-    expect(decision.route.url, 'https://sb.zangetsu.online');
+    expect(decision.route.url, 'https://sb.kurenai.example');
     expect(decision.route.anonKey, anonKey());
     expect(decision.changed, isTrue);
     expect(prefs.getString(AuthRouteResolver.cacheKey), isNotNull);
@@ -133,6 +152,7 @@ void main() {
     final offline = AuthRouteResolver(
       preferences: prefs,
       client: MockClient((_) async => throw http.ClientException('offline')),
+      vpsAuthUrlOverride: 'https://sb.kurenai.example',
     );
     expect((await offline.resolve()).route.authority, 'vps');
   });
@@ -148,6 +168,7 @@ void main() {
         ),
       ),
       timeout: const Duration(milliseconds: 1),
+      vpsAuthUrlOverride: 'https://sb.kurenai.example',
     );
     expect((await slow.resolve()).route.authority, 'vps');
   });

@@ -1,8 +1,8 @@
-# Copy this file to android/key.properties and fill in your real values.
-# key.properties is git-ignored — never commit it, and back up your keystore
-# (if you lose it you can never ship an update to the same app).
-storePassword=YOUR_STORE_PASSWORD
-keyPassword=YOUR_KEY_PASSWORD
-keyAlias=zangetsu
-# Absolute path to the keystore you created (no ~ — use the full path):
-storeFile=/Users/krishnavishwakarma/zangetsu-release.jks
+# Optional: copy to android/key.properties only after creating a dedicated
+# Kurenai keystore. Never reuse upstream signing material or commit real values.
+# Debug review APKs do not need this file.
+storePassword=REPLACE_WITH_KURENAI_STORE_PASSWORD
+keyPassword=REPLACE_WITH_KURENAI_KEY_PASSWORD
+keyAlias=kurenai
+# Use the absolute path to the Kurenai-owned keystore on your build machine.
+storeFile=/absolute/path/to/kurenai-release.jks

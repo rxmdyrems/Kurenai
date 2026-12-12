@@ -1,17 +1,14 @@
-name: Nightly debug build
+name: Build Kurenai review APK
 
 on:
-  schedule:
-    # 08:30 UTC = 2:00pm IST (GitHub cron is always UTC).
-    - cron: "30 8 * * *"
   workflow_dispatch:
-
-concurrency:
-  group: nightly-debug
-  cancel-in-progress: true
 
 permissions:
   contents: read
+
+concurrency:
+  group: kurenai-review-apk
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -36,18 +33,14 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build debug APK
-        # The proprietary Discord SDK is gitignored, so CI builds without it.
-        # ZANGETSU_NIGHTLY gives it its own package (.nightly) + launcher name
-        # so it installs alongside release instead of "updating" it.
+      - name: Build review APK
         env:
-          ZANGETSU_NO_DISCORD: "1"
-          ZANGETSU_NIGHTLY: "1"
+          KURENAI_ENABLE_DISCORD: "0"
         run: flutter build apk --debug
 
-      - name: Upload APK
+      - name: Upload review APK
         uses: actions/upload-artifact@v4
         with:
-          name: zangetsu-nightly
+          name: kurenai-review-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 14

@@ -144,10 +144,23 @@ class TvFocusable extends StatefulWidget {
 
 class _TvFocusableState extends State<TvFocusable> {
   bool _focused = false;
+  bool _activeInTree = true;
   int _lastActivateMs = 0;
   Timer? _longPressTimer;
   bool _okHeld = false;
   bool _longPressFired = false;
+
+  @override
+  void deactivate() {
+    _activeInTree = false;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _activeInTree = true;
+  }
 
   @override
   void dispose() {
@@ -448,25 +461,29 @@ class _TvFocusableState extends State<TvFocusable> {
                 widget.autofocus && (ModalRoute.isCurrentOf(context) ?? true),
             onKeyEvent: _onKey,
             onFocusChange: (f) {
+              if (!mounted || !_activeInTree) return;
               setState(() => _focused = f);
               if (f) {
-                final margin = widget.focusScrollEdgeMargin;
-                if (margin == null) {
-                  Scrollable.ensureVisible(
-                    context,
-                    alignment: widget.focusScrollAlignment,
-                    duration: widget.focusScrollDuration,
-                    curve: widget.focusScrollCurve,
-                  );
-                } else {
-                  tvRevealInRow(
-                    context,
-                    edgeMargin: margin,
-                    verticalAlignment: widget.focusScrollAlignment,
-                    duration: widget.focusScrollDuration,
-                    curve: widget.focusScrollCurve,
-                  );
-                }
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted || !_activeInTree || !context.mounted) return;
+                  final margin = widget.focusScrollEdgeMargin;
+                  if (margin == null) {
+                    Scrollable.ensureVisible(
+                      context,
+                      alignment: widget.focusScrollAlignment,
+                      duration: widget.focusScrollDuration,
+                      curve: widget.focusScrollCurve,
+                    );
+                  } else {
+                    tvRevealInRow(
+                      context,
+                      edgeMargin: margin,
+                      verticalAlignment: widget.focusScrollAlignment,
+                      duration: widget.focusScrollDuration,
+                      curve: widget.focusScrollCurve,
+                    );
+                  }
+                });
               } else {
                 _okHeld = false;
                 _cancelLongPressTimer();

@@ -42,7 +42,7 @@ abstract interface class ProfileLockRemote {
 
 class PostgrestProfileLockRemote implements ProfileLockRemote {
   PostgrestProfileLockRemote(this._client, this._accessToken);
-  final PostgrestClient _client;
+  final PostgrestClient? _client;
   final String? Function() _accessToken;
 
   @override
@@ -53,13 +53,17 @@ class PostgrestProfileLockRemote implements ProfileLockRemote {
     String? newPin,
     String? secret,
   }) async {
+    final client = _client;
+    if (client == null) {
+      throw const ProfileLockException('sign_in_required');
+    }
     final token = _accessToken();
     if (token == null || token.isEmpty) {
       throw const ProfileLockException('sign_in_required');
     }
     final Object? result;
     try {
-      result = await _client
+      result = await client
           .setAuth(token)
           .rpc(
             'profile_lock',

@@ -642,11 +642,11 @@ class PlaybackPrefs {
 
   int get phoneNativeCacheMb {
     final value = _box.get('phoneNativeCacheMb');
-    return value is num && value.isFinite ? value.toInt().clamp(32, 2000) : 128;
+    return value is num && value.isFinite ? value.toInt().clamp(32, 512) : 128;
   }
 
   Future<void> setPhoneNativeCacheMb(int value) =>
-      _box.put('phoneNativeCacheMb', value.clamp(32, 2000));
+      _box.put('phoneNativeCacheMb', value.clamp(32, 512));
 
   int get phoneDiskCacheGb {
     final value = _box.get('phoneDiskCacheGb');

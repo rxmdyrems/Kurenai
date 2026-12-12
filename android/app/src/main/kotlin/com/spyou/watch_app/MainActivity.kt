@@ -11,14 +11,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.storage.StorageManager
-import android.speech.RecognizerIntent
 import android.util.Log
 import android.util.Rational
-import android.view.View
-import android.view.ViewGroup
-import android.view.inputmethod.InputMethodManager
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -55,12 +49,6 @@ import java.util.concurrent.Executors
 /// native players (CloudStream etc.) use for seek-bar thumbnails. No second
 /// player, no video surface: just URL + time -> JPEG bytes.
 class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
-    /**
-     * Phone-as-remote bridge (pairing, HID and LAN control of a TV). One
-     * app-wide instance; attaching just points it at this visible activity.
-     */
-    private val companionRemote by lazy { RemoteCompanionBridge.attach(this) }
-
     // Flutter runs in a fragment rather than us extending FlutterActivity,
     // because this activity has to BE an androidx AppCompatActivity.
     //
@@ -160,7 +148,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     /// works at all. A newly shipped alias, though, arrives untouched, so it
     /// takes the manifest's android:enabled, which is true for [MANIFEST_ICON].
     /// Both carry a LAUNCHER intent-filter, so on the update that introduced
-    /// the crescent, everyone who had ever picked an icon got TWO Zangetsu
+    /// the crescent, everyone who had ever picked an icon got TWO Kurenai
     /// entries on their home screen. (Verified on device: component overrides
     /// survive an upgrade, and an untouched alias is live from the manifest.)
     ///
@@ -195,14 +183,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         private const val TAG_FLUTTER = "flutter_fragment"
         private const val NORMAL_THEME_META_DATA_KEY =
             "io.flutter.embedding.android.NormalTheme"
-        private const val TV_PLAYER_REQUEST = 7002
-        private const val VOICE_SEARCH_REQUEST = 7003
-        // Bidirectional bridge to the native TV player: TvPlayerActivity invokes
-        // resolveEpisode / saveProgress on Dart through this. Same process + a
-        // live FlutterEngine (MainActivity is only paused while the player is up),
-        // so a static handle is safe. Cleared in onDestroy.
-        @JvmStatic
-        var tvBridge: MethodChannel? = null
 
         /** The foreground activity, so the CloudStream CloudflareKiller can
          * attach its solver WebView to a real window (JS only runs when the
@@ -227,9 +207,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // did not exist"). getFlutterEngine only needs the application context.
         val engine = AudioServicePlugin.getFlutterEngine(this)
         super.onCreate(savedInstanceState)
-        // Tracks which of our screens are resumed so the TV can tell a phone
-        // remote whether the app / player is on screen.
-        CompanionVisibility.install(application)
         reconcileIconAliases()
         setContentView(R.layout.activity_main)
         // Survives configuration changes / process death: re-attaching a second
@@ -312,8 +289,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     }
 
     override fun onPause() {
-        // Stop sending remote input (held keys, volume) once the screen goes away.
-        RemoteCompanionBridge.shared?.releaseControl()
         playerOrientationObserver?.disable()
         phoneVoiceSearch?.cancelActive()
         if (current?.get() === this) current = null
@@ -342,8 +317,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     private var volumeKeyChannel: MethodChannel? = null
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        // On the remote screen the phone's volume keys change the TV's volume.
-        if (RemoteCompanionBridge.shared?.hardwareVolume(event) == true) return true
         if (volumeKeyPaging) {
             val code = event.keyCode
             if (code == android.view.KeyEvent.KEYCODE_VOLUME_UP ||
@@ -384,12 +357,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     // Dart side learns whether the player actually played anything (for the
     // auto-fallback to the built-in player).
     private var pendingPlayerResult: MethodChannel.Result? = null
-    // In-flight native TV-player launch, completed in onActivityResult with the
-    // final position so Dart saves resume + Continue Watching.
-    private var pendingTvResult: MethodChannel.Result? = null
-    // In-flight TV voice-search dialog, completed in onActivityResult with the
-    // recognised phrase (TV search fills the field + runs the query with it).
-    private var pendingVoiceResult: MethodChannel.Result? = null
     private var phoneVoiceSearch: PhoneVoiceSearchBridge? = null
 
     // Cached retriever so rapid scrubbing on one title doesn't re-open the
@@ -472,19 +439,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // does it too.
         if (configuredEngine === flutterEngine) return
         configuredEngine = flutterEngine
-        // "zangetsu/companion": Dart <-> native for the phone remote. On the TV,
-        // CompanionReceiver uses it to ask Dart for catalogue actions, and Dart
-        // reports catalogue `playbackError`s here; every other call goes to the
-        // phone-side RemoteCompanionBridge.
-        CompanionReceiver.activity = this
-        CompanionReceiver.channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/companion").also { channel ->
-            channel.setMethodCallHandler { call, result ->
-                if (call.method == "playbackError") {
-                    CompanionReceiver.catalogueError = call.arguments as? String
-                    result.success(null)
-                } else companionRemote.handle(call, result)
-            }
-        }
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/player_orientation")
             .setStreamHandler(object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
@@ -730,27 +684,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                     else -> result.notImplemented()
                 }
             }
-
-        // Native TV-player channel (bidirectional). Dart→native: launch. The same
-        // channel is stored in tvBridge so TvPlayerActivity can call native→Dart
-        // (resolveEpisode / saveProgress).
-        tvBridge = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/tv_player")
-            .also { ch ->
-                ch.setMethodCallHandler { call, result ->
-                    when (call.method) {
-                        "launch" -> launchTvPlayer(call, result)
-                        "setFillerInfo" -> {
-                            val flags = call.argument<List<*>>("fillerFlags")
-                                ?.map { it == true }?.toBooleanArray()
-                            val auto = call.argument<Boolean>("autoSkipFiller")
-                            TvPlayerActivity.active?.applyFillerInfo(flags, auto)
-                            result.success(null)
-                        }
-                        else -> result.notImplemented()
-                    }
-                }
-            }
-
         // Native phone-player channel; the object owns everything else.
         PhonePlayerBridge.register(flutterEngine, this)
 
@@ -835,37 +768,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
 
         phoneVoiceSearch?.dispose()
         phoneVoiceSearch = PhoneVoiceSearchBridge(this, flutterEngine.dartExecutor.binaryMessenger)
-
-        // Voice search (TV): open the system speech dialog and hand the
-        // recognised phrase back to Dart. Uses ACTION_RECOGNIZE_SPEECH so no
-        // RECORD_AUDIO permission is needed — the recogniser records in its own
-        // process. isAvailable gates the mic button so it never shows on a box
-        // without a recogniser.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/voice_search")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "isAvailable" -> {
-                        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                        result.success(i.resolveActivity(packageManager) != null)
-                    }
-                    "listen" -> startVoiceSearch(call.argument<String>("prompt"), result)
-                    else -> result.notImplemented()
-                }
-            }
-
-        // Soft-IME force-show for TV text fields. Flutter's TextInput.show is
-        // often cancelled on leanback (`PHASE_CLIENT_REPORT_REQUESTED_VISIBLE_TYPES`);
-        // this retries via InputMethodManager + WindowInsetsController.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/ime")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "show" -> {
-                        showImeForced()
-                        result.success(null)
-                    }
-                    else -> result.notImplemented()
-                }
-            }
 
         // Torrent channel: native libtorrent4j streaming engine (Phase 1).
         // Inert until Dart calls startStream — only wires the channels here.
@@ -1475,13 +1377,9 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                         result.success(null)
                     }
-                    "isTv" -> {
-                        val uiModeManager = getSystemService(android.content.Context.UI_MODE_SERVICE) as android.app.UiModeManager
-                        val isTv = uiModeManager.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
-                                packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) ||
-                                packageManager.hasSystemFeature("android.software.leanback_only")
-                        result.success(isTv)
-                    }
+                    // Kurenai's Android build is mobile-only. Apple TV behavior
+                    // remains in the shared Apple source; Android always selects phone UI.
+                    "isTv" -> result.success(false)
                     // Does a SAF content:// document still exist on disk? Used by
                     // the Downloads screen to prune entries whose file was deleted
                     // outside the app. On ANY uncertainty we return true so a valid
@@ -1835,190 +1733,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         CsPluginLoaderActivity.onComplete = null
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private fun launchTvPlayer(call: MethodCall, result: MethodChannel.Result) {
-        try {
-            val url = call.argument<String>("url")
-            val resolveOnOpen = call.argument<Boolean>("resolveOnOpen") == true
-            if (url.isNullOrEmpty() && !resolveOnOpen) {
-                result.success(mapOf("launched" to false))
-                return
-            }
-            val intent = Intent(this, TvPlayerActivity::class.java)
-            intent.putExtra(TvPlayerActivity.EXTRA_RESOLVE_ON_OPEN, resolveOnOpen)
-            intent.putExtra(TvPlayerActivity.EXTRA_URL, url)
-            for (key in listOf("loadingArtwork", "loadingLogo")) {
-                call.argument<String>(key)?.let { intent.putExtra(key, it) }
-            }
-            val artworkHeaders = call.argument<Map<String, String>>("loadingArtworkHeaders")
-            intent.putExtra(
-                "loadingArtworkHeaders",
-                artworkHeaders.orEmpty().flatMap { (key, value) -> listOf(key, value) }.toTypedArray(),
-            )
-            call.argument<String>("title")?.let { intent.putExtra(TvPlayerActivity.EXTRA_TITLE, it) }
-            call.argument<String>("synopsis")?.let { intent.putExtra(TvPlayerActivity.EXTRA_SYNOPSIS, it) }
-            call.argument<String>("year")?.let { intent.putExtra(TvPlayerActivity.EXTRA_YEAR, it) }
-            call.argument<List<String>>("cast")?.let { intent.putExtra(TvPlayerActivity.EXTRA_CAST, it.toTypedArray()) }
-            call.argument<String>("episodeLabel")?.let { intent.putExtra(TvPlayerActivity.EXTRA_EP_LABEL, it) }
-            call.argument<String>("mimeType")?.let { intent.putExtra(TvPlayerActivity.EXTRA_MIME, it) }
-            call.argument<String>("drmKid")?.let { intent.putExtra(TvPlayerActivity.EXTRA_DRM_KID, it) }
-            call.argument<String>("drmKey")?.let { intent.putExtra(TvPlayerActivity.EXTRA_DRM_KEY, it) }
-            call.argument<Number>("accentColor")?.let { intent.putExtra(TvPlayerActivity.EXTRA_ACCENT, it.toInt()) }
-            intent.putExtra(TvPlayerActivity.EXTRA_POSITION, (call.argument<Number>("positionMs") ?: 0).toLong())
-            intent.putExtra(
-                TvPlayerActivity.EXTRA_DECODER_MODE,
-                (call.argument<Number>("decoderMode") ?: TvPlayerActivity.DECODER_MODE_HARDWARE_FIRST).toInt(),
-            )
-            intent.putExtra(TvPlayerActivity.EXTRA_EP_COUNT, (call.argument<Number>("episodeCount") ?: 1).toInt())
-            intent.putExtra(TvPlayerActivity.EXTRA_START_INDEX, (call.argument<Number>("startIndex") ?: 0).toInt())
-            call.argument<String>("category")?.let { intent.putExtra(TvPlayerActivity.EXTRA_CATEGORY, it) }
-            call.argument<List<String>>("episodeLabels")?.let {
-                intent.putExtra(TvPlayerActivity.EXTRA_EP_LABELS, it.toTypedArray())
-            }
-            call.argument<List<String>>("episodeThumbs")?.let {
-                intent.putExtra(TvPlayerActivity.EXTRA_EP_THUMBS, it.toTypedArray())
-            }
-            call.argument<List<String>>("availableCategories")?.let {
-                intent.putExtra(TvPlayerActivity.EXTRA_AVAIL_CATS, it.toTypedArray())
-            }
-            intent.putExtra(TvPlayerActivity.EXTRA_SPEED, (call.argument<Number>("defaultSpeed") ?: 1.0).toFloat())
-            intent.putExtra(TvPlayerActivity.EXTRA_VOLUME, (call.argument<Number>("volumeBoost") ?: 100).toInt())
-            // Buffer preset → ExoPlayer LoadControl. Defaulting to 0 leaves the
-            // media3 defaults in place, so an older Dart caller behaves as before.
-            intent.putExtra(TvPlayerActivity.EXTRA_BUF_MIN_MS, (call.argument<Number>("minBufferMs") ?: 0).toInt())
-            intent.putExtra(TvPlayerActivity.EXTRA_BUF_MAX_MS, (call.argument<Number>("maxBufferMs") ?: 0).toInt())
-            intent.putExtra(TvPlayerActivity.EXTRA_BUF_BYTES, (call.argument<Number>("targetBufferBytes") ?: 0).toInt())
-            intent.putExtra(TvPlayerActivity.EXTRA_BUF_BACK_MS, (call.argument<Number>("backBufferMs") ?: 0).toInt())
-            intent.putExtra(TvPlayerActivity.EXTRA_BUF_START_MS, (call.argument<Number>("startBufferMs") ?: 0).toInt())
-            intent.putExtra(TvPlayerActivity.EXTRA_BUF_REBUFFER_MS, (call.argument<Number>("rebufferMs") ?: 0).toInt())
-            intent.putExtra(TvPlayerActivity.EXTRA_SUB_SCALE, (call.argument<Number>("subtitleScale") ?: 1.0).toFloat())
-            // Subtitle style is pre-computed Dart-side (captionStyleFromPrefs) so
-            // both TV players render identically — pass the finished values.
-            intent.putExtra(TvPlayerActivity.EXTRA_SUB_FG, (call.argument<Number>("subtitleFgColor") ?: -1).toInt())
-            intent.putExtra(TvPlayerActivity.EXTRA_SUB_BG_COLOR, (call.argument<Number>("subtitleBgColor") ?: 0).toInt())
-            intent.putExtra(TvPlayerActivity.EXTRA_SUB_EDGE, call.argument<Boolean>("subtitleEdge") ?: true)
-            val edgeTypeArg = call.argument<Number>("subtitleEdgeType")
-            val edgeType = edgeTypeArg?.toInt()
-                ?: if (call.argument<Boolean>("subtitleEdge") == true) 1 else 0
-            intent.putExtra(TvPlayerActivity.EXTRA_SUB_EDGE_TYPE, edgeType)
-            call.argument<String>("subtitleColorHex")?.let {
-                intent.putExtra(TvPlayerActivity.EXTRA_SUB_COLOR_HEX, it)
-            }
-            call.argument<String>("subtitleOutlineType")?.let {
-                intent.putExtra(TvPlayerActivity.EXTRA_SUB_OUTLINE_TYPE, it)
-            }
-            call.argument<String>("subtitleFontFamily")?.let {
-                intent.putExtra(TvPlayerActivity.EXTRA_SUB_FONT_FAMILY, it)
-            }
-            intent.putExtra(
-                TvPlayerActivity.EXTRA_SUB_POS_PREF,
-                (call.argument<Number>("subtitlePositionPref") ?: 95).toInt(),
-            )
-            intent.putExtra(
-                TvPlayerActivity.EXTRA_SUB_BG_OPACITY,
-                (call.argument<Number>("subtitleBgOpacity") ?: 0.0).toFloat(),
-            )
-            call.argument<String>("subtitleFontPath")?.let { intent.putExtra(TvPlayerActivity.EXTRA_SUB_FONT, it) }
-            intent.putExtra(TvPlayerActivity.EXTRA_SUB_HAS_KEY, call.argument<Boolean>("subtitleApiKeySet") ?: false)
-            intent.putExtra(TvPlayerActivity.EXTRA_MEGASKIP, call.argument<Boolean>("megaSkip") ?: true)
-            intent.putExtra(TvPlayerActivity.EXTRA_MEGASKIP_SECS, (call.argument<Number>("megaSkipSeconds") ?: 85).toInt())
-            intent.putExtra(TvPlayerActivity.EXTRA_SKIP_INTRO, call.argument<Boolean>("skipIntro") ?: true)
-            intent.putExtra(TvPlayerActivity.EXTRA_AUTO_SKIP_OP, call.argument<Boolean>("autoSkipOp") ?: false)
-            intent.putExtra(TvPlayerActivity.EXTRA_AUTO_SKIP_RECAP, call.argument<Boolean>("autoSkipRecap") ?: false)
-            intent.putExtra(TvPlayerActivity.EXTRA_AUTO_SKIP_ED, call.argument<Boolean>("autoSkipEd") ?: false)
-            intent.putExtra(
-                TvPlayerActivity.EXTRA_AUTO_SKIP_FILLER,
-                call.argument<Boolean>("autoSkipFiller") ?: false,
-            )
-            call.argument<List<*>>("fillerFlags")?.let { raw ->
-                intent.putExtra(
-                    TvPlayerActivity.EXTRA_FILLER_FLAGS,
-                    raw.map { it == true }.toBooleanArray(),
-                )
-            }
-
-            // Seek Buttons
-            intent.putExtra(TvPlayerActivity.ENABLE_SEEK_BUTTONS, call.argument<Boolean>(TvPlayerActivity.ENABLE_SEEK_BUTTONS) ?: true)
-            intent.putExtra(TvPlayerActivity.SEEK_BUTTON_DURATION, (call.argument<Int>(TvPlayerActivity.SEEK_BUTTON_DURATION) ?: 10).toLong())
-
-            val headers = call.argument<Map<String, String>>("headers")
-            if (!headers.isNullOrEmpty()) {
-                val arr = ArrayList<String>()
-                for ((k, v) in headers) { arr.add(k); arr.add(v) }
-                intent.putExtra(TvPlayerActivity.EXTRA_HEADERS, arr.toTypedArray())
-            }
-            val subs = call.argument<List<Map<String, String>>>("subtitles")
-            if (!subs.isNullOrEmpty()) {
-                intent.putExtra(TvPlayerActivity.EXTRA_SUB_URLS, subs.mapNotNull { it["url"] }.toTypedArray())
-                intent.putExtra(TvPlayerActivity.EXTRA_SUB_LANGS, subs.map { it["lang"] ?: "" }.toTypedArray())
-                intent.putExtra(TvPlayerActivity.EXTRA_SUB_LABELS, subs.map { it["label"] ?: "" }.toTypedArray())
-            }
-
-            pendingTvResult?.let { try { it.success(mapOf("launched" to true, "positionMs" to 0L)) } catch (_: Exception) {} }
-            pendingTvResult = result
-            startActivityForResult(intent, TV_PLAYER_REQUEST)
-        } catch (e: Exception) {
-            Log.w(TAG, "launchTvPlayer failed: ${e.message}")
-            pendingTvResult = null
-            result.success(mapOf("launched" to false))
-        }
-    }
-
-    // Launch the system voice-recognition dialog for TV search. The result
-    // (recognised phrase, or null on cancel/none) comes back in onActivityResult.
-    private fun startVoiceSearch(prompt: String?, result: MethodChannel.Result) {
-        try {
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(
-                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
-                )
-                putExtra(RecognizerIntent.EXTRA_PROMPT, prompt ?: "Speak the title")
-            }
-            if (intent.resolveActivity(packageManager) == null) {
-                result.error("voice_unavailable", "Voice search is unavailable", null)
-                return
-            }
-            // Complete any stale pending dialog defensively, then wait for this one.
-            pendingVoiceResult?.let { try { it.success(null) } catch (_: Exception) {} }
-            pendingVoiceResult = result
-            startActivityForResult(intent, VOICE_SEARCH_REQUEST)
-        } catch (e: Exception) {
-            Log.w(TAG, "startVoiceSearch failed: ${e.message}")
-            pendingVoiceResult = null
-            result.error("voice_failed", "Could not start voice search", null)
-        }
-    }
-
-    /// Force the leanback / soft keyboard up. Flutter's TextInput.show alone is
-    /// frequently cancelled on TV after a readOnly→editable upgrade; calling
-    /// both IMM and the insets controller covers OEM differences. Must target
-    /// the FlutterView that owns the InputConnection — decorView is ignored.
-    private fun showImeForced() {
-        try {
-            val root = window?.decorView ?: return
-            val view = findFlutterView(root) ?: root
-            view.requestFocus()
-            val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-            @Suppress("DEPRECATION")
-            imm.showSoftInput(view, InputMethodManager.SHOW_FORCED)
-            WindowCompat.getInsetsController(window, view)
-                .show(WindowInsetsCompat.Type.ime())
-        } catch (e: Exception) {
-            Log.w(TAG, "showImeForced failed: ${e.message}")
-        }
-    }
-
-    private fun findFlutterView(view: View): View? {
-        if (view.javaClass.name.contains("FlutterView")) return view
-        if (view is ViewGroup) {
-            for (i in 0 until view.childCount) {
-                findFlutterView(view.getChildAt(i))?.let { return it }
-            }
-        }
-        return null
-    }
-
     // Reads a position/duration extra whether the player stored it as Long or Int.
     private fun longExtra(data: Intent, vararg keys: String): Long {
         for (k in keys) {
@@ -2034,47 +1748,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // Flutter plugins (SAF folder picker, image picks) get their results
         // through the fragment; our own request codes are handled below.
         flutterFragment.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == TV_PLAYER_REQUEST) {
-            val pos = if (data != null) longExtra(data, TvPlayerActivity.RESULT_POSITION) else -1L
-            val dur = if (data != null) longExtra(data, TvPlayerActivity.RESULT_DURATION) else -1L
-            val epIndex = data?.getIntExtra(TvPlayerActivity.RESULT_EP_INDEX, 0) ?: 0
-            val playbackError = data?.getBooleanExtra(TvPlayerActivity.RESULT_PLAYBACK_ERROR, false) ?: false
-            pendingTvResult?.let {
-                try {
-                    it.success(
-                        mapOf(
-                            "launched" to true,
-                            "positionMs" to (if (pos > 0) pos else 0L),
-                            "durationMs" to (if (dur > 0) dur else 0L),
-                            "episodeIndex" to epIndex,
-                            "playbackError" to playbackError,
-                            "sourceLookupFailed" to
-                                (data?.getBooleanExtra(TvPlayerActivity.RESULT_SOURCE_LOOKUP_FAILED, false) == true),
-                        ),
-                    )
-                } catch (_: Exception) {}
-            }
-            pendingTvResult = null
-            return
-        }
-        if (requestCode == VOICE_SEARCH_REQUEST) {
-            val text = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                ?.firstOrNull()
-            pendingVoiceResult?.let {
-                try {
-                    when {
-                        resultCode == RESULT_CANCELED -> it.success(null)
-                        resultCode != RESULT_OK ->
-                            it.error("voice_failed", "Voice recognition failed", null)
-                        text.isNullOrBlank() ->
-                            it.error("voice_no_match", "No title recognised", null)
-                        else -> it.success(text)
-                    }
-                } catch (_: Exception) {}
-            }
-            pendingVoiceResult = null
-            return
-        }
         if (requestCode != EXT_PLAYER_REQUEST) return
         val pos = if (data != null) longExtra(data, "position", "extra_position") else -1L
         val dur = if (data != null) longExtra(data, "duration", "extra_duration") else -1L
@@ -2174,14 +1847,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     }
 
     override fun onDestroy() {
-        companionRemote.detach(this)
-        // Only the activity that owns the receiver tears it down (a recreated
-        // activity may already have taken over).
-        if (CompanionReceiver.activity === this) {
-            CompanionReceiver.activity = null
-            CompanionReceiver.channel = null
-            CompanionReceiver.stop()
-        }
         playerOrientationObserver?.disable()
         playerOrientationObserver = null
         discordPresence?.dispose()
@@ -2195,7 +1860,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         csReadPool.shutdown()
         csPlayPool.shutdown()
         castManager?.release()
-        tvBridge = null
         PhonePlayerBridge.dispose()
         if (com.lagradost.cloudstream3.CommonActivity.activity === this) {
             com.lagradost.cloudstream3.CommonActivity.setActivityInstance(null)

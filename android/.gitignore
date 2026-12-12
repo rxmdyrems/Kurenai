@@ -1,8 +1,10 @@
-gradle-wrapper.jar
+# Check in the standard Gradle wrapper; ignore only local Gradle state.
 /.gradle
 /captures/
 /gradlew
+!/gradlew
 /gradlew.bat
+!/gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/

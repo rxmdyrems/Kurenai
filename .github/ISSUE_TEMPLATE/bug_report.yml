@@ -35,29 +35,26 @@ body:
     attributes:
       label: Device type
       options:
-        - Phone / tablet
-        - Android TV / TV box / stick
-        - iOS (TestFlight)
+        - Android phone
+        - Android tablet
     validations:
       required: true
 
   - type: input
     id: device
     attributes:
-      label: Device and Android version
-      description: Model and OS version. TV boxes especially — many are 32-bit.
-      placeholder: "Pixel 7, Android 14  /  Nvidia Shield, Android TV 11"
+      label: Android device and OS version
+      description: Include the model and Android version.
+      placeholder: "Pixel 7, Android 14"
     validations:
       required: true
 
   - type: input
     id: apk
     attributes:
-      label: Which APK did you install?
-      description: >
-        arm64-v8a, armeabi-v7a, universal, or TV. If you're not sure, say so —
-        installing the wrong architecture is a common cause of crashes.
-      placeholder: "arm64-v8a"
+      label: Which review APK did you install?
+      description: Include the APK filename if known.
+      placeholder: "app-debug.apk"
     validations:
       required: true
 
@@ -71,7 +68,6 @@ body:
         - Sources / extensions
         - Downloads
         - Trackers (AniList / MAL / Simkl)
-        - Android TV interface
         - Search / browsing
         - Something else
     validations:

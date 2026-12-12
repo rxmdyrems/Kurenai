@@ -920,8 +920,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }) => [
     // Phone remote pairing: on TVs it lets a phone control this TV, on
     // phones it connects to a TV. Only Android and iOS have the native side.
-    if (SettingsScreen.debugShowTvRemoteEntry ??
-        (Platform.isAndroid || Platform.isIOS))
+    if (SettingsScreen.debugShowTvRemoteEntry ?? (Platform.isIOS || isAppleTv))
       _SettingsEntry(
         section: SettingsSection.account,
         icon: Icons.connected_tv_rounded,
@@ -1012,10 +1011,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       title: l10n.sourceHealth,
       subtitle: l10n.sourceHealthSubtitle,
       keywords: 'source health test working dead status check',
-      onTapContext: (rowContext) => _push(
-        const SourceHealthScreen(),
-        originRect: _originFor(rowContext),
-      ),
+      onTapContext: (rowContext) =>
+          _push(const SourceHealthScreen(), originRect: _originFor(rowContext)),
     ),
     if (Platform.isAndroid) ...[
       _SettingsEntry(
@@ -1097,10 +1094,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       title: l10n.downloads,
       subtitle: _isTv ? l10n.downloadsSubtitleTv : l10n.downloadsSubtitle,
       keywords: 'downloads offline episodes save manage',
-      onTapContext: (rowContext) => _push(
-        const DownloadsScreen(),
-        originRect: _originFor(rowContext),
-      ),
+      onTapContext: (rowContext) =>
+          _push(const DownloadsScreen(), originRect: _originFor(rowContext)),
     ),
     _SettingsEntry(
       section: SettingsSection.downloads,
@@ -1152,10 +1147,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
-      onTapContext: (rowContext) => _push(
-        const AppearanceScreen(),
-        originRect: _originFor(rowContext),
-      ),
+      onTapContext: (rowContext) =>
+          _push(const AppearanceScreen(), originRect: _originFor(rowContext)),
     ),
     if (!_isTv)
       _SettingsEntry(
@@ -1167,10 +1160,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         keywords:
             'app icon launcher splash startup animation bankai wordmark '
             'home banner card panels face',
-        onTapContext: (rowContext) => _push(
-          const AppFaceScreen(),
-          originRect: _originFor(rowContext),
-        ),
+        onTapContext: (rowContext) =>
+            _push(const AppFaceScreen(), originRect: _originFor(rowContext)),
       ),
     _SettingsEntry(
       section: SettingsSection.interface,
@@ -1194,10 +1185,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: l10n.homeRows,
         subtitle: 'Which rows show on Home, and their order',
         keywords: 'home rows order hide show continue watching trending',
-        onTapContext: (rowContext) => _push(
-          const HomeRowsScreen(),
-          originRect: _originFor(rowContext),
-        ),
+        onTapContext: (rowContext) =>
+            _push(const HomeRowsScreen(), originRect: _originFor(rowContext)),
       ),
     if (!_isTv)
       _SettingsEntry(
@@ -1209,10 +1198,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         keywords:
             'navigation bar tabs dock bottom reorder hide downloads '
             'history customise customize interface',
-        onTapContext: (rowContext) => _push(
-          const NavTabsScreen(),
-          originRect: _originFor(rowContext),
-        ),
+        onTapContext: (rowContext) =>
+            _push(const NavTabsScreen(), originRect: _originFor(rowContext)),
       ),
     if (_isTv)
       _SettingsEntry(
@@ -1354,21 +1341,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     // Links are for playing video; manga and novels open in the reader.
     if (sl<ContentModeCubit>().state == ContentMode.anime)
-    _SettingsEntry(
-      section: SettingsSection.advanced,
-      icon: Icons.list_alt_rounded,
-      title: l10n.chooseLinkFirst,
-      subtitle: l10n.chooseLinkFirstSubtitle,
-      keywords: 'link mirror server choose pick sheet before play source list',
-      trailing: Switch.adaptive(
-        value: sl<PlaybackPrefs>().chooseLinkFirst,
-        activeThumbColor: AppColors.accent,
-        onChanged: (v) async {
-          await sl<PlaybackPrefs>().setChooseLinkFirst(v);
-          if (mounted) setState(() {});
-        },
+      _SettingsEntry(
+        section: SettingsSection.advanced,
+        icon: Icons.list_alt_rounded,
+        title: l10n.chooseLinkFirst,
+        subtitle: l10n.chooseLinkFirstSubtitle,
+        keywords:
+            'link mirror server choose pick sheet before play source list',
+        trailing: Switch.adaptive(
+          value: sl<PlaybackPrefs>().chooseLinkFirst,
+          activeThumbColor: AppColors.accent,
+          onChanged: (v) async {
+            await sl<PlaybackPrefs>().setChooseLinkFirst(v);
+            if (mounted) setState(() {});
+          },
+        ),
       ),
-    ),
     _SettingsEntry(
       section: SettingsSection.advanced,
       id: LeafParent.privacy,
@@ -1572,16 +1560,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   FocusScope.of(context).unfocus();
                 }
               },
-            // Origin-anchored container expand/collapse matching pushed
-            // Settings sub-pages. Keyed by which "page" is showing so the
-            // switcher animates category↔section but NOT search-as-you-type.
-            child: SettingsContainerExpandSwitcher(
-              key: _switcherKey,
-              isRoot: section == null,
-              pageKey: ValueKey(section ?? '_root'),
-              originRect: _sectionOriginRect,
-              child: switcherChild,
-            ),
+              // Origin-anchored container expand/collapse matching pushed
+              // Settings sub-pages. Keyed by which "page" is showing so the
+              // switcher animates category↔section but NOT search-as-you-type.
+              child: SettingsContainerExpandSwitcher(
+                key: _switcherKey,
+                isRoot: section == null,
+                pageKey: ValueKey(section ?? '_root'),
+                originRect: _sectionOriginRect,
+                child: switcherChild,
+              ),
             ),
           ),
         );

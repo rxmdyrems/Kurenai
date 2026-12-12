@@ -5,9 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Zangetsu ships with no sources and doesn't run any of them** — apart
-        from its own JS repo, they're third-party and can break or disappear
-        without notice.
+        Sources are installed from repositories and may change independently
+        of Kurenai. Kurenai does not host these providers.
 
         Please try these first, since they resolve most reports:
 
@@ -32,7 +31,7 @@ body:
     attributes:
       label: What kind of source is it?
       options:
-        - Zangetsu (JS)
+        - JavaScript source
         - CloudStream (.cs3)
         - Aniyomi (anime)
         - Mihon (manga)

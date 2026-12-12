@@ -6,7 +6,7 @@ import 'stremio_backup_cipher.dart';
 
 class StremioRemote {
   StremioRemote({
-    required Uri endpoint,
+    required Uri? endpoint,
     required String? Function() accessToken,
     required String? Function() currentUserId,
     Dio? client,
@@ -14,15 +14,16 @@ class StremioRemote {
        _accessToken = accessToken,
        _currentUserId = currentUserId,
        _client = client ?? Dio() {
-    if (endpoint.scheme != 'https' ||
-        endpoint.host.isEmpty ||
-        endpoint.hasQuery ||
-        endpoint.hasFragment ||
-        endpoint.userInfo.isNotEmpty) {
+    if (endpoint != null &&
+        (endpoint.scheme != 'https' ||
+            endpoint.host.isEmpty ||
+            endpoint.hasQuery ||
+            endpoint.hasFragment ||
+            endpoint.userInfo.isNotEmpty)) {
       throw ArgumentError('Addon sync requires an HTTPS endpoint');
     }
   }
-  final Uri _endpoint;
+  final Uri? _endpoint;
   final String? Function() _accessToken;
   final String? Function() _currentUserId;
   final Dio _client;
@@ -32,6 +33,12 @@ class StremioRemote {
     String action,
     Map<String, dynamic> body,
   ) async {
+    final endpoint = _endpoint;
+    if (endpoint == null) {
+      throw const StremioBackupException(
+        'Addon sync is not configured for this Kurenai build. Your addons remain local.',
+      );
+    }
     final token = _accessToken();
     if (owner != _currentUserId() || token == null || token.isEmpty) {
       throw const StremioBackupException('Sign in to sync addons.');
@@ -42,7 +49,7 @@ class StremioRemote {
     try {
       final response = await _client
           .postUri<String>(
-            _endpoint.resolve('/stremio/v1/$action'),
+            endpoint.resolve('/stremio/v1/$action'),
             options: Options(
               headers: {'Authorization': 'Bearer $token'},
               contentType: Headers.jsonContentType,

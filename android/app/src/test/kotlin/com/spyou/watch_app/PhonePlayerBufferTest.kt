@@ -38,7 +38,7 @@ class PhonePlayerBufferTest {
     }
 
     @Test
-    fun `TV and platform view retain existing settings`() {
+    fun `platform view retains existing settings`() {
         val control = BufferPresets.loadControl(50_000, 120_000, 512 * mb, 30_000)
         assertEquals(512 * mb, field(control, "targetBufferBytesOverwrite"))
         assertEquals(30_000_000L, field(control, "backBufferDurationUs"))

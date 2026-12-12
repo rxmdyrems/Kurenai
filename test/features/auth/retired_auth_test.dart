@@ -16,7 +16,7 @@ class Service extends SupabaseService {
 }
 
 class OfflineCubit extends AuthCubit {
-  OfflineCubit(super.service);
+  OfflineCubit(super.service, {required bool super.cloudConfigured});
   @override
   Future<bool> ensureFreshSession() async => false;
   @override
@@ -39,7 +39,7 @@ void main() {
           );
         }),
       );
-      final cubit = AuthCubit(Service(client));
+      final cubit = AuthCubit(Service(client), cloudConfigured: true);
       expect(
         await cubit.login('user@example.com', 'test-only-password'),
         isFalse,
@@ -67,7 +67,7 @@ void main() {
         }),
       );
       final client = SupabaseClient('https://auth.test', 'test-only-key');
-      final cubit = OfflineCubit(Service(client));
+      final cubit = OfflineCubit(Service(client), cloudConfigured: true);
       await cubit.restore();
       await Future<void>.delayed(Duration.zero);
       expect(cubit.state.isLoggedIn, isTrue);

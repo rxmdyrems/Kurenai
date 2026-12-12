@@ -8,9 +8,9 @@ import androidx.media3.exoplayer.LoadControl
  * Builds the ExoPlayer [LoadControl] for the user's buffer setting.
  *
  * Both ExoPlayer sites — the [ExoPlayerView] PlatformView and the fully-native
- * [TvPlayerActivity] — used to call `ExoPlayer.Builder(...).build()` with no
+ * [PhonePlayerActivity] — used to call `ExoPlayer.Builder(...).build()` with no
  * LoadControl, so they ran on the media3 default (~50s) and Settings → Playback
- * → Buffer length had no effect on a TV at all. The values arrive already
+ * → Buffer length had no effect on native playback. The values arrive already
  * resolved from Dart (`PlaybackPrefs.exo*For`), so the preset→number mapping
  * lives in one place and stays testable there rather than being duplicated in
  * Kotlin.

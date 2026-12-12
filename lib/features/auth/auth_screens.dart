@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/environment.dart';
 import '../../core/profiles/profile_avatar_uploader.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/profiles/viewer_profile_avatar.dart';
@@ -30,6 +31,18 @@ import '../../l10n/ui_strings.dart';
 /// with a Sign-in action and returns false — the gate for My List / history.
 bool requireLogin(BuildContext context, {String? action}) {
   if (context.read<AuthCubit>().state.isLoggedIn) return true;
+  if (!Environment.cloudServicesConfigured) {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Cloud account services are not configured; local features remain available.',
+          ),
+        ),
+      );
+    return false;
+  }
   final act = action ?? context.l10n.signInToUseThis;
   ScaffoldMessenger.of(context)
     ..clearSnackBars()

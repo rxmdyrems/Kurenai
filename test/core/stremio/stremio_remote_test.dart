@@ -42,6 +42,21 @@ void main() {
     );
   });
   tearDown(() => remote.dispose());
+  test('unconfigured endpoint fails closed without network access', () async {
+    remote.dispose();
+    remote = StremioRemote(
+      endpoint: null,
+      accessToken: () => 'test-only-token',
+      currentUserId: () => owner,
+      client: Dio()..httpClientAdapter = adapter,
+    );
+
+    await expectLater(
+      remote.request('account-a', 'configuration', {}),
+      throwsA(isA<StremioBackupException>()),
+    );
+    expect(adapter.calls, isEmpty);
+  });
   test(
     'uses the authenticated fixed route and preserves the response',
     () async {

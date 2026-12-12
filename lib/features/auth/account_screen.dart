@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/app_mode.dart';
 import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';
+import '../../core/environment.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -13,14 +14,13 @@ import '../backup/backup_screen.dart';
 import 'auth_cubit.dart';
 import 'auth_screens.dart' show LoginScreen;
 import 'auth_screens_tv.dart' show LoginScreenTv;
-import 'pair_tv_screen.dart';
 import 'reconnect.dart';
 
-/// Sign-in, cloud backup and TV pairing for the Zangetsu account.
+/// Optional account services and local backup for Kurenai.
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
 
-  static const title = 'Zangetsu account';
+  static const title = 'Kurenai account';
 
   static String statusLabel(BuildContext context, AuthState auth) =>
       auth.needsReconnect ? context.l10n.reconnectToSyncLibrary : 'Signed in';
@@ -45,63 +45,67 @@ class AccountScreen extends StatelessWidget {
     );
   }
 
-  Widget _actions(BuildContext context, {required bool signedIn}) =>
-      SettingsCard(
-        radius: 26,
-        children: [
-          if (!signedIn)
-            SettingsTile(
-              icon: Icons.login_rounded,
-              iconAccent: true,
-              title: context.l10n.signIn,
-              subtitle: context.l10n.signInSubtitle,
-              autofocus: _isTv,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      _isTv ? const LoginScreenTv() : const LoginScreen(),
-                ),
-              ),
-            ),
-          if (signedIn)
-            SettingsTile(
-              icon: Icons.cloud_upload_outlined,
-              title: context.l10n.syncLibraryToCloud,
-              subtitle: context.l10n.syncLibraryToCloudSubtitle,
-              subtitleMaxLines: 2,
-              autofocus: _isTv,
-              trailing: const SizedBox.shrink(),
-              onTap: () => syncLibraryNow(context),
-            ),
-          SettingsTile(
-            icon: Icons.cloud_sync_outlined,
-            title: context.l10n.backupAndRestore,
-            subtitle: context.l10n.backupAndRestoreSubtitle,
-            subtitleMaxLines: 2,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const BackupScreen()),
+  Widget _actions(
+    BuildContext context, {
+    required bool signedIn,
+  }) => SettingsCard(
+    radius: 26,
+    children: [
+      if (!signedIn && Environment.cloudServicesConfigured)
+        SettingsTile(
+          icon: Icons.login_rounded,
+          iconAccent: true,
+          title: context.l10n.signIn,
+          subtitle: context.l10n.signInSubtitle,
+          autofocus: _isTv,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  _isTv ? const LoginScreenTv() : const LoginScreen(),
             ),
           ),
-          if (signedIn && !_isTv)
-            SettingsTile(
-              icon: Icons.tv_rounded,
-              title: context.l10n.pairATV,
-              subtitle: 'Sign a TV into this account with a code',
-              onTap: () => Navigator.of(context).push(PairTvScreen.route()),
-            ),
-          if (signedIn)
-            SettingsTile(
-              icon: Icons.logout_rounded,
-              title: context.l10n.logOut,
-              destructive: true,
-              trailing: const SizedBox.shrink(),
-              onTap: () async {
-                final done = await safeLogout(context);
-                if (done && context.mounted) Navigator.of(context).pop();
-              },
-            ),
-        ],
-      );
+        ),
+      if (!signedIn && !Environment.cloudServicesConfigured)
+        const SettingsTile(
+          icon: Icons.cloud_off_outlined,
+          title: 'Cloud account unavailable',
+          subtitle:
+              'This build is local-first. Your library and settings stay on this device.',
+          subtitleMaxLines: 3,
+          trailing: SizedBox.shrink(),
+        ),
+      if (signedIn)
+        SettingsTile(
+          icon: Icons.cloud_upload_outlined,
+          title: context.l10n.syncLibraryToCloud,
+          subtitle: context.l10n.syncLibraryToCloudSubtitle,
+          subtitleMaxLines: 2,
+          autofocus: _isTv,
+          trailing: const SizedBox.shrink(),
+          onTap: () => syncLibraryNow(context),
+        ),
+      SettingsTile(
+        icon: Icons.cloud_sync_outlined,
+        title: context.l10n.backupAndRestore,
+        subtitle: context.l10n.backupAndRestoreSubtitle,
+        subtitleMaxLines: 2,
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const BackupScreen())),
+      ),
+      if (signedIn)
+        SettingsTile(
+          icon: Icons.logout_rounded,
+          title: context.l10n.logOut,
+          destructive: true,
+          trailing: const SizedBox.shrink(),
+          onTap: () async {
+            final done = await safeLogout(context);
+            if (done && context.mounted) Navigator.of(context).pop();
+          },
+        ),
+    ],
+  );
 }
 
 class _Header extends StatelessWidget {

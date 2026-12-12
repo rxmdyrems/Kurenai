@@ -17,6 +17,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -90,10 +91,29 @@ void main() {
     setUp(() async {
       await Hive.box<String>(kMihonReposBoxName).clear();
       await Hive.box<dynamic>(MihonExtensionService.installedBoxName).clear();
+      TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (call) async => tempDir.path,
+          );
+      TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('zangetsu/mihon'),
+            (call) async => false,
+          );
       sl.registerSingleton<MihonManager>(MihonManager());
     });
 
-    tearDown(() async => sl.reset());
+    tearDown(() async {
+      TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            null,
+          );
+      TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('zangetsu/mihon'), null);
+      await sl.reset();
+    });
 
     Future<void> pump(WidgetTester tester) async {
       await tester.pumpWidget(
@@ -149,13 +169,25 @@ void main() {
       await pump(tester);
       expect(sl<MihonManager>().all, hasLength(1));
 
+      final manager = sl<MihonManager>();
       await tester.tap(find.byIcon(Icons.delete_outline_rounded));
       await tester.pumpAndSettle();
       // Confirm dialog.
       await tester.tap(find.text('Uninstall').last);
       await tester.pumpAndSettle();
 
-      expect(sl<MihonManager>().all, isEmpty);
+      // The real service checks/deletes an APK with dart:io. Widget tests use
+      // fake async by default, so let that I/O complete before asserting the
+      // manager notification from the actual UI uninstall flow.
+      await tester.runAsync(() async {
+        final deadline = DateTime.now().add(const Duration(seconds: 2));
+        while (manager.all.isNotEmpty && DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+
+      expect(manager.all, isEmpty);
       expect(find.text('No Mihon sources installed.'), findsOneWidget);
     });
 

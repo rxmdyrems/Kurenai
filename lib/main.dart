@@ -88,6 +88,9 @@ bool _hadStoredAuthSession = false;
 String? _expectedAuthUserId;
 
 Future<AuthRouteDecision> _selectLaunchAuthRoute() async {
+  if (!Environment.cloudServicesConfigured) {
+    return const AuthRouteDecision(AuthRoute.cloud, changed: false);
+  }
   // Explicit build overrides are for staging and remain authoritative.
   if (const bool.hasEnvironment('SUPABASE_URL')) {
     return const AuthRouteDecision(AuthRoute.cloud, changed: false);
@@ -222,7 +225,11 @@ Future<void> main() async {
           AppLogger.instance.logError(e, st);
         }
       }
-      final authRouteFuture = _selectLaunchAuthRoute();
+      final authRouteFuture = Environment.cloudServicesConfigured
+          ? _selectLaunchAuthRoute()
+          : Future.value(
+              const AuthRouteDecision(AuthRoute.cloud, changed: false),
+            );
       // Cap the in-memory image cache so a heavy source's posters + heroes can't
       // pile up and OOM-crash (default is 100 MB; libmpv adds a big native
       // baseline). On-screen images stay full quality; far-off-screen ones reload
@@ -245,14 +252,14 @@ Future<void> main() async {
       );
       // Firebase Analytics. Guarded so a build without google-services.json (or a
       // device without Play Services) still boots — analytics just stays off.
-      try {
-        await Firebase.initializeApp().timeout(const Duration(seconds: 8));
-        Analytics.enabled = true;
-        // After initializeApp, and only if it worked — a build with no
-        // google-services.json has no Firebase to report to.
-        await CrashReports.enable();
-      } catch (e, st) {
-        AppLogger.instance.logError(e, st);
+      if (Environment.firebaseEnabled) {
+        try {
+          await Firebase.initializeApp().timeout(const Duration(seconds: 8));
+          Analytics.enabled = true;
+          await CrashReports.enable();
+        } catch (e, st) {
+          AppLogger.instance.logError(e, st);
+        }
       }
       // Resolve Apple TV before Supabase / media_kit — Dart reports tvOS as iOS,
       // and the version string often has no "tvos" token, so we ask the native
@@ -271,9 +278,11 @@ Future<void> main() async {
       // failing fast, stacking ~40s of serial waiting before the shell shows.
       // When the probe says offline, boot stays local-only; the retry loop,
       // resume sync, and lock-status cache cover the reconnect.
-      final bootOffline = await probeBootOffline(
-        host: Uri.tryParse(Environment.vpsSyncUrl)?.host ?? '',
-      );
+      final bootOffline = Environment.cloudServicesConfigured
+          ? await probeBootOffline(
+              host: Uri.tryParse(Environment.vpsSyncUrl)?.host ?? '',
+            )
+          : true;
       final authDecision = await authRouteFuture;
       AuthRoute.active = authDecision.route;
       if (authDecision.changed) {
@@ -300,26 +309,25 @@ Future<void> main() async {
         );
       }
       var supabaseOk = false;
-      try {
-        // initialize() sets the singleton's client synchronously and only
-        // then awaits session restore — a timeout still leaves a usable
-        // client behind (registrations below dereference it), so even a
-        // probed-offline boot runs it with a short fuse instead of skipping.
-        await Supabase.initialize(
-          url: AuthRoute.active.url,
-          anonKey: AuthRoute.active.anonKey,
-          // TV auth uses QR pairing, not OAuth redirect deep links.
-          // Keep the same saved session across auth hosts and startup retries.
-          authOptions: FlutterAuthClientOptions(
-            detectSessionInUri: !appleTv,
-            localStorage: SharedPreferencesLocalStorage(
-              persistSessionKey: Environment.supabaseSessionStorageKey,
+      if (Environment.cloudServicesConfigured) {
+        try {
+          // initialize() sets the singleton's client synchronously and only
+          // then awaits session restore — a timeout still leaves a usable
+          // client behind (registrations below dereference it).
+          await Supabase.initialize(
+            url: AuthRoute.active.url,
+            anonKey: AuthRoute.active.anonKey,
+            authOptions: FlutterAuthClientOptions(
+              detectSessionInUri: !appleTv,
+              localStorage: SharedPreferencesLocalStorage(
+                persistSessionKey: Environment.supabaseSessionStorageKey,
+              ),
             ),
-          ),
-        ).timeout(Duration(seconds: bootOffline ? 2 : 8));
-        supabaseOk = true;
-      } catch (e, st) {
-        AppLogger.instance.logError(e, st);
+          ).timeout(Duration(seconds: bootOffline ? 2 : 8));
+          supabaseOk = true;
+        } catch (e, st) {
+          AppLogger.instance.logError(e, st);
+        }
       }
       if (authDecision.changed) {
         _authConnectionVerified =
@@ -327,7 +335,9 @@ Future<void> main() async {
       }
       // Boot init failed (dead/slow network) → keep retrying in the background so
       // login + cloud sync self-heal when the network returns, no restart needed.
-      if (!supabaseOk) unawaited(_retrySupabaseInit());
+      if (Environment.cloudServicesConfigured && !supabaseOk) {
+        unawaited(_retrySupabaseInit());
+      }
       // The splash is drawn while initDependencies() is still opening boxes,
       // so the one box it reads (which animation to play) has to be open
       // before that. Tiny local file; bounded and swallowed like everything
@@ -371,6 +381,7 @@ bool _supabaseReady() {
 /// restores once, at boot). Fire-and-forget and bounded — gives up quietly if
 /// the network stays down (next launch will try again).
 Future<void> _retrySupabaseInit() async {
+  if (!Environment.cloudServicesConfigured) return;
   for (var attempt = 0; attempt < 15; attempt++) {
     await Future.delayed(const Duration(seconds: 15));
     if (_supabaseReady()) break; // a prior attempt already set the client
@@ -729,7 +740,9 @@ class _WatchAppState extends State<WatchApp> with WidgetsBindingObserver {
     if (sl.isRegistered<StremioSync>()) {
       unawaited(sl<StremioSync>().refresh(maxAge: maxAge));
     }
-    if (!sl.isRegistered<AuthCubit>() || !sl<AuthCubit>().state.isLoggedIn) {
+    if (!Environment.cloudServicesConfigured ||
+        !sl.isRegistered<AuthCubit>() ||
+        !sl<AuthCubit>().state.isLoggedIn) {
       return;
     }
     unawaited(() async {
@@ -770,8 +783,8 @@ class _WatchAppState extends State<WatchApp> with WidgetsBindingObserver {
     // Phone remote wiring. The TV side answers phone requests and brings back
     // its saved Wi-Fi/Bluetooth receiver; the phone side starts its session
     // poller so the remote reconnects to the last TV on its own.
-    CompanionCatalogue.bind();
-    if (Platform.isAndroid || Platform.isIOS) {
+    if (Platform.isIOS) {
+      CompanionCatalogue.bind();
       if (sl<AppMode>().isTv) {
         unawaited(
           CompanionCatalogue.channel.invokeMethod<void>('restoreReceiver'),
@@ -839,7 +852,9 @@ class _WatchAppState extends State<WatchApp> with WidgetsBindingObserver {
     // FCM broadcasts: subscribe every device to the `all` topic so we can push
     // a custom notification to all users from the Firebase Console. Independent
     // of onboarding + fire-and-forget so it never delays launch.
-    unawaited(PushService.instance.init());
+    if (Environment.firebaseEnabled) {
+      unawaited(PushService.instance.init());
+    }
     unawaited(ContinueWidgetService.instance.init());
     final elapsed = DateTime.now().difference(start);
     // The intro animation is 1600ms, so anything past that is just dead
@@ -851,7 +866,11 @@ class _WatchAppState extends State<WatchApp> with WidgetsBindingObserver {
 
   /// Refresh cloud data after local startup has released the splash.
   Future<void> _syncBootCloud() async {
-    if (widget.bootOffline || !mounted) return;
+    if (!Environment.cloudServicesConfigured ||
+        widget.bootOffline ||
+        !mounted) {
+      return;
+    }
     final auth = sl<AuthCubit>();
     final userId = auth.state.user?.id;
     if (!auth.state.isLoggedIn || userId == null) return;
@@ -910,6 +929,7 @@ class _WatchAppState extends State<WatchApp> with WidgetsBindingObserver {
   /// Cloud-sync the library on in-session auth changes: pull on login, wipe the
   /// local cache on logout. Boot-time restore uses [_run] and [_syncBootCloud].
   Future<void> _onAuthChange(BuildContext context, AuthState state) async {
+    if (!Environment.cloudServicesConfigured) return;
     if (state.status == AuthStatus.authenticated) {
       await sl<ViewerProfileStore>().loadForUser(
         displayName: state.displayName,

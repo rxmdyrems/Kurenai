@@ -286,21 +286,21 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         )
       : sl<SupabaseService>().currentUserId();
 
-  // Supabase issues auth tokens; cloud data requests use the VPS client.
-  final endpoint = Uri.tryParse(Environment.vpsSyncUrl);
-  if (endpoint == null ||
-      endpoint.scheme != 'https' ||
-      endpoint.host.isEmpty ||
-      endpoint.userInfo.isNotEmpty ||
-      endpoint.hasQuery ||
-      endpoint.hasFragment) {
-    throw StateError('VPS_SYNC_URL must be a valid HTTPS sync endpoint');
+  // Supabase issues auth tokens; cloud data requests use the Kurenai VPS.
+  // No endpoint is created for local-first builds: CloudPostgrest then fails
+  // closed if a cloud operation is ever attempted.
+  final vpsClient = Environment.cloudServicesConfigured
+      ? PostgrestClient(Environment.vpsSyncUrl.replaceFirst(RegExp(r'/$'), ''))
+      : null;
+  String? cloudAccessToken() {
+    if (!Environment.cloudServicesConfigured) return null;
+    try {
+      return sl<SupabaseService>().client.auth.currentSession?.accessToken;
+    } catch (_) {
+      return null;
+    }
   }
-  final vpsClient = PostgrestClient(
-    endpoint.toString().replaceFirst(RegExp(r'/$'), ''),
-  );
-  String? cloudAccessToken() =>
-      sl<SupabaseService>().client.auth.currentSession?.accessToken;
+
   const backendNamespace = 'vps';
 
   await ViewerProfileStore.init();
@@ -333,10 +333,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       currentUserId: currentUserId,
       isOffline: isOffline,
       onGrantsChanged: (grants) {
+        final client = vpsClient;
+        if (client == null) return;
         if (grants.isEmpty) {
-          vpsClient.headers.remove('x-profile-grants');
+          client.headers.remove('x-profile-grants');
         } else {
-          vpsClient.headers['x-profile-grants'] = jsonEncode(grants);
+          client.headers['x-profile-grants'] = jsonEncode(grants);
         }
       },
       isolateGuestData: () => sl<ViewerProfileStore>().isolateGuestData(),
@@ -866,11 +868,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerSingleton<ProviderReposRegistry>(repos);
   sl.registerSingleton<ProviderSettingsRepository>(settings);
   sl.registerSingleton<ProviderRegistry>(registry);
-  final nuvioNetwork = Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 8),
-    receiveTimeout: const Duration(seconds: 8),
-    sendTimeout: const Duration(seconds: 8),
-  ));
+  final nuvioNetwork = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 8),
+      sendTimeout: const Duration(seconds: 8),
+    ),
+  );
   final nuvioManager = NuvioManager(
     dio: nuvioNetwork,
     profiles: profileSources,
@@ -899,12 +903,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       ),
       stremio: () => sl<StremioBackup>(),
       nuvio: nuvioManager,
-      nuvioSettingsLayout: (script, uid, settings) =>
-          sl<NuvioRuntime>().settingsLayout(
-            code: script,
-            scraperUid: uid,
-            settings: settings,
-          ),
+      nuvioSettingsLayout: (script, uid, settings) => sl<NuvioRuntime>()
+          .settingsLayout(code: script, scraperUid: uid, settings: settings),
       authorize: () => (sl<ProfileLockStore>() as SyncedProfileLockStore)
           .requireBackupAccess(),
     ),
@@ -1115,7 +1115,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await stremioManager.ensureDefaultMetadata();
   sl.registerSingleton<StremioManager>(stremioManager);
   final stremioRemote = StremioRemote(
-    endpoint: endpoint,
+    endpoint: Environment.cloudServicesConfigured
+        ? Uri.parse(Environment.vpsSyncUrl)
+        : null,
     accessToken: cloudAccessToken,
     currentUserId: currentUserId,
   );
@@ -1166,7 +1168,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
 
   await registerNuvioDependencies(
-    sl, manager: nuvioManager, network: nuvioNetwork, catalogue: dio,
+    sl,
+    manager: nuvioManager,
+    network: nuvioNetwork,
+    catalogue: dio,
   );
 
   // Z Mode: the catalogue router and its metadata side. Off by default;

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/download/video_destination.dart';
+import 'package:kurenai/core/download/video_destination.dart';
 
 void main() {
   group('videoDestination', () {

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/share/share_link.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/share/share_link.dart';
 
 void main() {
   group('ShareLink.watchUrl', () {

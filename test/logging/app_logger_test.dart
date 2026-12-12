@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/logging/app_logger.dart';
+import 'package:kurenai/core/logging/app_logger.dart';
 
 void main() {
   test('ring buffer keeps only the most recent lines', () {
@@ -41,7 +41,7 @@ void main() {
 
     setUp(() async {
       dir = await Directory.systemTemp.createTemp('app-logger');
-      file = File('${dir.path}/zangetsu.log');
+      file = File('${dir.path}/kurenai.log');
       AppLogger.instance.clearForTest();
       await AppLogger.instance.initAt(file);
     });

@@ -8,7 +8,7 @@ import '../../core/theme/app_colors.dart';
 
 /// Resolves the dynamic Material You primary colour for the wavy seekbar.
 ///
-/// Zangetsu's theme puts white on `colorScheme.primary` and stores the active
+/// Kurenai's theme puts white on `colorScheme.primary` and stores the active
 /// Material You / accent colour in [AppColors.accent] (mirrored to
 /// `colorScheme.secondary`). If a standalone [ThemeData] sets a non-white
 /// `colorScheme.primary`, that takes precedence so isolated widget tests work.

@@ -10,23 +10,23 @@
 //
 // Hive must already be initialised by the caller.
 import 'package:dio/dio.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_provider.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_source_info.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/hive/safe_box.dart';
-import 'package:watch_app/core/mihon/mihon_manager.dart';
-import 'package:watch_app/core/mihon/mihon_provider.dart';
-import 'package:watch_app/core/mihon/mihon_source_info.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/mode/content_mode_cubit.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
-import 'package:watch_app/core/provider/provider_downloader.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/core/provider/provider_repo_registry.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
+import 'package:kurenai/core/aniyomi/aniyomi_provider.dart';
+import 'package:kurenai/core/aniyomi/aniyomi_source_info.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart' show sl;
+import 'package:kurenai/core/hive/safe_box.dart';
+import 'package:kurenai/core/mihon/mihon_manager.dart';
+import 'package:kurenai/core/mihon/mihon_provider.dart';
+import 'package:kurenai/core/mihon/mihon_source_info.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/mode/content_mode_cubit.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/provider/cloudstream_provider.dart';
+import 'package:kurenai/core/provider/provider_downloader.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
+import 'package:kurenai/core/provider/provider_registry.dart';
+import 'package:kurenai/core/provider/provider_repo_registry.dart';
+import 'package:kurenai/core/state/active_source_cubit.dart';
 
 class _FakeManager implements ProviderRuntimeLoader {
   @override

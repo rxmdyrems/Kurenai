@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/theme/theme_controller.dart';
-import 'package:watch_app/core/theme/theme_repaint_observer.dart';
+import 'package:kurenai/core/theme/theme_controller.dart';
+import 'package:kurenai/core/theme/theme_repaint_observer.dart';
 
 void main() {
   testWidgets('live routes rebuild when the theme revision bumps', (

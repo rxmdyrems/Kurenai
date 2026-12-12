@@ -5,8 +5,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_repo.dart';
-import 'package:watch_app/core/mihon/mihon_repo.dart';
+import 'package:kurenai/core/aniyomi/aniyomi_repo.dart';
+import 'package:kurenai/core/mihon/mihon_repo.dart';
 
 /// A NON-github base, so each index file costs exactly one request and the
 /// recorded order is the fetcher's own walk rather than a mirror sweep. The

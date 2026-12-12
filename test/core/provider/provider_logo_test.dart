@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/core/provider/provider_repo_registry.dart';
-import 'package:watch_app/features/sources/bloc/sources_state.dart';
+import 'package:kurenai/core/provider/provider_registry.dart';
+import 'package:kurenai/core/provider/provider_repo_registry.dart';
+import 'package:kurenai/features/sources/bloc/sources_state.dart';
 
-/// Zangetsu's own sources showed the plain letter tile while Aniyomi, Mihon and
+/// Kurenai's own sources showed the plain letter tile while Aniyomi, Mihon and
 /// CloudStream all showed logos. `RepoSource.logo` and [resolveLogoUrl] existed
 /// the whole time and simply had no caller — nothing carried the URL from the
 /// manifest to the picker. These cover that wiring.

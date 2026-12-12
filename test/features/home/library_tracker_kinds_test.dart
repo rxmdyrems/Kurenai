@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/tracker/mangabaka_service.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/features/home/library_filter.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/tracker/mangabaka_service.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
+import 'package:kurenai/features/home/library_filter.dart';
 
 class _Tracker implements Tracker {
   _Tracker({this.supportsReading = true});
@@ -15,7 +15,7 @@ class _Tracker implements Tracker {
 class _MangaBaka extends _Tracker implements MangaBakaService {}
 
 void main() {
-  test('Zangetsu List keeps all categories', () {
+  test('Kurenai List keeps all categories', () {
     expect(libraryKindsForTracker(null), ContentMode.values);
   });
   test('MangaBaka hides streaming and defaults to manga', () {

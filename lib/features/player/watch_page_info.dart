@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/episode_title.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/episode_title.dart';
 import '../detail/cubit/detail_cubit.dart' show seasonOf;
 
 /// Immutable display data for the portrait watch page header: the episode

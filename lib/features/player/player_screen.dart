@@ -732,8 +732,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   // done natively (MainActivity) because the plugin's OnLeavePiP only works on
   // Android 12+ and silently no-ops on older devices.
   final Floating _floating = Floating();
-  static const MethodChannel _pipChannel = MethodChannel('zangetsu/pip');
-  static const _iosPipChannel = MethodChannel('zangetsu/ios_pip');
+  static const MethodChannel _pipChannel = MethodChannel('kurenai/pip');
+  static const _iosPipChannel = MethodChannel('kurenai/ios_pip');
   bool _pipSupported = false; // device supports PiP + we're on Android
   bool _inPip = false; // currently rendering inside the PiP window
   StreamSubscription<PiPStatus>? _pipSub;
@@ -823,7 +823,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         !sl<AppMode>().isTv &&
         _followSensor &&
         _orientationTurns == null) {
-      _orientationTurns = const EventChannel('zangetsu/player_orientation')
+      _orientationTurns = const EventChannel('kurenai/player_orientation')
           .receiveBroadcastStream()
           .listen(
             (turn) {
@@ -1161,7 +1161,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         );
 
   static const MethodChannel _deviceChannel = MethodChannel(
-    'com.spyou.watch_app/device',
+    'com.rxmdyrems.kurenai/device',
   );
 
   /// Applies [_orientationLock]. Flutter turns "landscape left + right" into
@@ -5599,7 +5599,7 @@ class _ScreenRemotePlayer implements TvRemotePlayer {
     return {
       'active': true,
       'playerForeground': ModalRoute.of(s.context)?.isCurrent == true,
-      'title': s.widget.showTitle ?? 'Zangetsu',
+      'title': s.widget.showTitle ?? 'Kurenai',
       'episodeLabel': index >= 0 && index < episodes.length
           ? episodes[index]
           : '',

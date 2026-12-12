@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/features/home/home_catalogue_prefs.dart';
-import 'package:watch_app/features/shell/root_shell.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/features/home/home_catalogue_prefs.dart';
+import 'package:kurenai/features/shell/root_shell.dart';
 
 /// The dock Search tab must search what Home is showing: a selected source
 /// catalogue (e.g. AniKoto) means source search, otherwise metadata search —

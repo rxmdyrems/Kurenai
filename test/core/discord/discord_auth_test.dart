@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/discord/discord_auth.dart';
+import 'package:kurenai/core/discord/discord_auth.dart';
 
 void main() {
   group('DiscordAuth', () {

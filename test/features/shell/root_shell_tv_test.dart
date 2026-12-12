@@ -1,5 +1,5 @@
-import 'package:watch_app/core/supabase/auth_user.dart';
-import 'package:watch_app/features/profiles/viewer_profiles_screen.dart';
+import 'package:kurenai/core/supabase/auth_user.dart';
+import 'package:kurenai/features/profiles/viewer_profiles_screen.dart';
 // ignore_for_file: invalid_use_of_protected_member
 
 import 'package:dio/dio.dart';
@@ -8,47 +8,47 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/zmode/zmode_prefs.dart';
-import 'package:watch_app/core/anilist/anilist_service.dart';
-import 'package:watch_app/core/announce/announcement.dart';
-import 'package:watch_app/core/announce/announcement_service.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/download/chapter_download_store.dart';
-import 'package:watch_app/core/download/chapter_downloader.dart';
-import 'package:watch_app/core/download/download_manager.dart';
-import 'package:watch_app/core/download/download_prefs.dart';
-import 'package:watch_app/core/mode/content_mode_cubit.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/playback/list_status_store.dart';
-import 'package:watch_app/core/playback/my_list.dart';
-import 'package:watch_app/core/playback/series_groups.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/search_history.dart';
-import 'package:watch_app/core/playback/search_prefs.dart';
-import 'package:watch_app/core/playback/search_source_prefs.dart';
-import 'package:watch_app/core/profiles/viewer_profile.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/schedule/airing_service.dart';
-import 'package:watch_app/core/schedule/coming_soon_service.dart';
-import 'package:watch_app/core/schedule/schedule_models.dart';
-import 'package:watch_app/core/search/title_suggestion_service.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
-import 'package:watch_app/core/supabase/supabase_service.dart';
-import 'package:watch_app/core/theme/theme_controller.dart';
-import 'package:watch_app/core/tracker/mal_service.dart';
-import 'package:watch_app/core/tracker/simkl_service.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/core/tv/tv_viewport.dart';
-import 'package:watch_app/features/auth/auth_cubit.dart';
-import 'package:watch_app/features/home/cubit/home_cubit.dart';
-import 'package:watch_app/features/shell/root_shell_tv.dart';
+import 'package:kurenai/core/zmode/zmode_prefs.dart';
+import 'package:kurenai/core/anilist/anilist_service.dart';
+import 'package:kurenai/core/announce/announcement.dart';
+import 'package:kurenai/core/announce/announcement_service.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/download/chapter_download_store.dart';
+import 'package:kurenai/core/download/chapter_downloader.dart';
+import 'package:kurenai/core/download/download_manager.dart';
+import 'package:kurenai/core/download/download_prefs.dart';
+import 'package:kurenai/core/mode/content_mode_cubit.dart';
+import 'package:kurenai/core/models/home_section.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/playback/list_status_store.dart';
+import 'package:kurenai/core/playback/my_list.dart';
+import 'package:kurenai/core/playback/series_groups.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/search_history.dart';
+import 'package:kurenai/core/playback/search_prefs.dart';
+import 'package:kurenai/core/playback/search_source_prefs.dart';
+import 'package:kurenai/core/profiles/viewer_profile.dart';
+import 'package:kurenai/core/provider/cloudstream_provider.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
+import 'package:kurenai/core/provider/provider_registry.dart';
+import 'package:kurenai/core/repository/catalogue_repository.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/core/schedule/airing_service.dart';
+import 'package:kurenai/core/schedule/coming_soon_service.dart';
+import 'package:kurenai/core/schedule/schedule_models.dart';
+import 'package:kurenai/core/search/title_suggestion_service.dart';
+import 'package:kurenai/core/state/active_source_cubit.dart';
+import 'package:kurenai/core/supabase/supabase_service.dart';
+import 'package:kurenai/core/theme/theme_controller.dart';
+import 'package:kurenai/core/tracker/mal_service.dart';
+import 'package:kurenai/core/tracker/simkl_service.dart';
+import 'package:kurenai/core/tracker/tracker_hub.dart';
+import 'package:kurenai/core/tv/tv_focusable.dart';
+import 'package:kurenai/core/tv/tv_viewport.dart';
+import 'package:kurenai/features/auth/auth_cubit.dart';
+import 'package:kurenai/features/home/cubit/home_cubit.dart';
+import 'package:kurenai/features/shell/root_shell_tv.dart';
 
 // ── Minimal fakes (no platform channels, no Hive) ──────────────────────────
 
@@ -352,7 +352,7 @@ void main() {
     // 'app_flags' Hive box, and SettingsScreen (also rendered via the shared
     // shell pages) reads the accent colour from 'theme_prefs'. Init Hive +
     // mark the sheet seen so those paths no-op / read safe defaults.
-    Hive.init('/tmp/zangetsu_root_shell_tv_test_hive');
+    Hive.init('/tmp/kurenai_root_shell_tv_test_hive');
     final flags = await Hive.openBox('app_flags');
     await flags.put('communitySheetSeen', true);
     await Hive.openBox(ThemeController.boxName);

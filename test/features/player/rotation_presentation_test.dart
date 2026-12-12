@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/features/player/player_screen.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/features/player/player_screen.dart';
 
 void main() {
   test('Nuvio Larp is used only for landscape fullscreen', () {

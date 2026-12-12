@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/error/exceptions.dart';
-import 'package:watch_app/core/mihon/mihon_provider.dart';
-import 'package:watch_app/core/mihon/mihon_source_info.dart';
-import 'package:watch_app/core/models/provider_info.dart';
+import 'package:kurenai/core/error/exceptions.dart';
+import 'package:kurenai/core/mihon/mihon_provider.dart';
+import 'package:kurenai/core/mihon/mihon_source_info.dart';
+import 'package:kurenai/core/models/provider_info.dart';
 
 /// Channel-surface tests for [MihonProvider].
 ///
@@ -19,7 +19,7 @@ import 'package:watch_app/core/models/provider_info.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const channel = MethodChannel('zangetsu/mihon');
+  const channel = MethodChannel('kurenai/mihon');
   final log = <MethodCall>[];
 
   void install(Future<dynamic> Function(MethodCall call) handler) {

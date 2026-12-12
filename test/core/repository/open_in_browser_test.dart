@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/repository/source_actions.dart';
+import 'package:kurenai/core/repository/source_actions.dart';
 
 /// "Open in browser" shows ONE page — the chapter you're on — on the source's
 /// own site.
@@ -116,7 +116,7 @@ void main() {
 /// These assert the SAFETY half: every path where the source cannot answer must
 /// fall back to exactly what [chapterWebUrl] returned before this existed.
 void resolveFallbackTests() {
-  const channel = MethodChannel('zangetsu/mihon');
+  const channel = MethodChannel('kurenai/mihon');
 
   void nativeReturns(Object? value, {bool throwIt = false}) {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

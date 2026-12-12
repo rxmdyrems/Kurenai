@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/announce/announcement.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/notify/notify_sync.dart';
-import 'package:watch_app/core/notify/subscription_store.dart';
+import 'package:kurenai/core/announce/announcement.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/notify/notify_sync.dart';
+import 'package:kurenai/core/notify/subscription_store.dart';
 
 /// Subscribed shows and notifications, synced with the account.
 class _Cloud implements NotifyRemote {

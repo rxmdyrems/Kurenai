@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/engine/z_player.dart';
-import 'package:watch_app/features/player/mpv_player_pool.dart';
+import 'package:kurenai/features/player/engine/z_player.dart';
+import 'package:kurenai/features/player/mpv_player_pool.dart';
 
 class _Player extends Fake implements ZPlayer {
   _Player(this.libass);

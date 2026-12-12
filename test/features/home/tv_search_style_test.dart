@@ -5,10 +5,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/playback/search_prefs.dart';
-import 'package:watch_app/features/home/tv_search_input_screen.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/playback/search_prefs.dart';
+import 'package:kurenai/features/home/tv_search_input_screen.dart';
 
 /// Lets real time pass beyond [TvFocusable]'s 250 ms wall-clock guard, so
 /// the next press of the same key counts as a new press. That guard reads

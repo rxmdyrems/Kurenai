@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/episode_player_route.dart';
+import 'package:kurenai/features/player/episode_player_route.dart';
 
 void main() {
   testWidgets('native handoff keeps Detail visible on entry and return', (

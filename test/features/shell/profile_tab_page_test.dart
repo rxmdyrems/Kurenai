@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/settings/settings_screen.dart';
-import 'package:watch_app/features/shell/root_shell.dart';
+import 'package:kurenai/features/settings/settings_screen.dart';
+import 'package:kurenai/features/shell/root_shell.dart';
 
 void main() {
   test('shared TV rail pages keep Settings at index three', () {

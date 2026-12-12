@@ -2,9 +2,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_page_translation_models.dart';
-import 'package:watch_app/core/reading/reader_prefs.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_page_translation_models.dart';
+import 'package:kurenai/core/reading/reader_prefs.dart';
 
 void main() {
   late Directory dir;

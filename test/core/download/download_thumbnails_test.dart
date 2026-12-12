@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/download/chapter_download.dart';
-import 'package:watch_app/core/download/download_record.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
+import 'package:kurenai/core/download/chapter_download.dart';
+import 'package:kurenai/core/download/download_record.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
 
 void main() {
   test('DownloadRecord keeps the per-episode thumbnail across a save/load', () {

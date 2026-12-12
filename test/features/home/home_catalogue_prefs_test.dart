@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/features/home/home_catalogue_prefs.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/features/home/home_catalogue_prefs.dart';
 
 void main() {
   late Directory tempDir;

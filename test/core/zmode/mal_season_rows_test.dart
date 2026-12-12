@@ -7,8 +7,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/zmode/mal_catalogue.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
+import 'package:kurenai/core/zmode/mal_catalogue.dart';
+import 'package:kurenai/core/zmode/zmode_ids.dart';
 
 String _ago(int days) => DateTime.now()
     .subtract(Duration(days: days))

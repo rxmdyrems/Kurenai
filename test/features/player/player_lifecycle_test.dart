@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/player_lifecycle.dart';
+import 'package:kurenai/features/player/player_lifecycle.dart';
 
 void main() {
   test(

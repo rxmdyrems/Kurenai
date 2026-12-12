@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/theme/app_theme.dart';
-import 'package:watch_app/features/companion/glass_pad.dart';
-import 'package:watch_app/features/companion/remote_panel.dart';
-import 'package:watch_app/features/companion/remote_prefs.dart';
+import 'package:kurenai/core/theme/app_theme.dart';
+import 'package:kurenai/features/companion/glass_pad.dart';
+import 'package:kurenai/features/companion/remote_panel.dart';
+import 'package:kurenai/features/companion/remote_prefs.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -280,7 +280,7 @@ void main() {
     await pump(tester);
     expect(find.text('Browse on phone, play on TV'), findsOneWidget);
     expect(find.byTooltip('Search'), findsOneWidget);
-    expect(find.text('Browsing Zangetsu'), findsOneWidget);
+    expect(find.text('Browsing Kurenai'), findsOneWidget);
     await pump(tester, state: playing);
     expect(find.text('Browse on phone, play on TV'), findsNothing);
     expect(find.byTooltip('Search'), findsNothing);

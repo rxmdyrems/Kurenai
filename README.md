@@ -1,12 +1,12 @@
 # Kurenai
 
-Kurenai is a separately maintained Android-mobile app derived from [Spyou/Zangetsu](https://github.com/Spyou/Zangetsu). This repository preserves upstream history and the applicable license, copyright, and attribution notices.
+Kurenai is a separately maintained Android-mobile app derived from [Spyou/Kurenai](https://github.com/Spyou/Kurenai). This repository preserves upstream history and the applicable license, copyright, and attribution notices.
 
 The app brings together anime, film, series, manga, and light-novel discovery and tracking. It supports phone playback and general Google Cast playback. Android TV, Leanback launch, TV-specific player/navigation, and the native phone-to-TV receiver are outside this app's target.
 
 ## Local-first defaults
 
-Kurenai stores user data locally by default. Account, cloud-sync, Firebase, and Discord features remain unavailable unless the build is supplied with Kurenai-owned service configuration. No Zangetsu private credentials or cloud account are included.
+Kurenai stores user data locally by default. Account, cloud-sync, Firebase, and Discord features remain unavailable unless the build is supplied with Kurenai-owned service configuration. No Kurenai private credentials or cloud account are included.
 
 Third-party integrations can require their own user accounts, API registrations, or source repositories. Review each provider's terms and privacy practices before use. Kurenai does not host or distribute media sources.
 
@@ -29,7 +29,7 @@ A manual GitHub Actions workflow can build a debug APK artifact for review. It d
 
 ## Branding and project links
 
-Kurenai's production launcher and wordmark assets are still being finalized. Do not use inherited Zangetsu artwork or unreviewed image variants as Kurenai production branding.
+Kurenai's production launcher and wordmark assets are still being finalized. Do not use inherited Kurenai artwork or unreviewed image variants as Kurenai production branding.
 
 - Repository: [rxmdyrems/Kurenai](https://github.com/rxmdyrems/Kurenai)
 - Issues: [Kurenai issue tracker](https://github.com/rxmdyrems/Kurenai/issues)

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/announce/announcement.dart';
+import 'package:kurenai/core/announce/announcement.dart';
 
 /// Deleting a notification must stick: the feed is fetched again on every launch
 /// and a push can be recorded twice, and both only ever call `has` / `saveNew`.

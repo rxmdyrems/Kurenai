@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/zmode/zmode_prefs.dart';
-import 'package:watch_app/features/shell/mode_bar.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/zmode/zmode_prefs.dart';
+import 'package:kurenai/features/shell/mode_bar.dart';
 
 void main() {
   testWidgets('shows exactly four content modes and reports the pick', (t) async {

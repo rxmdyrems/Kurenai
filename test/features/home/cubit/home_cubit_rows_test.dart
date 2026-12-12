@@ -3,19 +3,19 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/models/home_row.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/ui/home_rows_prefs.dart';
-import 'package:watch_app/core/zmode/metadata_provider_prefs.dart';
-import 'package:watch_app/core/zmode/zmode_prefs.dart';
-import 'package:watch_app/features/home/cubit/home_cubit.dart';
+import 'package:kurenai/core/models/home_row.dart';
+import 'package:kurenai/core/models/home_section.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/models/watch_status.dart';
+import 'package:kurenai/core/repository/catalogue_repository.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
+import 'package:kurenai/core/tracker/tracker_hub.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/ui/home_rows_prefs.dart';
+import 'package:kurenai/core/zmode/metadata_provider_prefs.dart';
+import 'package:kurenai/core/zmode/zmode_prefs.dart';
+import 'package:kurenai/features/home/cubit/home_cubit.dart';
 
 // The cubit-level promises of the home rows: the tracker library is fetched
 // alongside the provider's sections, the DEFAULT arrangement hides every

@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:hive/hive.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/download/download_prefs.dart';
+import 'package:kurenai/core/download/download_prefs.dart';
 
 void main() {
   late Directory dir;

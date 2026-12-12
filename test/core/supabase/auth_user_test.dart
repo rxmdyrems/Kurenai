@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/supabase/auth_user.dart';
+import 'package:kurenai/core/supabase/auth_user.dart';
 
 void main() {
   test('displayName prefers name, falls back to email', () {

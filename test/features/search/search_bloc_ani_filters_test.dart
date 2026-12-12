@@ -1,19 +1,19 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_filters.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/models/media_detail.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/search_history.dart';
-import 'package:watch_app/core/playback/search_prefs.dart';
-import 'package:watch_app/core/playback/source_health_store.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/search/title_suggestion_service.dart';
-import 'package:watch_app/features/search/bloc/search_bloc.dart';
-import 'package:watch_app/features/search/bloc/search_event.dart';
+import 'package:kurenai/core/aniyomi/aniyomi_filters.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/home_section.dart';
+import 'package:kurenai/core/models/media_detail.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/playback/search_history.dart';
+import 'package:kurenai/core/playback/search_prefs.dart';
+import 'package:kurenai/core/playback/source_health_store.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/core/search/title_suggestion_service.dart';
+import 'package:kurenai/features/search/bloc/search_bloc.dart';
+import 'package:kurenai/features/search/bloc/search_event.dart';
 
 // ---------------------------------------------------------------------------
 // Fakes — all use `extends`/`implements` to bypass native-plugin constructors

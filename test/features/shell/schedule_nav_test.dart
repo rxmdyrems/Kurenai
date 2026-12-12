@@ -9,61 +9,61 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:watch_app/core/ui/nav_prefs.dart';
-import 'package:watch_app/features/home/home_catalogue_prefs.dart';
-import 'package:watch_app/features/schedule/schedule_screen.dart';
-import 'package:watch_app/features/home/search_screen.dart';
-import 'package:watch_app/features/shell/mode_bar.dart';
-import 'package:watch_app/core/ui/dock_visibility.dart';
-import 'package:watch_app/core/ui/frosted_surface.dart';
-import 'package:watch_app/core/anilist/anilist_service.dart';
-import 'package:watch_app/core/announce/announcement.dart';
-import 'package:watch_app/core/announce/announcement_service.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/download/download_manager.dart';
-import 'package:watch_app/core/download/download_prefs.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/mode/content_mode_cubit.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/playback/list_status_store.dart';
-import 'package:watch_app/core/playback/my_list.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/core/playback/search_history.dart';
-import 'package:watch_app/core/playback/search_prefs.dart';
-import 'package:watch_app/core/playback/search_source_prefs.dart';
-import 'package:watch_app/core/playback/series_groups.dart';
-import 'package:watch_app/core/profiles/profile_shell_scope.dart';
-import 'package:watch_app/core/profiles/viewer_profile.dart';
-import 'package:watch_app/features/profiles/viewer_profiles_screen.dart';
-import 'package:watch_app/features/profiles/viewer_profile_home_screen.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/schedule/airing_service.dart';
-import 'package:watch_app/core/schedule/coming_soon_service.dart';
-import 'package:watch_app/core/schedule/schedule_models.dart';
-import 'package:watch_app/core/search/title_suggestion_service.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
-import 'package:watch_app/core/supabase/supabase_service.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/theme/theme_controller.dart';
-import 'package:watch_app/core/tracker/mal_service.dart';
-import 'package:watch_app/core/tracker/simkl_service.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/core/download/chapter_download_store.dart';
-import 'package:watch_app/core/zmode/metadata_repository.dart';
-import 'package:watch_app/core/zmode/zmode_prefs.dart';
-import 'package:watch_app/features/auth/auth_cubit.dart';
-import 'package:watch_app/features/home/cubit/home_cubit.dart';
-import 'package:watch_app/features/home/home_screen.dart';
-import 'package:watch_app/features/shell/root_shell.dart';
-import 'package:watch_app/features/shell/root_shell_tv.dart';
-import 'package:watch_app/features/settings/settings_screen.dart';
+import 'package:kurenai/core/ui/nav_prefs.dart';
+import 'package:kurenai/features/home/home_catalogue_prefs.dart';
+import 'package:kurenai/features/schedule/schedule_screen.dart';
+import 'package:kurenai/features/home/search_screen.dart';
+import 'package:kurenai/features/shell/mode_bar.dart';
+import 'package:kurenai/core/ui/dock_visibility.dart';
+import 'package:kurenai/core/ui/frosted_surface.dart';
+import 'package:kurenai/core/anilist/anilist_service.dart';
+import 'package:kurenai/core/announce/announcement.dart';
+import 'package:kurenai/core/announce/announcement_service.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/download/download_manager.dart';
+import 'package:kurenai/core/download/download_prefs.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/mode/content_mode_cubit.dart';
+import 'package:kurenai/core/models/home_section.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/playback/list_status_store.dart';
+import 'package:kurenai/core/playback/my_list.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/resume_store.dart';
+import 'package:kurenai/core/playback/search_history.dart';
+import 'package:kurenai/core/playback/search_prefs.dart';
+import 'package:kurenai/core/playback/search_source_prefs.dart';
+import 'package:kurenai/core/playback/series_groups.dart';
+import 'package:kurenai/core/profiles/profile_shell_scope.dart';
+import 'package:kurenai/core/profiles/viewer_profile.dart';
+import 'package:kurenai/features/profiles/viewer_profiles_screen.dart';
+import 'package:kurenai/features/profiles/viewer_profile_home_screen.dart';
+import 'package:kurenai/core/provider/cloudstream_provider.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
+import 'package:kurenai/core/provider/provider_registry.dart';
+import 'package:kurenai/core/repository/catalogue_repository.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/core/schedule/airing_service.dart';
+import 'package:kurenai/core/schedule/coming_soon_service.dart';
+import 'package:kurenai/core/schedule/schedule_models.dart';
+import 'package:kurenai/core/search/title_suggestion_service.dart';
+import 'package:kurenai/core/state/active_source_cubit.dart';
+import 'package:kurenai/core/supabase/supabase_service.dart';
+import 'package:kurenai/core/theme/app_colors.dart';
+import 'package:kurenai/core/theme/theme_controller.dart';
+import 'package:kurenai/core/tracker/mal_service.dart';
+import 'package:kurenai/core/tracker/simkl_service.dart';
+import 'package:kurenai/core/tracker/tracker_hub.dart';
+import 'package:kurenai/core/download/chapter_download_store.dart';
+import 'package:kurenai/core/zmode/metadata_repository.dart';
+import 'package:kurenai/core/zmode/zmode_prefs.dart';
+import 'package:kurenai/features/auth/auth_cubit.dart';
+import 'package:kurenai/features/home/cubit/home_cubit.dart';
+import 'package:kurenai/features/home/home_screen.dart';
+import 'package:kurenai/features/shell/root_shell.dart';
+import 'package:kurenai/features/shell/root_shell_tv.dart';
+import 'package:kurenai/features/settings/settings_screen.dart';
 
 // ── Minimal fakes (same shape as root_shell_tv_test.dart's harness) ────────
 
@@ -351,7 +351,7 @@ void main() {
     // Home's launch sequence shows a one-time community sheet backed by the
     // 'app_flags' Hive box. Init Hive + mark it seen so that path no-ops
     // (mirrors production, where Hive is initialized before runApp).
-    Hive.init('${Directory.systemTemp.path}/zangetsu_nav_test_hive');
+    Hive.init('${Directory.systemTemp.path}/kurenai_nav_test_hive');
     await NavPrefs.init();
     await Hive.box(NavPrefs.boxName).clear();
     await ViewerProfileStore.init();
@@ -777,7 +777,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: sheet, matching: find.text('Zangetsu')),
+      find.descendant(of: sheet, matching: find.text('Kurenai')),
       findsOneWidget,
     );
     expect(

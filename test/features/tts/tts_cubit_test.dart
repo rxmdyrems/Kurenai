@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/l10n/l10n.dart';
-import 'package:watch_app/features/tts/tts_cubit.dart';
-import 'package:watch_app/features/tts/tts_view.dart';
+import 'package:kurenai/l10n/l10n.dart';
+import 'package:kurenai/features/tts/tts_cubit.dart';
+import 'package:kurenai/features/tts/tts_view.dart';
 
 class _Voice implements TtsOutput {
   final calls = <(String, double)>[];

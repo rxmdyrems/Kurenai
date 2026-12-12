@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/companion/tv_search_source_bridge.dart';
+import 'package:kurenai/features/companion/tv_search_source_bridge.dart';
 
 void main() {
   final bridge = TvSearchSourceBridge.instance;

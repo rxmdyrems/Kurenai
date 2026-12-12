@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/provider/js_engine.dart';
+import 'package:kurenai/core/provider/js_engine.dart';
 
 /// How many QuickJS engines a device gets. A low-end phone must never be worse
 /// off than it was with one engine, so the weak cases all land on 1.

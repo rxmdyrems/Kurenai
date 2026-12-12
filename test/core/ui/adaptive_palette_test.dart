@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/ui/adaptive_palette.dart';
+import 'package:kurenai/core/ui/adaptive_palette.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

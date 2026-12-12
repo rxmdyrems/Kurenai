@@ -5,12 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/discord/discord_rpc.dart';
-import 'package:watch_app/core/privacy/incognito_mode.dart';
+import 'package:kurenai/core/discord/discord_rpc.dart';
+import 'package:kurenai/core/privacy/incognito_mode.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('zangetsu/discord_presence');
+  const channel = MethodChannel('kurenai/discord_presence');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final calls = <MethodCall>[];

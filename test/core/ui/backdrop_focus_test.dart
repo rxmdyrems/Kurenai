@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/ui/backdrop_focus.dart';
+import 'package:kurenai/core/ui/backdrop_focus.dart';
 
 /// A dark wide frame with one bright, busy block at columns [from, to).
 Uint8List _frame(int w, int h, {required int from, required int to}) {

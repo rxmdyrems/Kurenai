@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/detail/trailer_route_lifecycle.dart';
+import 'package:kurenai/features/detail/trailer_route_lifecycle.dart';
 
 void main() {
   group('TrailerRouteLifecycle', () {

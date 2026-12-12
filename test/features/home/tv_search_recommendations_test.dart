@@ -4,11 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/features/home/tv_search/tv_search_tint.dart';
-import 'package:watch_app/features/home/tv_search_input_screen.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/features/home/tv_search/tv_search_tint.dart';
+import 'package:kurenai/features/home/tv_search_input_screen.dart';
+import 'package:kurenai/core/tv/tv_focusable.dart';
 
 const solo = MediaItem(
   id: 'solo',

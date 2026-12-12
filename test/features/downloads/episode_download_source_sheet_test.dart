@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/download/download_record.dart';
-import 'package:watch_app/features/downloads/episode_download_source_sheet.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/download/download_record.dart';
+import 'package:kurenai/features/downloads/episode_download_source_sheet.dart';
 
 void main() {
   test(

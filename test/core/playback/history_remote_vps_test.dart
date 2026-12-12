@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
-import 'package:watch_app/core/playback/watch_history.dart';
-import 'package:watch_app/core/supabase/supabase_service.dart';
+import 'package:kurenai/core/playback/watch_history.dart';
+import 'package:kurenai/core/supabase/supabase_service.dart';
 
 void main() {
   late HttpServer server;

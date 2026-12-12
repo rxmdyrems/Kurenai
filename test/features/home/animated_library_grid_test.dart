@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/ui/placement_slide.dart';
-import 'package:watch_app/core/ui/reveal_item.dart';
-import 'package:watch_app/features/home/animated_library_grid.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/ui/placement_slide.dart';
+import 'package:kurenai/core/ui/reveal_item.dart';
+import 'package:kurenai/features/home/animated_library_grid.dart';
 
 Widget _host(
   List<String> items, {

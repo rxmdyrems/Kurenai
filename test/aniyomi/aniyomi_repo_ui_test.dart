@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_repo.dart';
-import 'package:watch_app/features/sources/aniyomi_repo_tab.dart';
+import 'package:kurenai/core/aniyomi/aniyomi_repo.dart';
+import 'package:kurenai/features/sources/aniyomi_repo_tab.dart';
 
 /// Wraps [child] in a minimal MaterialApp+Scaffold suitable for widget tests.
 Widget _wrap(Widget child) => MaterialApp(

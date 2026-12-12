@@ -1,4 +1,4 @@
-"""Run as zangetsu_bridge on a disposable VPS test database."""
+"""Run as kurenai_bridge on a disposable VPS test database."""
 
 import os
 import pathlib
@@ -15,13 +15,13 @@ from history_bridge import HistoryEvent, PostgresHistoryDatabase
 
 
 @unittest.skipUnless(
-    os.environ.get("ZANGETSU_BRIDGE_ROLE_INTEGRATION") == "1",
+    os.environ.get("KURENAI_BRIDGE_ROLE_INTEGRATION") == "1",
     "requires disposable VPS database and bridge OS user",
 )
 class BridgeRoleIntegrationTest(unittest.TestCase):
     def test_replay_can_replace_an_older_progress_timestamp_without_echo(self):
         connection = psycopg2.connect(
-            dbname="zangetsu_sync_bridge_vps_test", user="zangetsu_bridge"
+            dbname="kurenai_sync_bridge_vps_test", user="kurenai_bridge"
         )
         self.addCleanup(connection.close)
         database = PostgresHistoryDatabase(connection, "vps")

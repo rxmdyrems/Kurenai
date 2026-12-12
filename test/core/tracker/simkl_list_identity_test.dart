@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/tracker/simkl_service.dart';
-import 'package:watch_app/core/tracker/tracker_item_url.dart';
+import 'package:kurenai/core/tracker/simkl_service.dart';
+import 'package:kurenai/core/tracker/tracker_item_url.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

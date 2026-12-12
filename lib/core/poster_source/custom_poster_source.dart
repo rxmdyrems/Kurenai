@@ -6,7 +6,7 @@ import '../zmode/zmode_ids.dart';
 import 'custom_poster_prefs.dart';
 import 'custom_poster_url_resolver.dart';
 
-/// Applies the Custom Poster Source to Zangetsu's content models.
+/// Applies the Custom Poster Source to Kurenai's content models.
 ///
 /// Poster URLs are resolved per title here. It
 /// deliberately returns the *resolved URL only* (or null): the caller keeps

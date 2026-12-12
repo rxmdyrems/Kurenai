@@ -4,11 +4,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/player_watch_page.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/ui/frosted_surface.dart';
-import 'package:watch_app/features/player/watch_page_motion.dart';
-import 'package:watch_app/features/player/watch_page_info.dart';
+import 'package:kurenai/features/player/player_watch_page.dart';
+import 'package:kurenai/core/theme/app_colors.dart';
+import 'package:kurenai/core/ui/frosted_surface.dart';
+import 'package:kurenai/features/player/watch_page_motion.dart';
+import 'package:kurenai/features/player/watch_page_info.dart';
 
 PlayerWatchPage _page({
   bool edgeToEdge = false,

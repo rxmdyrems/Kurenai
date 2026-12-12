@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/features/home/tv_search_input_screen.dart';
+import 'package:kurenai/core/tv/tv_focusable.dart';
+import 'package:kurenai/features/home/tv_search_input_screen.dart';
 
 Future<void> openInput(WidgetTester tester, {String initial = ''}) async {
   await tester.pumpWidget(

@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:kurenai_source_bridge/stremio.dart';
 
 import '../di/injector.dart';
 import '../metadata/title_badges.dart';

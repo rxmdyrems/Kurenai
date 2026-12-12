@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/theme/app_theme.dart';
-import 'package:watch_app/features/companion/remote_keyboard.dart';
-import 'package:watch_app/features/companion/remote_panel.dart';
-import 'package:watch_app/features/companion/remote_session.dart';
+import 'package:kurenai/core/theme/app_theme.dart';
+import 'package:kurenai/features/companion/remote_keyboard.dart';
+import 'package:kurenai/features/companion/remote_panel.dart';
+import 'package:kurenai/features/companion/remote_session.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

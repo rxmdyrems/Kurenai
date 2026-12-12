@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/ui/streaming_prefs.dart';
-import 'package:watch_app/core/zmode/metadata_filters.dart';
-import 'package:watch_app/core/zmode/tmdb_catalogue.dart';
+import 'package:kurenai/core/ui/streaming_prefs.dart';
+import 'package:kurenai/core/zmode/metadata_filters.dart';
+import 'package:kurenai/core/zmode/tmdb_catalogue.dart';
 
 Map<String, dynamic> _page(List<(int, String)> rows) => {
   'results': [

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
 
 /// The exact expression `resolveVideoOutput` replaced in PlayerController.
 /// Kept here so the "auto changes nothing" claim is checked against the old

@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/playback/skip_service.dart';
+import 'package:kurenai/core/playback/skip_service.dart';
 
 void main() {
   late Dio dio;

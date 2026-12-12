@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/anilist/anilist_service.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/ui/tracker_entry_sheet.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/core/ui/tracker_sync_sheet.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/anilist/anilist_service.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/ui/tracker_entry_sheet.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/models/watch_status.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
+import 'package:kurenai/core/tracker/tracker_hub.dart';
+import 'package:kurenai/core/ui/tracker_sync_sheet.dart';
 
 /// A connected fake tracker that records the [MediaKind] it was queried/
 /// written with and hands back a canned [TrackerEntry] — no network.

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/player_glass_icons.dart';
+import 'package:kurenai/features/player/player_glass_icons.dart';
 
 void main() {
   test('all seventeen official symbols parse inside their optical grid', () {

@@ -4,11 +4,11 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/backup/backup_payload.dart';
-import 'package:watch_app/core/backup/backup_service.dart';
-import 'package:watch_app/core/nuvio/nuvio_manager.dart';
-import 'package:watch_app/core/nuvio/nuvio_script_store.dart';
-import 'package:watch_app/core/stremio/stremio_backup_cipher.dart';
+import 'package:kurenai/core/backup/backup_payload.dart';
+import 'package:kurenai/core/backup/backup_service.dart';
+import 'package:kurenai/core/nuvio/nuvio_manager.dart';
+import 'package:kurenai/core/nuvio/nuvio_script_store.dart';
+import 'package:kurenai/core/stremio/stremio_backup_cipher.dart';
 
 import '../backup/backup_service_test.dart'
     show

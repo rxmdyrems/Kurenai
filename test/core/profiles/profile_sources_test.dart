@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/profiles/profile_scope.dart';
-import 'package:watch_app/core/profiles/profile_sources.dart';
-import 'package:watch_app/core/provider/provider_downloader.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/provider/provider_registry.dart';
+import 'package:kurenai/core/profiles/profile_scope.dart';
+import 'package:kurenai/core/profiles/profile_sources.dart';
+import 'package:kurenai/core/provider/provider_downloader.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
+import 'package:kurenai/core/provider/provider_registry.dart';
 
 /// Per-profile sources. The files are installed once; these pin who sees and
 /// owns each one, and that the file is only removed when nobody has it.

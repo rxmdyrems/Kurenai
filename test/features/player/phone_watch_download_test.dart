@@ -4,17 +4,17 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/download/download_manager.dart';
-import 'package:watch_app/core/download/download_record.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/media_detail.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/features/player/phone_playback_launch.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/download/download_manager.dart';
+import 'package:kurenai/core/download/download_record.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/media_detail.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/resume_store.dart';
+import 'package:kurenai/core/repository/catalogue_repository.dart';
+import 'package:kurenai/features/player/phone_playback_launch.dart';
 
 class _Repo implements CatalogueRepository {
   final urls = <String>[];
@@ -129,7 +129,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  const channel = MethodChannel('zangetsu/phone_player');
+  const channel = MethodChannel('kurenai/phone_player');
   late Directory dir;
   late _Repo repo;
   late _Downloads downloads;

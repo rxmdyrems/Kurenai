@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/torrent/torrent_util.dart';
+import 'package:kurenai/core/torrent/torrent_util.dart';
 
 const _hash = '0123456789abcdef0123456789abcdef01234567';
 

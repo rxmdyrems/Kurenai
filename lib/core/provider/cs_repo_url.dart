@@ -215,7 +215,7 @@ String? _validShortcodeTarget(String? location) {
 }
 
 const Duration _lookupTimeout = Duration(seconds: 15);
-const String _lookupUserAgent = 'Mozilla/5.0 (Android) Zangetsu';
+const String _lookupUserAgent = 'Mozilla/5.0 (Android) Kurenai';
 
 /// Default probe: a no-redirect GET, then a Cloudflare DoH retry if cutt.ly's
 /// DNS lookup is blocked (CloudStream PR #3257's fallback).

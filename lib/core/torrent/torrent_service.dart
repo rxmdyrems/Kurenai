@@ -38,10 +38,10 @@ class TorrentProgress {
 
 class TorrentService {
   static const MethodChannel _method = MethodChannel(
-    'com.spyou.watch_app/torrent',
+    'com.rxmdyrems.kurenai/torrent',
   );
   static const EventChannel _events = EventChannel(
-    'com.spyou.watch_app/torrent/events',
+    'com.rxmdyrems.kurenai/torrent/events',
   );
 
   int _generation = 0;

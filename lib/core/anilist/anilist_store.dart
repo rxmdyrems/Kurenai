@@ -1,5 +1,5 @@
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:kurenai/core/hive/safe_box.dart';
 
 import '../tracker/tracker.dart' show MediaKind, mediaKindFromName;
 

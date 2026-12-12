@@ -3,15 +3,15 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/tv_playback_tracker.dart';
-import 'package:watch_app/core/privacy/incognito_mode.dart';
-import 'package:watch_app/core/tracker/simkl_playback_session.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/watch_status.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/tv_playback_tracker.dart';
+import 'package:kurenai/core/privacy/incognito_mode.dart';
+import 'package:kurenai/core/tracker/simkl_playback_session.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
+import 'package:kurenai/core/tracker/tracker_hub.dart';
 
 class _CountingTracker extends ChangeNotifier implements Tracker {
   int watching = 0;

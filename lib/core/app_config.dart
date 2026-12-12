@@ -1,5 +1,5 @@
 /// Single source of truth for the product name. Final rename = one
-/// find/replace on the token `WATCH_APP` across the repo, plus a bundle-id
+/// find/replace on the token `KURENAI` across the repo, plus a bundle-id
 /// rename (`flutter pub run rename` or manual android/ios edits).
 const String kAppName = 'Kurenai';
 
@@ -17,7 +17,7 @@ String kAppBuild = '';
 
 /// Stable provider-compatibility id embedded in existing repository manifests.
 /// Android's package/application id is configured separately in Gradle.
-const String kAppId = 'watch_app';
+const String kAppId = 'kurenai';
 
 /// Manifest schema version this app speaks. Repos below this are rejected.
 const int kManifestSchemaVersion = 2;
@@ -28,7 +28,6 @@ const int kManifestSchemaVersion = 2;
 const String kDiscordInviteUrl = '';
 
 /// Where "Send report" posts the diagnostic log — the Cloudflare Worker in
-/// `cloudflare/log-intake/` (see its README to deploy). No path, no trailing
 /// slash.
 ///
 /// Empty means "not set up" — the report button falls back to the share sheet

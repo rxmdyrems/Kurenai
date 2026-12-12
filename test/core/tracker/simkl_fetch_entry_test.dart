@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/models/watch_status.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
 
 /// Simkl has no single-item status read, so fetchEntry filters the library.
 /// It used to match only on MAL id, so a film or series — which carries none —

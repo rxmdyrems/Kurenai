@@ -3,17 +3,17 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/features/player/engine/z_types.dart' as mk;
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/core/playback/title_prefs.dart';
-import 'package:watch_app/features/player/mpv_player_pool.dart';
-import 'package:watch_app/features/player/engine/z_player.dart';
-import 'package:watch_app/features/player/player_controller.dart';
-import 'package:watch_app/features/player/player_engine_fallback.dart';
+import 'package:kurenai/features/player/engine/z_types.dart' as mk;
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/resume_store.dart';
+import 'package:kurenai/core/playback/title_prefs.dart';
+import 'package:kurenai/features/player/mpv_player_pool.dart';
+import 'package:kurenai/features/player/engine/z_player.dart';
+import 'package:kurenai/features/player/player_controller.dart';
+import 'package:kurenai/features/player/player_engine_fallback.dart';
 
 class _Player extends Fake implements ZPlayer {
   @override

@@ -1,7 +1,7 @@
 import 'package:cue/cue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/watch_page_motion.dart';
+import 'package:kurenai/features/player/watch_page_motion.dart';
 
 Widget fixture(Widget child, {bool landscape = false, bool reduced = false}) =>
     MaterialApp(

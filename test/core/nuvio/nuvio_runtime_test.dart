@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/nuvio/nuvio_models.dart';
-import 'package:watch_app/core/nuvio/nuvio_runtime.dart';
-import 'package:watch_app/core/provider/js_engine.dart';
+import 'package:kurenai/core/nuvio/nuvio_models.dart';
+import 'package:kurenai/core/nuvio/nuvio_runtime.dart';
+import 'package:kurenai/core/provider/js_engine.dart';
 
 const movie = NuvioQuery(tmdbId: '42', mediaType: 'movie');
 const show = NuvioQuery(tmdbId: '42', mediaType: 'tv', season: 2, episode: 1);

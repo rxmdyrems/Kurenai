@@ -8,17 +8,17 @@
 import 'package:bloc/bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/mode/content_mode_cubit.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/zmode/metadata_filters.dart';
-import 'package:watch_app/core/zmode/metadata_repository.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/features/home/genres_screen.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:kurenai/core/di/injector.dart' show sl;
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/mode/content_mode_cubit.dart';
+import 'package:kurenai/core/models/home_section.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/zmode/metadata_filters.dart';
+import 'package:kurenai/core/zmode/metadata_repository.dart';
+import 'package:kurenai/core/zmode/zmode_ids.dart';
+import 'package:kurenai/features/home/genres_screen.dart';
+import 'package:kurenai/l10n/app_localizations.dart';
 
 class _FakeContentModeCubit extends Cubit<ContentMode>
     implements ContentModeCubit {

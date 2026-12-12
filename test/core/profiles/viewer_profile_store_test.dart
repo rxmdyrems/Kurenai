@@ -3,11 +3,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/profiles/viewer_profile.dart';
-import 'package:watch_app/core/profiles/profile_scope.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/theme/theme_controller.dart';
+import 'package:kurenai/core/profiles/viewer_profile.dart';
+import 'package:kurenai/core/profiles/profile_scope.dart';
+import 'package:kurenai/core/playback/resume_store.dart';
+import 'package:kurenai/core/theme/app_colors.dart';
+import 'package:kurenai/core/theme/theme_controller.dart';
 
 void main() {
   late Directory directory;

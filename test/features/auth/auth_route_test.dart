@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:watch_app/core/environment.dart';
-import 'package:watch_app/core/supabase/auth_route.dart';
+import 'package:kurenai/core/environment.dart';
+import 'package:kurenai/core/supabase/auth_route.dart';
 
 String anonKey([String role = 'anon']) =>
     'header.${base64Url.encode(utf8.encode(jsonEncode({'role': role})))}.signature';

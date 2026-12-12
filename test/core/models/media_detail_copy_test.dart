@@ -7,9 +7,9 @@
 // added is covered without anybody remembering to come back here.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/media_detail.dart';
-import 'package:watch_app/core/models/provider_info.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/media_detail.dart';
+import 'package:kurenai/core/models/provider_info.dart';
 
 void main() {
   final full = MediaDetail(

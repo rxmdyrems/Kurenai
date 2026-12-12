@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/backup/stremio_backup_password_dialog.dart';
+import 'package:kurenai/features/backup/stremio_backup_password_dialog.dart';
 
 void main() {
   testWidgets('requires matching passwords before exporting addon URLs', (

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_page_translation_models.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_page_translation_overlay.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_page_translation_models.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_page_translation_overlay.dart';
 
 void main() {
   group('mapMangaNormalizedBounds', () {

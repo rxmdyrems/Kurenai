@@ -47,7 +47,7 @@ class _MangayomiTvViewState extends State<_MangayomiTvView> {
                 ],
               ),
             ),
-            // Tabs and search on separate rows — see zangetsu_sources_screen_tv.
+            // Tabs and search on separate rows — see kurenai_sources_screen_tv.
             Padding(
               padding: const EdgeInsets.fromLTRB(40, 0, 40, 12),
               child: Row(
@@ -96,7 +96,7 @@ class _MangayomiTvViewState extends State<_MangayomiTvView> {
                 onChanged: host._onSearch,
               ),
             ),
-            // Add-repo above the list — see zangetsu_sources_screen_tv.
+            // Add-repo above the list — see kurenai_sources_screen_tv.
             if (_tab == 1)
               Padding(
                 padding: const EdgeInsets.fromLTRB(40, 0, 40, 12),

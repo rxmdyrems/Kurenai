@@ -13,7 +13,7 @@ test('aesCtrDecrypt decrypts the known CTR vector', async () => {
     counterHex: 'aabbccddeeff00112233445566778899',
     dataB64: '3t9fAEwGPNSaDqg4RX6JzX8rIZ/1Vpw=',
   });
-  assert.equal(out, 'hello-watch_app-aes-ctr');
+  assert.equal(out, 'hello-kurenai-aes-ctr');
 });
 
 test('base64ToBytes + bytesToHex round-trip', () => {

@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/error/exceptions.dart';
-import 'package:watch_app/core/provider/js_engine.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
+import 'package:kurenai/core/error/exceptions.dart';
+import 'package:kurenai/core/provider/js_engine.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
 
 /// Provider calls run on a small pool of engines instead of one. Under
 /// `flutter test` the engines are in-process; the isolate path is checked on a

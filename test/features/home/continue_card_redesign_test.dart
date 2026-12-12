@@ -4,17 +4,17 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/watch_history.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/theme/app_theme.dart';
-import 'package:watch_app/core/ui/content_row.dart';
-import 'package:watch_app/core/ui/continue_card.dart';
-import 'package:watch_app/core/ui/poster_card.dart';
-import 'package:watch_app/features/home/continue_section.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/watch_history.dart';
+import 'package:kurenai/core/theme/app_colors.dart';
+import 'package:kurenai/core/theme/app_theme.dart';
+import 'package:kurenai/core/ui/content_row.dart';
+import 'package:kurenai/core/ui/continue_card.dart';
+import 'package:kurenai/core/ui/poster_card.dart';
+import 'package:kurenai/features/home/continue_section.dart';
+import 'package:kurenai/l10n/app_localizations.dart';
 
 void main() {
   setUp(() {

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/provider/js_call_scheduler.dart';
-import 'package:watch_app/core/provider/provider_manager.dart' show ProviderCallAbandoned;
+import 'package:kurenai/core/provider/js_call_scheduler.dart';
+import 'package:kurenai/core/provider/provider_manager.dart' show ProviderCallAbandoned;
 
 void main() {
   late JsCallScheduler s;

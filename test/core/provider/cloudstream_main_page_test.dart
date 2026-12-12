@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
+import 'package:kurenai/core/provider/cloudstream_provider.dart';
 
 void main() {
   test('pagination preserves Idlix categories with spaces', () {

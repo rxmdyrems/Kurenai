@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/core/playback/my_list.dart';
-import 'package:watch_app/core/schedule/airing_service.dart';
-import 'package:watch_app/core/schedule/coming_soon_service.dart';
-import 'package:watch_app/core/schedule/schedule_models.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/features/schedule/schedule_cubit.dart';
-import 'package:watch_app/features/schedule/schedule_screen.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/models/watch_status.dart';
+import 'package:kurenai/core/playback/my_list.dart';
+import 'package:kurenai/core/schedule/airing_service.dart';
+import 'package:kurenai/core/schedule/coming_soon_service.dart';
+import 'package:kurenai/core/schedule/schedule_models.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
+import 'package:kurenai/core/tracker/tracker_hub.dart';
+import 'package:kurenai/features/schedule/schedule_cubit.dart';
+import 'package:kurenai/features/schedule/schedule_screen.dart';
+import 'package:kurenai/l10n/app_localizations.dart';
 
 // A cubit we can seed with a fixed state, so no services/sl needed.
 class _StubCubit extends ScheduleCubit {

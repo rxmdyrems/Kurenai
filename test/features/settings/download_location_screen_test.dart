@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/download/download_prefs.dart';
-import 'package:watch_app/core/download/download_manager.dart';
-import 'package:watch_app/features/settings/download_location_screen.dart';
+import 'package:kurenai/core/download/download_prefs.dart';
+import 'package:kurenai/core/download/download_manager.dart';
+import 'package:kurenai/features/settings/download_location_screen.dart';
 
 class _DownloadManager extends Fake implements DownloadManager {
   @override
@@ -39,7 +39,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Choose folder…'), findsOneWidget);
-    expect(find.text('Downloads › Zangetsu'), findsOneWidget);
+    expect(find.text('Downloads › Kurenai'), findsOneWidget);
   });
 
   group('folderLabelFromUri', () {

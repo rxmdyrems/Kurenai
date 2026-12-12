@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/mihon/mihon_extension_service.dart';
+import 'package:kurenai/core/mihon/mihon_extension_service.dart';
 
 /// Uninstall has to remove the APK, not just the installed-box entry: the
 /// native `loadInstalled` walks the mihon directory and loads every `*.apk`

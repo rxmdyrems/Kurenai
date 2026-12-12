@@ -4,11 +4,11 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/metadata/title_logo_service.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/ui/banner_image_preloader.dart';
+import 'package:kurenai/core/di/injector.dart' show sl;
+import 'package:kurenai/core/metadata/title_logo_service.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/ui/banner_image_preloader.dart';
 
 class _Logos extends TitleLogoService {
   _Logos() : super(Dio());

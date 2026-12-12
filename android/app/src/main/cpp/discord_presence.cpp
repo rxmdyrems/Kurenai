@@ -35,7 +35,7 @@ discordpp::StatusType onlineStatusFor(const std::string& status) {
         status == "invisible" ? discordpp::StatusType::Invisible : discordpp::StatusType::Online;
 }
 void event(std::string value) {
-    __android_log_print(ANDROID_LOG_INFO, "ZangetsuDiscord", "%s", value.c_str());
+    __android_log_print(ANDROID_LOG_INFO, "KurenaiDiscord", "%s", value.c_str());
     if (events.size() == 32) events.pop_front();
     events.push_back(std::move(value));
 }
@@ -64,7 +64,7 @@ jstring pollEvent(JNIEnv* env) {
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_spyou_watch_1app_DiscordPresenceBridge_nativeStart(JNIEnv* env, jobject, jlong appId, jstring token) {
+Java_com_rxmdyrems_kurenai_DiscordPresenceBridge_nativeStart(JNIEnv* env, jobject, jlong appId, jstring token) {
     const auto current = ++generation;
     ready = false;
     client.reset();
@@ -86,7 +86,7 @@ Java_com_spyou_watch_1app_DiscordPresenceBridge_nativeStart(JNIEnv* env, jobject
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_spyou_watch_1app_DiscordPresenceBridge_nativeUpdate(JNIEnv* env, jobject, jstring name, jint type,
+Java_com_rxmdyrems_kurenai_DiscordPresenceBridge_nativeUpdate(JNIEnv* env, jobject, jstring name, jint type,
     jstring details, jstring state, jstring large, jstring largeText, jstring small, jstring smallText,
     jlong start, jlong end, jobjectArray labels, jobjectArray urls, jstring status) {
     discordpp::Activity activity;
@@ -118,21 +118,21 @@ Java_com_spyou_watch_1app_DiscordPresenceBridge_nativeUpdate(JNIEnv* env, jobjec
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_spyou_watch_1app_DiscordPresenceBridge_nativeClear(JNIEnv* env, jobject, jstring status) {
+Java_com_rxmdyrems_kurenai_DiscordPresenceBridge_nativeClear(JNIEnv* env, jobject, jstring status) {
     onlineStatus = onlineStatusFor(text(env, status));
     pending.reset(); hasPending = true; publish();
 }
 extern "C" JNIEXPORT void JNICALL
-Java_com_spyou_watch_1app_DiscordPresenceBridge_nativeClose(JNIEnv*, jobject) {
+Java_com_rxmdyrems_kurenai_DiscordPresenceBridge_nativeClose(JNIEnv*, jobject) {
     ++generation; ready = false; hasPending = false; pending.reset();
     if (client) { client->ClearRichPresence(); client->Disconnect(); client.reset(); }
     events.clear();
 }
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_spyou_watch_1app_DiscordPresenceBridge_nativePoll(JNIEnv* env, jobject) {
+Java_com_rxmdyrems_kurenai_DiscordPresenceBridge_nativePoll(JNIEnv* env, jobject) {
     discordpp::RunCallbacks(); return pollEvent(env);
 }
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_spyou_watch_1app_DiscordPresenceBridge_nativePollEvent(JNIEnv* env, jobject) {
+Java_com_rxmdyrems_kurenai_DiscordPresenceBridge_nativePollEvent(JNIEnv* env, jobject) {
     return pollEvent(env);
 }

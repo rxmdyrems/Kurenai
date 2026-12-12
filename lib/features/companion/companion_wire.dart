@@ -40,11 +40,11 @@ const companionPairingVersion = 2;
 
 /// Error the TV returns to a phone that still sends a version-1 proof.
 const companionOldPhoneError =
-    'Update Zangetsu on this phone to pair with the TV.';
+    'Update Kurenai on this phone to pair with the TV.';
 
 /// Error a phone shows when the TV still speaks pairing version 1.
 const companionOldTvError =
-    'Update Zangetsu on the TV to pair with this phone.';
+    'Update Kurenai on the TV to pair with this phone.';
 
 /// Pairing nonce sent by the TV: 32 random bytes as lowercase hex.
 final companionNoncePattern = RegExp(r'^[0-9a-f]{64}$');
@@ -64,7 +64,7 @@ String companionTranscript({
   required String clientKey,
   required String clientId,
 }) =>
-    'zangetsu-pair-v$companionPairingVersion|$label|$mode|$nonce|$tvKey|$clientKey|$clientId';
+    'kurenai-pair-v$companionPairingVersion|$label|$mode|$nonce|$tvKey|$clientKey|$clientId';
 
 /// HMAC proof over the pairing transcript with the pairing secret (QR secret,
 /// PIN, or remembered token). Matches CompanionReceiver.pairingProof.
@@ -91,7 +91,7 @@ String companionPairingProof(
 /// Derives the remembered-client token from an ECDH secret. Both sides compute
 /// it, so it never crosses the wire. Matches CompanionReceiver.pairingToken.
 String companionPairingToken(String shared, String nonce, String clientId) =>
-    companionProof(shared, 'zangetsu-token|$nonce|$clientId');
+    companionProof(shared, 'kurenai-token|$nonce|$clientId');
 
 /// Largest reply the phone accepts from a paired TV, in bytes. Source lists
 /// with subtitles for Continue on phone can pass 256 KiB.

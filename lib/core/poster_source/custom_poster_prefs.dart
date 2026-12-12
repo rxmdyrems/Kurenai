@@ -3,7 +3,7 @@ import 'package:hive/hive.dart';
 
 import '../hive/safe_box.dart';
 
-/// Where a custom poster may be applied. Each maps to a real Zangetsu
+/// Where a custom poster may be applied. Each maps to a real Kurenai
 /// surface, so a user can keep RPDB-style art on Home without replacing the
 /// covers in Search or My List.
 enum CustomPosterSurface {
@@ -122,7 +122,7 @@ class CustomPosterPrefs {
     return result;
   }
 
-  /// Hide Zangetsu's own badges/inside-title when a custom poster is shown.
+  /// Hide Kurenai's own badges/inside-title when a custom poster is shown.
   ///
   /// Services such as RPDB bake ratings and logos into their artwork, so the
   /// usual quality / score / sub-dub / progress tags would overlap it. On by

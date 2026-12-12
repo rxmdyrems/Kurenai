@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/tracker/tracker_switch_prefs.dart';
+import 'package:kurenai/core/tracker/tracker_switch_prefs.dart';
 
 void main() {
   late Directory dir;
@@ -22,7 +22,7 @@ void main() {
   });
 
   test(
-    'selection survives reopening and choosing Zangetsu List clears it',
+    'selection survives reopening and choosing Kurenai List clears it',
     () async {
       await TrackerSwitchPrefs.init();
       await TrackerSwitchPrefs.saveLastTracker('AniList');

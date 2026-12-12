@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/app_icon/app_icon_service.dart';
+import 'package:kurenai/core/app_icon/app_icon_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -18,7 +18,7 @@ void main() {
   /// 'set' call would otherwise throw MissingPluginException.
   void installNativeStub() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('zangetsu/app_icon'), (
+        .setMockMethodCallHandler(const MethodChannel('kurenai/app_icon'), (
           call,
         ) async {
           if (call.method != 'current') return null;
@@ -43,7 +43,7 @@ void main() {
     AppIconService.resetSupportedForTest();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-          const MethodChannel('zangetsu/app_icon'),
+          const MethodChannel('kurenai/app_icon'),
           null,
         );
     await Hive.deleteFromDisk();

@@ -4,20 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/ui/poster_card.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/ui/reveal_item.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/core/ui/states.dart';
-import 'package:watch_app/core/zmode/match_store.dart';
-import 'package:watch_app/core/zmode/source_matcher.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/core/zmode/zmode_source_prefs.dart';
-import 'package:watch_app/features/detail/wrong_title_sheet.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/core/ui/poster_card.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/ui/reveal_item.dart';
+import 'package:kurenai/core/tv/tv_focusable.dart';
+import 'package:kurenai/core/ui/states.dart';
+import 'package:kurenai/core/zmode/match_store.dart';
+import 'package:kurenai/core/zmode/source_matcher.dart';
+import 'package:kurenai/core/zmode/zmode_ids.dart';
+import 'package:kurenai/core/zmode/zmode_source_prefs.dart';
+import 'package:kurenai/features/detail/wrong_title_sheet.dart';
 
 import '../../support/picker_deps.dart';
 
@@ -70,7 +70,7 @@ void main() {
     dir = await Directory.systemTemp.createTemp('wrongtitlegrid');
     Hive.init(dir.path);
     await registerPickerDeps(aniyomi: [aniSource(id: 1, name: 'AllAnime')]);
-    for (final ch in const ['zangetsu/aniyomi', 'zangetsu/mihon']) {
+    for (final ch in const ['kurenai/aniyomi', 'kurenai/mihon']) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
             MethodChannel(ch),

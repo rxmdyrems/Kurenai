@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/features/player/playback_failover.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/features/player/playback_failover.dart';
 
 VideoSource _source(String id, String quality, AudioKind kind) => VideoSource(
   url: 'https://example.test/$id',

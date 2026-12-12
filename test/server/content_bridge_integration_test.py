@@ -1,4 +1,4 @@
-"""Run as zangetsu_bridge against its disposable VPS test database."""
+"""Run as kurenai_bridge against its disposable VPS test database."""
 
 import os
 import pathlib
@@ -12,20 +12,20 @@ import psycopg2
 test_path = pathlib.Path(__file__).resolve()
 sys.path.insert(0, str(
     test_path.parents[2] / "server" / "sync"
-    if len(test_path.parents) > 2 else pathlib.Path("/opt/zangetsu-sync")
+    if len(test_path.parents) > 2 else pathlib.Path("/opt/kurenai-sync")
 ))
 from content_bridge import JOURNAL, TABLE_FIELDS, TABLE_KEYS
 from library_bridge import LibraryEvent, PostgresLibraryDatabase
 
 
 @unittest.skipUnless(
-    os.environ.get("ZANGETSU_CONTENT_BRIDGE_INTEGRATION") == "1",
+    os.environ.get("KURENAI_CONTENT_BRIDGE_INTEGRATION") == "1",
     "requires disposable VPS database and bridge OS user",
 )
 class ContentBridgeIntegrationTest(unittest.TestCase):
     def test_reading_profile_and_backup_replay_does_not_echo(self):
         connection = psycopg2.connect(
-            dbname="zangetsu_sync_bridge_vps_test", user="zangetsu_bridge"
+            dbname="kurenai_sync_bridge_vps_test", user="kurenai_bridge"
         )
         self.addCleanup(connection.close)
         database = PostgresLibraryDatabase(

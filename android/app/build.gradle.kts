@@ -41,7 +41,7 @@ val isNightly =
     System.getenv("KURENAI_NIGHTLY") == "1" || project.hasProperty("nightly")
 
 android {
-    namespace = "com.spyou.watch_app"
+    namespace = "com.rxmdyrems.kurenai"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 

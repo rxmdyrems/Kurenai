@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'package:watch_app/core/environment.dart';
+import 'package:kurenai/core/environment.dart';
 
 // supabase_flutter derives the default persisted-session key from the FIRST
 // hostname segment of the API URL (see its initialize()); changing the URL
@@ -17,15 +17,15 @@ void main() {
   group('pinned session storage key', () {
     test('matches the SDK derivation for the current Cloud URL', () {
       final derived =
-          'sb-${Uri.parse('https://eogwzrlfoercfwcfwlmv.supabase.co').host.split('.').first}-auth-token';
+          'sb-${Uri.parse('https://hvntckbjpbitdgiiimfv.supabase.co').host.split('.').first}-auth-token';
       expect(Environment.supabaseSessionStorageKey, derived);
     });
 
     test('differs from what a destination URL would derive', () {
       // Documents the hazard the pin prevents: without the explicit
-      // localStorage override, sb.zangetsu.online derives a different key
+      // localStorage override, sb.kurenai.online derives a different key
       // and the saved session would be invisible to the app.
-      const destinationUrl = 'https://sb.zangetsu.online';
+      const destinationUrl = 'https://sb.kurenai.online';
       final destinationDerived =
           'sb-${Uri.parse(destinationUrl).host.split('.').first}-auth-token';
       expect(destinationDerived, isNot(Environment.supabaseSessionStorageKey));

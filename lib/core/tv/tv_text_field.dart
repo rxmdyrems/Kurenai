@@ -77,7 +77,7 @@ class TvTextField extends StatefulWidget {
 /// phone can see this field (hint, text, focus) and type into it.
 class _TvTextFieldState extends State<TvTextField> implements TvKeyboardTarget {
   /// Native backup when the framework's TextInput.show is cancelled on TV.
-  static const _imeChannel = MethodChannel('zangetsu/ime');
+  static const _imeChannel = MethodChannel('kurenai/ime');
 
   late final FocusNode _navFocus;
   late final bool _ownsNav;

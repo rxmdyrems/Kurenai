@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/home_row.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/features/home/home_rows_slivers.dart';
+import 'package:kurenai/core/models/home_row.dart';
+import 'package:kurenai/core/models/home_section.dart';
+import 'package:kurenai/features/home/home_rows_slivers.dart';
 
 void main() {
   testWidgets(

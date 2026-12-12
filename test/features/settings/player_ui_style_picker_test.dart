@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/features/settings/player_ui_style_picker.dart';
-import 'package:watch_app/l10n/app_localizations_en.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/features/settings/player_ui_style_picker.dart';
+import 'package:kurenai/l10n/app_localizations_en.dart';
 
 void main() {
   testWidgets('renders both previews and persists the selected style', (tester) async {

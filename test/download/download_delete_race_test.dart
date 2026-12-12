@@ -4,12 +4,12 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/download/download_manager.dart';
-import 'package:watch_app/core/download/download_record.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
+import 'package:kurenai/core/download/download_manager.dart';
+import 'package:kurenai/core/download/download_record.dart';
+import 'package:kurenai/core/hive/safe_box.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/repository/catalogue_repository.dart';
 
 class _EmptyCatalogue implements CatalogueRepository {
   @override

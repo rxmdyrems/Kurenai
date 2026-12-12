@@ -12,11 +12,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/features/player/player_screen.dart';
-import 'package:watch_app/features/player/subtitle_font_service.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/features/player/player_screen.dart';
+import 'package:kurenai/features/player/subtitle_font_service.dart';
+import 'package:kurenai/l10n/app_localizations.dart';
 
 void main() {
   late Directory dir;

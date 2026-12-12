@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_extension_service.dart';
+import 'package:kurenai/core/aniyomi/aniyomi_extension_service.dart';
 
 void main() {
   test('rewrites a github raw apk URL to the jsDelivr CDN mirror', () {

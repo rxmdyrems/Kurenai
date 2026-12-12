@@ -11,20 +11,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/picker_deps.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/provider/cf_solve_needed.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/media_detail.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/playback/title_prefs.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/zmode/match_store.dart';
-import 'package:watch_app/core/zmode/zmode_source_prefs.dart';
-import 'package:watch_app/core/zmode/source_matcher.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/features/detail/cubit/detail_cubit.dart';
-import 'package:watch_app/features/detail/wrong_title_sheet.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/provider/cf_solve_needed.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/media_detail.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/playback/title_prefs.dart';
+import 'package:kurenai/core/repository/catalogue_repository.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/core/zmode/match_store.dart';
+import 'package:kurenai/core/zmode/zmode_source_prefs.dart';
+import 'package:kurenai/core/zmode/source_matcher.dart';
+import 'package:kurenai/core/zmode/zmode_ids.dart';
+import 'package:kurenai/features/detail/cubit/detail_cubit.dart';
+import 'package:kurenai/features/detail/wrong_title_sheet.dart';
 
 class _Src implements SourceRepository {
   _Src(this.bySource);
@@ -73,7 +73,7 @@ void main() {
   late ZSourcePrefs prefs;
   late Directory dir;
   const fma = ZCanonical(ZKind.anime, 'mal:5114');
-  const aniChannel = MethodChannel('zangetsu/aniyomi');
+  const aniChannel = MethodChannel('kurenai/aniyomi');
   final aniCalls = <MethodCall>[];
 
   Widget harness(Widget child) => MaterialApp(

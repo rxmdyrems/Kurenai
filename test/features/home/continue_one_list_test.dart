@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/playback/watch_history.dart';
-import 'package:watch_app/features/home/continue_section.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/playback/watch_history.dart';
+import 'package:kurenai/features/home/continue_section.dart';
 
 HistoryEntry _row(String title, String showUrl) => HistoryEntry(
   sourceId: showUrl.startsWith('zm://') ? 'zm' : 'cs:HDHub4U',

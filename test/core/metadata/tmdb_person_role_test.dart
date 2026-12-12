@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/metadata/people_service.dart';
-import 'package:watch_app/core/models/person.dart';
+import 'package:kurenai/core/metadata/people_service.dart';
+import 'package:kurenai/core/models/person.dart';
 
 class _Adapter implements HttpClientAdapter {
   _Adapter(this.respond);

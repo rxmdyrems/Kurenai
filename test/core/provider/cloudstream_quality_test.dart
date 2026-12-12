@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/source_selection.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/playback/source_selection.dart';
+import 'package:kurenai/core/provider/cloudstream_provider.dart';
 
 // CloudStream's `Qualities.Unknown` is the number 400, and its own UI renders
 // that as blank. We used to pass any non-zero value straight through as

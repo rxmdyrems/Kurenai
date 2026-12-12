@@ -401,14 +401,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "8.1.0"
-  device_info_plus_tvos:
-    dependency: "direct main"
-    description:
-      name: device_info_plus_tvos
-      sha256: "8c2673196d989f6b711b17f0d752c33db82b4644b8a975ba981c41e65f9909e9"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.1"
   dio:
     dependency: "direct main"
     description:
@@ -585,14 +577,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.0.5"
-  firebase_analytics_tvos:
-    dependency: "direct main"
-    description:
-      name: firebase_analytics_tvos
-      sha256: b7369b8ccf7765735474383872a035d572c6db81be2b811af7426fa88421dfc4
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.1"
   firebase_analytics_web:
     dependency: transitive
     description:
@@ -617,14 +601,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "8.0.0"
-  firebase_core_tvos:
-    dependency: "direct main"
-    description:
-      name: firebase_core_tvos
-      sha256: "15b44b5a01acda1e4f077deac07d091979b9b2adda79037bca8bf040f5a0e088"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.2"
   firebase_core_web:
     dependency: transitive
     description:
@@ -665,14 +641,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.9.2"
-  firebase_messaging_tvos:
-    dependency: "direct main"
-    description:
-      name: firebase_messaging_tvos
-      sha256: "56f4f8e8f13053e4b1660cf04d79d7ea7c54bbaea4e8aad646987b3b5c700813"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.1"
   firebase_messaging_web:
     dependency: transitive
     description:
@@ -856,14 +824,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.0.3"
-  flutter_secure_storage_tvos:
-    dependency: "direct main"
-    description:
-      name: flutter_secure_storage_tvos
-      sha256: "4a6a82255d5068ea7e548aecf85da7a2a80d88db8be9032b4983469925736bf8"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.2"
   flutter_secure_storage_web:
     dependency: transitive
     description:
@@ -1476,14 +1436,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.0"
-  package_info_plus_tvos:
-    dependency: "direct main"
-    description:
-      name: package_info_plus_tvos
-      sha256: "117d5c9719bfbb8134065a27a85ea3b0b328100b976c9201f410fddddd492f89"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.1"
   palette_generator:
     dependency: "direct main"
     description:
@@ -1556,14 +1508,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
-  path_provider_tvos:
-    dependency: "direct main"
-    description:
-      name: path_provider_tvos
-      sha256: "0ace599821a8a283a79339cad41bcda12f7941d1f4bb0973d5d419b87e1fdb47"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.3"
   path_provider_windows:
     dependency: transitive
     description:
@@ -1892,14 +1836,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.2"
-  shared_preferences_tvos:
-    dependency: "direct main"
-    description:
-      name: shared_preferences_tvos
-      sha256: a7890624e9321fbc4a2567107eeda84fd40235be2521342257f3ed4ff5c769a7
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.2"
   shared_preferences_web:
     dependency: transitive
     description:
@@ -2098,13 +2034,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.0"
-  sqflite_tvos:
-    dependency: "direct main"
-    description:
-      path: "third_party/sqflite_tvos"
-      relative: true
-    source: path
-    version: "0.0.2+privacy"
   stack_trace:
     dependency: transitive
     description:
@@ -2353,14 +2282,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.9.0"
-  video_player_tvos:
-    dependency: "direct main"
-    description:
-      name: video_player_tvos
-      sha256: "74966f0cac2aadd6d0b3f7f41ad17446ce7a3aa178ae90e72fb8e3b088e60587"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.1"
   video_player_web:
     dependency: transitive
     description:
@@ -2401,14 +2322,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.5.1"
-  wakelock_plus_tvos:
-    dependency: "direct main"
-    description:
-      name: wakelock_plus_tvos
-      sha256: eee98db65f84389fcd03c62e9ab122207b00929a244ea2c54f2dd43a905d32f0
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.1"
   watcher:
     dependency: transitive
     description:
@@ -2561,14 +2474,11 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.0"
-  zangetsu_source_bridge:
+  kurenai_source_bridge:
     dependency: "direct main"
     description:
-      path: "."
-      ref: "9e72a71c68f0d0bfb806477d0dd764519f4cae68"
-      resolved-ref: "9e72a71c68f0d0bfb806477d0dd764519f4cae68"
-      url: "https://github.com/Spyou/Zangetsu-Source-Bridge.git"
-    source: git
+      path: "third_party/kurenai_source_bridge"
+    source: path
     version: "0.1.0"
 sdks:
   dart: ">=3.12.2 <4.0.0"

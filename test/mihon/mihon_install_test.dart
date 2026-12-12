@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_repo.dart';
-import 'package:watch_app/core/mihon/mihon_extension_service.dart';
-import 'package:watch_app/core/mihon/mihon_manager.dart';
+import 'package:kurenai/core/aniyomi/aniyomi_repo.dart';
+import 'package:kurenai/core/mihon/mihon_extension_service.dart';
+import 'package:kurenai/core/mihon/mihon_manager.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -14,7 +14,7 @@ void main() {
   late Directory tempDir;
   late MihonManager manager;
 
-  const channel = MethodChannel('zangetsu/mihon');
+  const channel = MethodChannel('kurenai/mihon');
   final log = <MethodCall>[];
 
   setUp(() async {

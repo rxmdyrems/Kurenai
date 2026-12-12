@@ -14,18 +14,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/lnreader/lnreader_extension_service.dart';
-import 'package:watch_app/core/lnreader/lnreader_manager.dart';
-import 'package:watch_app/core/lnreader/novel_lang_prefs.dart';
-import 'package:watch_app/core/mihon/mihon_manager.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/core/provider/provider_repo_registry.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
-import 'package:watch_app/features/sources/lnreader_sources_screen.dart';
-import 'package:watch_app/features/sources/providers_hub_screen.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/lnreader/lnreader_extension_service.dart';
+import 'package:kurenai/core/lnreader/lnreader_manager.dart';
+import 'package:kurenai/core/lnreader/novel_lang_prefs.dart';
+import 'package:kurenai/core/mihon/mihon_manager.dart';
+import 'package:kurenai/core/provider/cloudstream_provider.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
+import 'package:kurenai/core/provider/provider_registry.dart';
+import 'package:kurenai/core/provider/provider_repo_registry.dart';
+import 'package:kurenai/core/state/active_source_cubit.dart';
+import 'package:kurenai/features/sources/lnreader_sources_screen.dart';
+import 'package:kurenai/features/sources/providers_hub_screen.dart';
 
 // ---------------------------------------------------------------------------
 // Fakes — same shape as mihon_hub_entry_test.dart's (private to that file,
@@ -203,7 +203,7 @@ void main() {
 
   testWidgets(
     'an lnr: active id badges the LNReader row ACTIVE and does not badge the '
-    'Zangetsu row',
+    'Kurenai row',
     (tester) async {
       lnrService.seed(_pluginA);
       await sl.unregister<ActiveSourceCubit>();
@@ -222,7 +222,7 @@ void main() {
       lnrService.seed(_pluginA);
       await pump(tester);
 
-      // 2 Zangetsu entries + 1 LNReader source.
+      // 2 Kurenai entries + 1 LNReader source.
       expect(find.text('3 sources ready'), findsOneWidget);
     },
   );

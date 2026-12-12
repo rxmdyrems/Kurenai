@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/features/detail/episode_filter.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/features/detail/episode_filter.dart';
 
 Episode ep(String id, String title, double? number) =>
     Episode(id: id, title: title, number: number, url: 'u$id');

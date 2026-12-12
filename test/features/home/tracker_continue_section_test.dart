@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/core/ui/continue_card.dart';
-import 'package:watch_app/core/ui/poster_card.dart';
-import 'package:watch_app/features/home/tracker_continue_section.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/models/watch_status.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
+import 'package:kurenai/core/ui/continue_card.dart';
+import 'package:kurenai/core/ui/poster_card.dart';
+import 'package:kurenai/features/home/tracker_continue_section.dart';
 
 // The tracker-driven home rows render what the cubit sliced — titles, progress
 // badges, reading relabels, taps — without fetching anything of their own.

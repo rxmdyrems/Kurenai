@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/video_source.dart';
+import 'package:kurenai/core/models/video_source.dart';
 
 void main() {
   test('adding subtitle tracks preserves playback and DRM fields', () {

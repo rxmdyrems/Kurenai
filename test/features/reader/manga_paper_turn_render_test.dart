@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/reader/paper_turn_pager.dart';
+import 'package:kurenai/features/reader/paper_turn_pager.dart';
 
 void main() {
   testWidgets('paper curl shows shaded page artwork and the next page', (

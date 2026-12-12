@@ -5,10 +5,10 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/anilist/anilist_store.dart';
-import 'package:watch_app/core/anilist/anilist_api.dart';
-import 'package:watch_app/core/anilist/anilist_service.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
+import 'package:kurenai/core/anilist/anilist_store.dart';
+import 'package:kurenai/core/anilist/anilist_api.dart';
+import 'package:kurenai/core/anilist/anilist_service.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
 
 class _Adapter implements HttpClientAdapter {
   final requests = <RequestOptions>[];

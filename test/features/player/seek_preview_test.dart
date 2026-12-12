@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/seek_preview.dart';
+import 'package:kurenai/features/player/seek_preview.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -10,7 +10,7 @@ void main() {
   ) async {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    const channel = MethodChannel('zangetsu/keyframe_thumbs');
+    const channel = MethodChannel('kurenai/keyframe_thumbs');
     final requests = <int>[];
     var releases = 0;
     messenger.setMockMethodCallHandler(channel, (call) async {

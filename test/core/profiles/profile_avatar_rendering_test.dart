@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
-import 'package:watch_app/core/profiles/klipy_gif_service.dart';
-import 'package:watch_app/core/profiles/viewer_profile.dart';
-import 'package:watch_app/core/profiles/viewer_profile_avatar.dart';
+import 'package:kurenai/core/profiles/klipy_gif_service.dart';
+import 'package:kurenai/core/profiles/viewer_profile.dart';
+import 'package:kurenai/core/profiles/viewer_profile_avatar.dart';
 
 void main() {
   testWidgets('decodes GIF avatars at their physical display size', (
@@ -118,7 +118,7 @@ class _KlipyAvatarUrlService extends KlipyGifService {
   _KlipyAvatarUrlService()
     : super(
         Dio(),
-        baseUrl: 'https://sync.zangetsu.online/klipy/v1',
+        baseUrl: 'https://sync.kurenai.online/klipy/v1',
         accessToken: () => 'test-access-token',
       );
 

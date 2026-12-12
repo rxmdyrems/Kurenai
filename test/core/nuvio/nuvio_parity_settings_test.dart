@@ -5,16 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/nuvio/nuvio_manager.dart';
-import 'package:watch_app/core/nuvio/nuvio_models.dart';
-import 'package:watch_app/core/nuvio/nuvio_provider.dart';
-import 'package:watch_app/core/nuvio/nuvio_runtime.dart';
-import 'package:watch_app/core/nuvio/nuvio_script_store.dart';
-import 'package:watch_app/features/sources/manage_source_route.dart';
-import 'package:watch_app/features/sources/nuvio_sources_screen.dart';
-import 'package:watch_app/features/sources/source_picker_row_actions.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/nuvio/nuvio_manager.dart';
+import 'package:kurenai/core/nuvio/nuvio_models.dart';
+import 'package:kurenai/core/nuvio/nuvio_provider.dart';
+import 'package:kurenai/core/nuvio/nuvio_runtime.dart';
+import 'package:kurenai/core/nuvio/nuvio_script_store.dart';
+import 'package:kurenai/features/sources/manage_source_route.dart';
+import 'package:kurenai/features/sources/nuvio_sources_screen.dart';
+import 'package:kurenai/features/sources/source_picker_row_actions.dart';
+import 'package:kurenai/l10n/app_localizations.dart';
 
 class _OrderManager extends NuvioManager {
   _OrderManager() : super(dio: Dio());

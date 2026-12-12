@@ -16,8 +16,8 @@ import 'tv_search_source_bridge.dart';
 /// as Android. Bluetooth HID/RFCOMM stays in Android's platform bridge; it is
 /// not emulated with private Apple APIs.
 class CompanionChannel extends MethodChannel {
-  /// Creates the shared `zangetsu/companion` channel.
-  const CompanionChannel() : super('zangetsu/companion');
+  /// Creates the shared `kurenai/companion` channel.
+  const CompanionChannel() : super('kurenai/companion');
 
   /// On iOS, routes the call to [AppleCompanion.invoke] instead of native code.
   @override
@@ -45,7 +45,7 @@ class AppleCompanion {
   static final instance = AppleCompanion();
 
   /// Swift bridge for Keychain, Bonjour, QR scanning and the native player.
-  static const native = MethodChannel('zangetsu/apple_companion');
+  static const native = MethodChannel('kurenai/apple_companion');
 
   /// TV side: handles catalogue and keyboard requests in the Flutter app.
   /// Set by the app once its catalogue is ready; null until then.
@@ -117,7 +117,7 @@ class AppleCompanion {
       41285; // must equal CompanionReceiver.discoveryPort
 
   /// Payload of the UDP discovery probe; the TV replies with JSON.
-  static const _probe = 'ZANGETSU_DISCOVER_V1';
+  static const _probe = 'KURENAI_DISCOVER_V1';
 
   /// Throttles optional Live Activity snapshots; media UI failure must not interrupt control.
   Future<void> _snapshot(Map<String, dynamic> state) async {
@@ -500,7 +500,7 @@ class AppleCompanion {
     return merged;
   }
 
-  /// Unicast ZANGETSU_DISCOVER_V1 to each local /24; broadcast would need
+  /// Unicast KURENAI_DISCOVER_V1 to each local /24; broadcast would need
   /// the multicast entitlement.
   Future<List<Map<String, String>>> _udpDiscover() async {
     final socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
@@ -512,7 +512,7 @@ class AppleCompanion {
         if (dg == null) return;
         try {
           final data = jsonDecode(utf8.decode(dg.data));
-          if (data is! Map || data['service'] != 'zangetsu-remote') return;
+          if (data is! Map || data['service'] != 'kurenai-remote') return;
           final port = data['port'];
           if (port is! int || port < 1 || port > 65535) return;
           final address = '${dg.address.address}:$port';
@@ -748,9 +748,9 @@ class AppleCompanion {
   static String _socketText(SocketException e) {
     final code = e.osError?.errorCode;
     if (code == 65 || code == 64)
-      return 'Allow Local Network for Zangetsu in iPhone Settings > Privacy & Security > Local Network, then try again.';
+      return 'Allow Local Network for Kurenai in iPhone Settings > Privacy & Security > Local Network, then try again.';
     if (code == 61)
-      return 'TV remote is off on the TV. Turn it on in the TV\'s Zangetsu settings.';
+      return 'TV remote is off on the TV. Turn it on in the TV\'s Kurenai settings.';
     if (code == 60 || e.message.toLowerCase().contains('timed out'))
       return 'The TV did not answer. Check both are on the same Wi-Fi and TV remote is on.';
     return 'Cannot reach the TV. Check both are on the same Wi-Fi.';
@@ -972,7 +972,7 @@ class AppleCompanion {
       return catalogue!(c);
     }
     if (!playerActive && !_resumed)
-      throw StateError('Open Zangetsu on Apple TV.');
+      throw StateError('Open Kurenai on Apple TV.');
     if (action == 'key') {
       final key = c['value'];
       if (playerActive) {

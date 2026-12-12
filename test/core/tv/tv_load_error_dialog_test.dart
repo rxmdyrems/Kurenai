@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/tv/tv_load_error_dialog.dart';
-import 'package:watch_app/core/tv/tv_playback_failure.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/tv/tv_load_error_dialog.dart';
+import 'package:kurenai/core/tv/tv_playback_failure.dart';
 
 void main() {
   testWidgets('TV startup overlay can close before its first frame', (

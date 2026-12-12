@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/companion/remote_sources_sheet.dart';
+import 'package:kurenai/features/companion/remote_sources_sheet.dart';
 
 /// A catalogue, two anime sources and a movie source, as the TV sends them.
 final _state = <String, dynamic>{

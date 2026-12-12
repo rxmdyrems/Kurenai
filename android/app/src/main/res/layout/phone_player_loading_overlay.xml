@@ -31,7 +31,7 @@
         android:paddingStart="32dp"
         android:paddingEnd="32dp">
 
-        <com.spyou.watch_app.PlaybackTitlePulse
+        <com.rxmdyrems.kurenai.PlaybackTitlePulse
             android:id="@+id/loading_title_pulse"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
@@ -56,7 +56,7 @@
                 android:textColor="@color/phone_player_on_surface"
                 android:textSize="30sp"
                 android:textStyle="bold" />
-        </com.spyou.watch_app.PlaybackTitlePulse>
+        </com.rxmdyrems.kurenai.PlaybackTitlePulse>
 
         <TextView
             android:id="@+id/loading_episode"

@@ -5,8 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/ui/poster_palette.dart';
+import 'package:kurenai/core/theme/app_colors.dart';
+import 'package:kurenai/core/ui/poster_palette.dart';
 
 /// 1x1 red pixel PNG, so palette extraction has real colour data to read.
 final Uint8List _redPng = Uint8List.fromList(

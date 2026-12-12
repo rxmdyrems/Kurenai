@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/metadata/title_logo_service.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
+import 'package:kurenai/core/metadata/title_logo_service.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
 
 /// Fake TMDB: `/search/multi` returns a same-named movie ranked ABOVE the
 /// real tv series (mirrors TMDB's own popularity ranking), and `/images`

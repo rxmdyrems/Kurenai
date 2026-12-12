@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:kurenai/core/hive/safe_box.dart';
 
 /// Subtitle font families bundled in the app (registered in pubspec's
 /// `flutter: fonts:`). Used by the player's Subtitle-style font picker; the
@@ -246,7 +246,7 @@ class PlaybackPrefs {
   /// the live native player).
   static final remoteSkipChanges = ValueNotifier<int>(0);
   static const String boxName = 'playback_prefs';
-  static const String androidPlayerId = 'zangetsu.android.player';
+  static const String androidPlayerId = 'kurenai.android.player';
 
   /// Opens the prefs box. Call once during app bootstrap before constructing.
   static Future<void> init() async {
@@ -433,7 +433,7 @@ class PlaybackPrefs {
   Future<void> setCloseConfirmation(String value) =>
       _box.put('closeConfirmation', value);
 
-  /// Whether installed extensions (Zangetsu / CloudStream / Aniyomi) auto-update
+  /// Whether installed extensions (Kurenai / CloudStream / Aniyomi) auto-update
   /// in the background on launch, throttled to ~once a day. Off by default —
   /// updates otherwise happen only when the user taps Update in Sources. A
   /// failed update always leaves the working version in place.
@@ -861,7 +861,7 @@ class PlaybackPrefs {
   static int exoBackBufferMsFor(String preset) => preset == 'low' ? 0 : 30000;
 
   /// The four values above for the current settings, shaped for the
-  /// `zangetsu/exoplayer_view` PlatformView's `creationParams` and for the
+  /// `kurenai/exoplayer_view` PlatformView's `creationParams` and for the
   /// native TV player's launch arguments. One accessor so every ExoPlayer entry
   /// point sends the same thing and none of them can drift.
   Map<String, dynamic> get exoBufferParams => customBufferEnabled

@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/detail/letterbox_detector.dart';
+import 'package:kurenai/features/detail/letterbox_detector.dart';
 
 /// A frame [h] rows tall and 64 wide: [bar] black rows at the top and bottom,
 /// bright picture in between (or all black when [bright] is false).

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/features/player/tv_progressive_sources.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/features/player/tv_progressive_sources.dart';
 
 void main() {
   const first = VideoSource(url: 'https://example.com/first', quality: '720p');

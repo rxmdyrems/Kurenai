@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_page_translation_models.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_page_translation_models.dart';
 
 void main() {
   group('MangaPageTranslationKey', () {

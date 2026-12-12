@@ -59,7 +59,7 @@ import '../settings/streaming_services_screen.dart';
 import '../sources/aniyomi_repo_tab.dart' show kAniyomiReposBoxName;
 import '../sources/providers_hub_screen.dart';
 import '../sources/source_picker_row_actions.dart';
-import '../sources/zangetsu_sources_screen.dart';
+import '../sources/kurenai_sources_screen.dart';
 import '../update/update_dialog.dart';
 import 'continue_section.dart';
 import '../../core/ui/placement_slide.dart';
@@ -780,7 +780,7 @@ class _HomeViewState extends State<_HomeView> {
       sl<PlaybackPrefs>().externalPlayerPackage ==
           PlaybackPrefs.androidPlayerId;
 
-  // The Continue Watching widget opens zangetsu://resume?s=<source>&id=<show>.
+  // The Continue Watching widget opens kurenai://resume?s=<source>&id=<show>.
   // Handled here because this is where Home's own resume lives, so a widget
   // tap runs the very same path as tapping the card.
   static bool _widgetInitialHandled = false;
@@ -805,7 +805,7 @@ class _HomeViewState extends State<_HomeView> {
   }
 
   void _onWidgetLink(Uri uri) {
-    if (uri.scheme != 'zangetsu' || uri.host != 'resume' || !mounted) return;
+    if (uri.scheme != 'kurenai' || uri.host != 'resume' || !mounted) return;
     // The launch link can arrive on both the stream and getInitialLink.
     final now = DateTime.now();
     if (_lastWidgetLink == '$uri' &&
@@ -924,7 +924,7 @@ class _HomeViewState extends State<_HomeView> {
           final splitHeader = constraints.maxWidth < 520;
           final brand = edgeBanner
               ? IconButton(
-                  tooltip: 'Zangetsu',
+                  tooltip: 'Kurenai',
                   onPressed: () => _openHomeCataloguePicker(),
                   icon: Image.asset(
                     'assets/icon/logo_mark.png',
@@ -1943,7 +1943,7 @@ class HomeSourceSwitcherSlot extends StatelessWidget {
                 onInstallSources: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) =>
-                        const ZangetsuSourcesScreen(openToRepos: true),
+                        const KurenaiSourcesScreen(openToRepos: true),
                   ),
                 ),
               ),

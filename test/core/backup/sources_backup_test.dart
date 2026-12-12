@@ -6,22 +6,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_extension_service.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_provider.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_repo.dart';
-import 'package:watch_app/core/backup/sources_backup.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/profiles/profile_sources.dart';
-import 'package:watch_app/core/lnreader/lnreader_extension_service.dart';
-import 'package:watch_app/core/mangayomi/mangayomi_manager.dart';
-import 'package:watch_app/core/mihon/mihon_extension_service.dart';
-import 'package:watch_app/core/mihon/mihon_manager.dart';
-import 'package:watch_app/core/mihon/mihon_provider.dart';
-import 'package:watch_app/core/provider/provider_manager.dart'
+import 'package:kurenai/core/aniyomi/aniyomi_extension_service.dart';
+import 'package:kurenai/core/aniyomi/aniyomi_provider.dart';
+import 'package:kurenai/core/aniyomi/aniyomi_repo.dart';
+import 'package:kurenai/core/backup/sources_backup.dart';
+import 'package:kurenai/core/di/injector.dart' show sl;
+import 'package:kurenai/core/profiles/profile_sources.dart';
+import 'package:kurenai/core/lnreader/lnreader_extension_service.dart';
+import 'package:kurenai/core/mangayomi/mangayomi_manager.dart';
+import 'package:kurenai/core/mihon/mihon_extension_service.dart';
+import 'package:kurenai/core/mihon/mihon_manager.dart';
+import 'package:kurenai/core/mihon/mihon_provider.dart';
+import 'package:kurenai/core/provider/provider_manager.dart'
     show AniyomiManager;
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/core/provider/provider_repo_registry.dart';
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:kurenai/core/provider/provider_registry.dart';
+import 'package:kurenai/core/provider/provider_repo_registry.dart';
+import 'package:kurenai_source_bridge/kurenai_source_bridge.dart';
 
 // ── Stubs ──────────────────────────────────────────────────────────────────────
 

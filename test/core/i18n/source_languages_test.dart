@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/i18n/source_languages.dart';
+import 'package:kurenai/core/i18n/source_languages.dart';
 
 void main() {
   // defaultSourceLangs reads the device locale via WidgetsBinding.instance.

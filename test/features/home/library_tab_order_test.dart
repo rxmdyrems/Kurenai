@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/features/home/library_filter.dart';
+import 'package:kurenai/features/home/library_filter.dart';
 
 void main() {
   test('Watching leads by default; other tabs keep their place after', () {

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/ui/mobile_hero_art.dart';
+import 'package:kurenai/core/ui/mobile_hero_art.dart';
 
 void main() {
   test(

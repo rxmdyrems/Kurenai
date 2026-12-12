@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/phone_playback_launch.dart';
+import 'package:kurenai/features/player/phone_playback_launch.dart';
 
 void main() {
   Map<String, dynamic> payload() => {

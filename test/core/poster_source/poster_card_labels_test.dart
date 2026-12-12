@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/poster_source/custom_poster_prefs.dart';
-import 'package:watch_app/core/ui/poster_card.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/poster_source/custom_poster_prefs.dart';
+import 'package:kurenai/core/ui/poster_card.dart';
 
 MediaItem _item() => MediaItem(
   id: 'tt0137523',

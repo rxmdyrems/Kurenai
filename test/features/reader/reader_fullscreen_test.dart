@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/reading/reader_prefs.dart';
-import 'package:watch_app/features/reader/reader_comfort.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/reading/reader_prefs.dart';
+import 'package:kurenai/features/reader/reader_comfort.dart';
 
 /// Nothing but the mixin — both readers get fullscreen from here, so testing
 /// the mixin tests both.

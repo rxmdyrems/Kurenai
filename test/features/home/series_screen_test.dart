@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/playback/series_groups.dart';
-import 'package:watch_app/features/home/series_screen.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/playback/series_groups.dart';
+import 'package:kurenai/features/home/series_screen.dart';
 
 class _MemorySeriesGroupStore implements SeriesGroupStore {
   @override

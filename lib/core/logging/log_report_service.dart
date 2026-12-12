@@ -14,7 +14,6 @@ import '../zmode/zmode_prefs.dart';
 import 'app_logger.dart';
 
 /// Sends the in-app diagnostic log to the intake Worker
-/// (`cloudflare/log-intake/`), which stores it and pings Discord.
 ///
 /// Exists because the log was only ever reachable by asking the person to find
 /// Settings, tap Share logs, and send the file somewhere — so in practice a bug

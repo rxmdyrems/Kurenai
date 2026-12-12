@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/in_app_mini_player.dart';
-import 'package:watch_app/features/player/native_player_freeze.dart';
-import 'package:watch_app/features/player/phone_playback_launch.dart';
+import 'package:kurenai/features/player/in_app_mini_player.dart';
+import 'package:kurenai/features/player/native_player_freeze.dart';
+import 'package:kurenai/features/player/phone_playback_launch.dart';
 
 void main() {
   testWidgets('freezes only while the player is in front and the app is idle', (

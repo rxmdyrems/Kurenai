@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/episode_player_route.dart';
-import 'package:watch_app/features/player/in_app_mini_player.dart';
+import 'package:kurenai/features/player/episode_player_route.dart';
+import 'package:kurenai/features/player/in_app_mini_player.dart';
 
 void main() {
   testWidgets('drag settles into a corner and expand restores playback', (

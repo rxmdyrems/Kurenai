@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/tv/tv_back_button.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
+import 'package:kurenai/core/tv/tv_back_button.dart';
+import 'package:kurenai/core/tv/tv_focusable.dart';
 
 void main() {
   testWidgets('TvBackButton renders a back-arrow icon and a "Back" label', (

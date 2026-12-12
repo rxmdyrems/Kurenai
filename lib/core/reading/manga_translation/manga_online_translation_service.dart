@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:watch_app/core/translation/plain_text_translation_service.dart';
+import 'package:kurenai/core/translation/plain_text_translation_service.dart';
 
 import 'manga_page_translation_models.dart';
 import 'manga_translation_credential_store.dart';

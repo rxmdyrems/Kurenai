@@ -5,16 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/theme/app_text.dart';
-import 'package:watch_app/core/theme/app_theme.dart';
-import 'package:watch_app/core/ui/nav_prefs.dart';
-import 'package:watch_app/features/companion/glass_pad.dart';
-import 'package:watch_app/features/companion/remote_panel.dart';
-import 'package:watch_app/features/companion/remote_prefs.dart';
-import 'package:watch_app/features/companion/remote_session.dart';
-import 'package:watch_app/features/companion/companion_settings_screen.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
+import 'package:kurenai/core/theme/app_text.dart';
+import 'package:kurenai/core/theme/app_theme.dart';
+import 'package:kurenai/core/ui/nav_prefs.dart';
+import 'package:kurenai/features/companion/glass_pad.dart';
+import 'package:kurenai/features/companion/remote_panel.dart';
+import 'package:kurenai/features/companion/remote_prefs.dart';
+import 'package:kurenai/features/companion/remote_session.dart';
+import 'package:kurenai/features/companion/companion_settings_screen.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

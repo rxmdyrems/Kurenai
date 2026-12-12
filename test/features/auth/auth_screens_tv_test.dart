@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/supabase/supabase_service.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/core/tv/tv_text_field.dart';
-import 'package:watch_app/features/auth/auth_cubit.dart';
-import 'package:watch_app/features/auth/auth_screens_tv.dart';
+import 'package:kurenai/core/supabase/supabase_service.dart';
+import 'package:kurenai/core/tv/tv_focusable.dart';
+import 'package:kurenai/core/tv/tv_text_field.dart';
+import 'package:kurenai/features/auth/auth_cubit.dart';
+import 'package:kurenai/features/auth/auth_screens_tv.dart';
 
 // ── Minimal fakes ─────────────────────────────────────────────────────────────
 

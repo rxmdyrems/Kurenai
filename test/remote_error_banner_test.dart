@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/theme/app_theme.dart';
-import 'package:watch_app/features/companion/remote_panel.dart';
-import 'package:watch_app/features/companion/remote_prefs.dart';
+import 'package:kurenai/core/theme/app_theme.dart';
+import 'package:kurenai/features/companion/remote_panel.dart';
+import 'package:kurenai/features/companion/remote_prefs.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -10,7 +10,7 @@ void main() {
 
   const longError =
       "Can't reach the TV. Check it's on the same Wi-Fi. The TV did not answer "
-      'after several tries, so make sure the Zangetsu app is open on the TV '
+      'after several tries, so make sure the Kurenai app is open on the TV '
       'and TV remote is turned on in its settings.';
 
   /// Pumps a phone-sized remote showing [longError]; counts Reconnect taps.

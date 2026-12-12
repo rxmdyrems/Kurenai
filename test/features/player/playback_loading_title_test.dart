@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:watch_app/features/player/playback_loading_title.dart';
+import 'package:kurenai/features/player/playback_loading_title.dart';
 
 void main() {
   test('artwork keeps cover headers only for the same origin', () {

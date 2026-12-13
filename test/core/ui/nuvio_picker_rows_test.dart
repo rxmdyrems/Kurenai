@@ -236,10 +236,10 @@ void main() {
     expect(find.text('Auto Resolve'), findsOneWidget);
   });
 
-  test('Nuvio rows get their own tab, not the Zangetsu one', () {
+  test('Nuvio rows get their own tab, not the Kurenai one', () {
     const own = (id: 'js1', label: 'Own', repo: null, icon: null);
     final tabs = ecosystemTabs([own, extra]);
-    expect(tabs.map((t) => t.title), ['Zangetsu', 'Nuvio Plugins']);
+    expect(tabs.map((t) => t.title), ['Kurenai', 'Nuvio Plugins']);
     expect(tabs.first.rows, [own]);
     expect(tabs.last.rows, [extra]);
   });

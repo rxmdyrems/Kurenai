@@ -475,7 +475,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
         uri.scheme != 'zangetsu-remote' ||
         uri.host != 'remote' ||
         uri.queryParameters['v'] != '1') {
-      throw StateError('Scan the code in your TV’s Zangetsu remote settings.');
+      throw StateError('Scan the code in your TV’s Kurenai remote settings.');
     }
     final address = uri.queryParameters['address'] ?? '';
     final pin = uri.queryParameters['pin'] ?? '';

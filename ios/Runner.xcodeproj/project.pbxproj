@@ -578,7 +578,7 @@ B37A00000000000000000026 = {isa = PBXFileReference; lastKnownFileType = text.xcc
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = "$(inherited) x86_64";
 				INFOPLIST_FILE = Runner/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Zangetsu;
+				INFOPLIST_KEY_CFBundleDisplayName = Kurenai;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -766,7 +766,7 @@ B37A00000000000000000026 = {isa = PBXFileReference; lastKnownFileType = text.xcc
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = "$(inherited) x86_64";
 				INFOPLIST_FILE = Runner/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Zangetsu;
+				INFOPLIST_KEY_CFBundleDisplayName = Kurenai;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -794,7 +794,7 @@ B37A00000000000000000026 = {isa = PBXFileReference; lastKnownFileType = text.xcc
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = "$(inherited) x86_64";
 				INFOPLIST_FILE = Runner/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Zangetsu;
+				INFOPLIST_KEY_CFBundleDisplayName = Kurenai;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

@@ -209,7 +209,7 @@ dependency_overrides:
   # Kotlin/AGP.
   screen_brightness_android: 2.1.3
 
-# App launcher icon (Zangetsu logo). Regenerate with:
+# Kurenai app launcher icon. Regenerate with:
 #   dart run flutter_launcher_icons
 flutter_launcher_icons:
   image_path: "assets/icon/app_icon.png"
@@ -246,7 +246,9 @@ flutter:
     - assets/js/lnreader_harness.js
     - assets/js/nuvio_harness.js
     - assets/js/nuvio_cryptojs.js
-    # Brand wordmark extracted from the logo (exact lettering) for header/splash.
+    # Kurenai production brand masters, exports, mascot and expressions.
+    - assets/branding/kurenai/
+    # Compatibility asset paths used by active app screens.
     - assets/icon/wordmark.png
     # Square app icon — shown on the About screen.
     - assets/icon/app_icon.png
@@ -255,7 +257,7 @@ flutter:
     - assets/icon/preview_crescent.png
     - assets/icon/preview_default.png
     - assets/icon/preview_classic.png
-    # New Zangetsu mark (black bg keyed out) — for the mode-switch transition.
+    # Kurenai lotus mark for the mode-switch transition.
     - assets/icon/logo_mark.png
     # Metadata provider marks, from each service's own site, for the switcher
     # sheet. The sheet falls back to initials if one ever fails to decode.

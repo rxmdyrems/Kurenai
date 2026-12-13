@@ -29,7 +29,7 @@ A manual GitHub Actions workflow can build a debug APK artifact for review. It d
 
 ## Branding and project links
 
-Kurenai's production launcher and wordmark assets are still being finalized. Do not use inherited Zangetsu artwork or unreviewed image variants as Kurenai production branding.
+Kurenai's production identity uses the crimson lotus mark, the KURENAI wordmark, and a selectively used kitsune mascot. Application-ready vector and transparent PNG masters, launcher variants, palette data, and five separate expressions live under `assets/branding/kurenai/`. Android and Flutter consume the lotus assets directly; historical launcher alias names remain only to preserve upgrade compatibility.
 
 - Repository: [rxmdyrems/Kurenai](https://github.com/rxmdyrems/Kurenai)
 - Issues: [Kurenai issue tracker](https://github.com/rxmdyrems/Kurenai/issues)

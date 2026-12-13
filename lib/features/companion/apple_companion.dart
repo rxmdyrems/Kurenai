@@ -748,7 +748,7 @@ class AppleCompanion {
   static String _socketText(SocketException e) {
     final code = e.osError?.errorCode;
     if (code == 65 || code == 64)
-      return 'Allow Local Network for Zangetsu in iPhone Settings > Privacy & Security > Local Network, then try again.';
+      return 'Allow Local Network for Kurenai in iPhone Settings > Privacy & Security > Local Network, then try again.';
     if (code == 61)
       return 'TV remote is off on the TV. Turn it on in the TV\'s Zangetsu settings.';
     if (code == 60 || e.message.toLowerCase().contains('timed out'))
@@ -972,7 +972,7 @@ class AppleCompanion {
       return catalogue!(c);
     }
     if (!playerActive && !_resumed)
-      throw StateError('Open Zangetsu on Apple TV.');
+      throw StateError('Open Kurenai on Apple TV.');
     if (action == 'key') {
       final key = c['value'];
       if (playerActive) {

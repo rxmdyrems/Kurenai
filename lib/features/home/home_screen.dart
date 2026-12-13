@@ -924,7 +924,7 @@ class _HomeViewState extends State<_HomeView> {
           final splitHeader = constraints.maxWidth < 520;
           final brand = edgeBanner
               ? IconButton(
-                  tooltip: 'Zangetsu',
+                  tooltip: 'Kurenai',
                   onPressed: () => _openHomeCataloguePicker(),
                   icon: Image.asset(
                     'assets/icon/logo_mark.png',

@@ -1,0 +1,22 @@
+{
+  "name": "Kurenai",
+  "source": "User-supplied Kurenai brand sheet",
+  "colors": {
+    "crimson": {
+      "hex": "#F20B2D",
+      "usage": "Primary lotus and accent"
+    },
+    "black": {
+      "hex": "#090507",
+      "usage": "Primary background and ink"
+    },
+    "white": {
+      "hex": "#FFF4F4",
+      "usage": "Wordmark and light fur"
+    },
+    "gray": {
+      "hex": "#8E8588",
+      "usage": "Neutral UI support"
+    }
+  }
+}

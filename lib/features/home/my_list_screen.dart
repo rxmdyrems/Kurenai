@@ -467,7 +467,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
         // avatar did not — it says the same thing in less space and reads.
         final who = active?.viewerName;
         final title = active == null
-            ? 'Zangetsu List'
+            ? 'Kurenai List'
             : (who == null || who.isEmpty
                   ? active.displayName
                   : '${active.displayName} · $who');
@@ -1170,6 +1170,8 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
             ? EmptyState(
                 icon: Icons.bookmark_outline,
                 message: context.l10n.noTitlesInThisList,
+                mascotAsset:
+                    'assets/branding/kurenai/expressions/kurenai-expression-happy.png',
               )
             : _grid(
                 context,

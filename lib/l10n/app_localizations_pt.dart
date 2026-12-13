@@ -354,7 +354,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get couldNotExportLogs => 'Não foi possível exportar os logs';
 
   @override
-  String get logsShareSubject => 'Logs do Zangetsu';
+  String get logsShareSubject => 'Logs do Kurenai';
 
   @override
   String get signInSubtitle =>
@@ -430,7 +430,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get presenceButtonLabel => 'Button label';
 
   @override
-  String get presenceButtonLabelHint => 'Open in Zangetsu';
+  String get presenceButtonLabelHint => 'Open in Kurenai';
 
   @override
   String get presenceShowWhenPaused => 'Show when paused';
@@ -1061,7 +1061,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get bootErrorTitle => 'O Zangetsu não terminou de iniciar';
+  String get bootErrorTitle => 'O Kurenai não terminou de iniciar';
 
   @override
   String get bootErrorBody =>
@@ -1075,11 +1075,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get resetAppDataBody =>
-      'Isso apaga o que o Zangetsu salvou neste dispositivo para que ele comece do zero.\n\nSua conta e o que está sincronizado na nuvem não são afetados — entre novamente e sua biblioteca volta.';
+      'Isso apaga o que o Kurenai salvou neste dispositivo para que ele comece do zero.\n\nSua conta e o que está sincronizado na nuvem não são afetados — entre novamente e sua biblioteca volta.';
 
   @override
   String get resetAppDataDone =>
-      'Feche o Zangetsu completamente e abra de novo.';
+      'Feche o Kurenai completamente e abra de novo.';
 
   @override
   String get detailsCopied => 'Detalhes copiados — envie para nós';
@@ -1516,7 +1516,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get inAppMiniPlayerSubtitle =>
-      'Keep watching while browsing Zangetsu. Pinch to resize.';
+      'Keep watching while browsing Kurenai. Pinch to resize.';
 
   @override
   String get autoPictureInPicture => 'Picture-in-picture automático';
@@ -1626,7 +1626,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Desligue o Material You para escolher uma cor manualmente';
 
   @override
-  String get downloadsZangetsu => 'Downloads › Zangetsu';
+  String get downloadsKurenai => 'Downloads › Kurenai';
 
   @override
   String get removableDrive => 'Unidade removível';
@@ -2366,8 +2366,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get haveTheApp => 'Tem o app?';
 
   @override
-  String get openZangetsuOnYourNphoneAndScan =>
-      'Abra o Zangetsu no seu\\ncelular e escaneie';
+  String get openKurenaiOnYourNphoneAndScan =>
+      'Abra o Kurenai no seu\\ncelular e escaneie';
 
   @override
   String get noApp => 'Sem o app?';
@@ -2425,8 +2425,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'No app Zangetsu no seu celular, abra\\n\"Parear uma TV\" e digite este código — ou escaneie o QR.';
+  get onTheKurenaiAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+      'No app Kurenai no seu celular, abra\\n\"Parear uma TV\" e digite este código — ou escaneie o QR.';
 
   @override
   String get signingIn => 'Entrando…';
@@ -2451,8 +2451,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get enterTheCodeFromYourTV => 'Digite o código da sua TV';
 
   @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Abra o Zangetsu na sua TV e entre com o celular para vê-lo.';
+  String get openKurenaiOnYourTVAndSignInWithYourPhoneToSeeIt =>
+      'Abra o Kurenai na sua TV e entre com o celular para vê-lo.';
 
   @override
   String get abcd2345 => 'ABCD 2345';
@@ -2496,8 +2496,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get restoreComplete => 'Restauração concluída';
 
   @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Abra o Zangetsu de novo para ver a biblioteca e as fontes restauradas.';
+  String get reopenKurenaiToSeeRestoredLibrarySources =>
+      'Abra o Kurenai de novo para ver a biblioteca e as fontes restauradas.';
 
   @override
   String get saveToAFile => 'Salvar em um arquivo';
@@ -2719,7 +2719,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get noSourcesInThisRepo => 'Nenhuma fonte neste repo.';
 
   @override
-  String get zangetsuProviders => 'Provedores do Zangetsu';
+  String get zangetsuProviders => 'Provedores do Kurenai';
 
   @override
   String get addRepo => 'Adicionar repo';
@@ -2827,7 +2827,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Abrir as configurações próprias desta fonte (ex.: servidor, idioma)';
 
   @override
-  String get addZangetsuRepo => 'Adicionar repo do Zangetsu';
+  String get addKurenaiRepo => 'Adicionar repo do Kurenai';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4076,7 +4076,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get appIconBlurb =>
-      'O ícone na sua tela inicial. O Zangetsu fecha quando você muda — o Android precisa trocar a entrada do launcher.';
+      'O ícone na sua tela inicial. O Kurenai fecha quando você muda — o Android precisa trocar a entrada do launcher.';
 
   @override
   String useTheIcon(String label) {
@@ -4085,7 +4085,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get useTheIconBody =>
-      'O Zangetsu vai fechar para que o Android possa aplicar o novo ícone. Abra de novo pela tela inicial depois.\n\nSe você tiver o Zangetsu em uma pasta ou dock, pode precisar adicioná-lo de novo.';
+      'O Kurenai vai fechar para que o Android possa aplicar o novo ícone. Abra de novo pela tela inicial depois.\n\nSe você tiver o Kurenai em uma pasta ou dock, pode precisar adicioná-lo de novo.';
 
   @override
   String get animRise => 'Subir';
@@ -4166,7 +4166,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'O backup na nuvem falhou. Verifique se você está online — se continuar falhando, o armazenamento de backup na nuvem ainda pode não estar configurado.';
 
   @override
-  String get savedToDownloadsZangetsu => 'Salvo em Downloads › Zangetsu';
+  String get savedToDownloadsKurenai => 'Salvo em Downloads › Kurenai';
 
   @override
   String restoreFailed(String error) {
@@ -4179,7 +4179,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get backupScreenBlurb =>
-      'Salve suas fontes, lista e configurações — em um arquivo do seu dispositivo ou na sua conta do Zangetsu. Restaurar só acrescenta itens de volta; nunca apaga o que você já tem.';
+      'Salve suas fontes, lista e configurações — em um arquivo do seu dispositivo ou na sua conta do Kurenai. Restaurar só acrescenta itens de volta; nunca apaga o que você já tem.';
 
   @override
   String get includeInTheBackup => 'Incluir no backup';
@@ -4249,7 +4249,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get couldnTOpenInstaller =>
-      'Não foi possível abrir o instalador. Ative \"Instalar apps desconhecidos\" para o Zangetsu nas configurações do sistema e tente de novo.';
+      'Não foi possível abrir o instalador. Ative \"Instalar apps desconhecidos\" para o Kurenai nas configurações do sistema e tente de novo.';
 
   @override
   String get downloadFailedCheckConnection =>
@@ -4413,7 +4413,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Zangetsu';
+  String get zangetsu => 'Kurenai';
 
   @override
   String get cloudStream => 'CloudStream';
@@ -5699,7 +5699,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get keepDownloadsPrivateSubtitle =>
-      'Os novos downloads de vídeo ficam dentro do Zangetsu em vez da pasta Downloads. Eles são apagados quando você desinstala o Zangetsu. Capítulos e exportações não são afetados.';
+      'Os novos downloads de vídeo ficam dentro do Kurenai em vez da pasta Downloads. Eles são apagados quando você desinstala o Kurenai. Capítulos e exportações não são afetados.';
 
   @override
   String get mangaPageTranslationTitle => 'Translate page';
@@ -5840,7 +5840,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get mangaTranslationRestartRequiredMessage =>
-      'Close and reopen Zangetsu to finish setting up on-device OCR, then try again.';
+      'Close and reopen Kurenai to finish setting up on-device OCR, then try again.';
 
   @override
   String get mangaTranslationSearchLanguages => 'Search languages';

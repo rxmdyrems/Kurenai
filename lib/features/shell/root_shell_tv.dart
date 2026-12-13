@@ -726,7 +726,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
             Image.asset('assets/icon/logo_mark.png', width: 34, height: 34),
             const SizedBox(width: 10),
             const Text(
-              'Zangetsu',
+              'Kurenai',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 20,

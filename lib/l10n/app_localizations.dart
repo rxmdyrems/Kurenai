@@ -786,7 +786,7 @@ abstract class AppLocalizations {
   /// No description provided for @logsShareSubject.
   ///
   /// In en, this message translates to:
-  /// **'Zangetsu logs'**
+  /// **'Kurenai logs'**
   String get logsShareSubject;
 
   /// No description provided for @signInSubtitle.
@@ -936,7 +936,7 @@ abstract class AppLocalizations {
   /// No description provided for @presenceButtonLabelHint.
   ///
   /// In en, this message translates to:
-  /// **'Open in Zangetsu'**
+  /// **'Open in Kurenai'**
   String get presenceButtonLabelHint;
 
   /// No description provided for @presenceShowWhenPaused.
@@ -2040,7 +2040,7 @@ abstract class AppLocalizations {
   /// No description provided for @bootErrorTitle.
   ///
   /// In en, this message translates to:
-  /// **'Zangetsu didn\'t finish starting'**
+  /// **'Kurenai didn\'t finish starting'**
   String get bootErrorTitle;
 
   /// No description provided for @bootErrorBody.
@@ -2064,13 +2064,13 @@ abstract class AppLocalizations {
   /// No description provided for @resetAppDataBody.
   ///
   /// In en, this message translates to:
-  /// **'This clears what Zangetsu has saved on this device so it can start fresh.\n\nYour account and anything synced to the cloud are not touched — sign in again and your library comes back.'**
+  /// **'This clears what Kurenai has saved on this device so it can start fresh.\n\nYour account and anything synced to the cloud are not touched — sign in again and your library comes back.'**
   String get resetAppDataBody;
 
   /// No description provided for @resetAppDataDone.
   ///
   /// In en, this message translates to:
-  /// **'Close Zangetsu completely and open it again.'**
+  /// **'Close Kurenai completely and open it again.'**
   String get resetAppDataDone;
 
   /// No description provided for @detailsCopied.
@@ -2886,7 +2886,7 @@ abstract class AppLocalizations {
   /// No description provided for @inAppMiniPlayerSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Keep watching while browsing Zangetsu. Pinch to resize.'**
+  /// **'Keep watching while browsing Kurenai. Pinch to resize.'**
   String get inAppMiniPlayerSubtitle;
 
   /// No description provided for @autoPictureInPicture.
@@ -3081,11 +3081,11 @@ abstract class AppLocalizations {
   /// **'Turn off Material You to pick a colour yourself'**
   String get turnOffMaterialYouToPickAColourYourself;
 
-  /// No description provided for @downloadsZangetsu.
+  /// No description provided for @downloadsKurenai.
   ///
   /// In en, this message translates to:
-  /// **'Downloads › Zangetsu'**
-  String get downloadsZangetsu;
+  /// **'Downloads › Kurenai'**
+  String get downloadsKurenai;
 
   /// No description provided for @removableDrive.
   ///
@@ -4492,11 +4492,11 @@ abstract class AppLocalizations {
   /// **'Have the app?'**
   String get haveTheApp;
 
-  /// No description provided for @openZangetsuOnYourNphoneAndScan.
+  /// No description provided for @openKurenaiOnYourNphoneAndScan.
   ///
   /// In en, this message translates to:
-  /// **'Open Zangetsu on your\\nphone and scan'**
-  String get openZangetsuOnYourNphoneAndScan;
+  /// **'Open Kurenai on your\\nphone and scan'**
+  String get openKurenaiOnYourNphoneAndScan;
 
   /// No description provided for @noApp.
   ///
@@ -4606,11 +4606,11 @@ abstract class AppLocalizations {
   /// **'Sign in with your phone'**
   String get signInWithYourPhone;
 
-  /// No description provided for @onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR.
+  /// No description provided for @onTheKurenaiAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR.
   ///
   /// In en, this message translates to:
-  /// **'On the Zangetsu app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.'**
-  String get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR;
+  /// **'On the Kurenai app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.'**
+  String get onTheKurenaiAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR;
 
   /// No description provided for @signingIn.
   ///
@@ -4654,11 +4654,11 @@ abstract class AppLocalizations {
   /// **'Enter the code from your TV'**
   String get enterTheCodeFromYourTV;
 
-  /// No description provided for @openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt.
+  /// No description provided for @openKurenaiOnYourTVAndSignInWithYourPhoneToSeeIt.
   ///
   /// In en, this message translates to:
-  /// **'Open Zangetsu on your TV and sign in with your phone to see it.'**
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt;
+  /// **'Open Kurenai on your TV and sign in with your phone to see it.'**
+  String get openKurenaiOnYourTVAndSignInWithYourPhoneToSeeIt;
 
   /// No description provided for @abcd2345.
   ///
@@ -4732,11 +4732,11 @@ abstract class AppLocalizations {
   /// **'Restore complete'**
   String get restoreComplete;
 
-  /// No description provided for @reopenZangetsuToSeeRestoredLibrarySources.
+  /// No description provided for @reopenKurenaiToSeeRestoredLibrarySources.
   ///
   /// In en, this message translates to:
-  /// **'Reopen Zangetsu to see restored library & sources.'**
-  String get reopenZangetsuToSeeRestoredLibrarySources;
+  /// **'Reopen Kurenai to see restored library & sources.'**
+  String get reopenKurenaiToSeeRestoredLibrarySources;
 
   /// No description provided for @saveToAFile.
   ///
@@ -5155,7 +5155,7 @@ abstract class AppLocalizations {
   /// No description provided for @zangetsuProviders.
   ///
   /// In en, this message translates to:
-  /// **'Zangetsu providers'**
+  /// **'Kurenai providers'**
   String get zangetsuProviders;
 
   /// No description provided for @addRepo.
@@ -5344,11 +5344,11 @@ abstract class AppLocalizations {
   /// **'Open this source\'s own settings (e.g. server, language)'**
   String get openThisSourceSOwnSettingsEGServerLanguage;
 
-  /// No description provided for @addZangetsuRepo.
+  /// No description provided for @addKurenaiRepo.
   ///
   /// In en, this message translates to:
-  /// **'Add Zangetsu repo'**
-  String get addZangetsuRepo;
+  /// **'Add Kurenai repo'**
+  String get addKurenaiRepo;
 
   /// No description provided for @theProviderWillBeRemovedFromYourInstalledSources.
   ///
@@ -7339,7 +7339,7 @@ abstract class AppLocalizations {
   /// No description provided for @appIconBlurb.
   ///
   /// In en, this message translates to:
-  /// **'The icon on your home screen. Zangetsu closes when you change it — Android has to swap the launcher entry.'**
+  /// **'The icon on your home screen. Kurenai closes when you change it — Android has to swap the launcher entry.'**
   String get appIconBlurb;
 
   /// No description provided for @useTheIcon.
@@ -7351,7 +7351,7 @@ abstract class AppLocalizations {
   /// No description provided for @useTheIconBody.
   ///
   /// In en, this message translates to:
-  /// **'Zangetsu will close so Android can apply the new icon. Open it again from your home screen afterwards.\n\nIf you have Zangetsu in a folder or dock, you may need to add it again.'**
+  /// **'Kurenai will close so Android can apply the new icon. Open it again from your home screen afterwards.\n\nIf you have Kurenai in a folder or dock, you may need to add it again.'**
   String get useTheIconBody;
 
   /// No description provided for @animRise.
@@ -7480,11 +7480,11 @@ abstract class AppLocalizations {
   /// **'Cloud backup failed. Check you\'re online — if it keeps failing, the cloud backup store may not be set up yet.'**
   String get cloudBackupFailed;
 
-  /// No description provided for @savedToDownloadsZangetsu.
+  /// No description provided for @savedToDownloadsKurenai.
   ///
   /// In en, this message translates to:
-  /// **'Saved to Downloads › Zangetsu'**
-  String get savedToDownloadsZangetsu;
+  /// **'Saved to Downloads › Kurenai'**
+  String get savedToDownloadsKurenai;
 
   /// No description provided for @restoreFailed.
   ///
@@ -7501,7 +7501,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupScreenBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Save your sources, list and settings — to a file on your device or to your Zangetsu account. Restoring only adds things back; it never deletes what you already have.'**
+  /// **'Save your sources, list and settings — to a file on your device or to your Kurenai account. Restoring only adds things back; it never deletes what you already have.'**
   String get backupScreenBlurb;
 
   /// No description provided for @includeInTheBackup.
@@ -7615,7 +7615,7 @@ abstract class AppLocalizations {
   /// No description provided for @couldnTOpenInstaller.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t open the installer. Enable \"Install unknown apps\" for Zangetsu in system settings, then try again.'**
+  /// **'Couldn\'t open the installer. Enable \"Install unknown apps\" for Kurenai in system settings, then try again.'**
   String get couldnTOpenInstaller;
 
   /// No description provided for @downloadFailedCheckConnection.
@@ -7873,7 +7873,7 @@ abstract class AppLocalizations {
   /// No description provided for @zangetsu.
   ///
   /// In en, this message translates to:
-  /// **'Zangetsu'**
+  /// **'Kurenai'**
   String get zangetsu;
 
   /// No description provided for @cloudStream.
@@ -9817,7 +9817,7 @@ abstract class AppLocalizations {
   /// No description provided for @keepDownloadsPrivateSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'New video downloads stay inside Zangetsu instead of the Downloads folder. They are deleted when you uninstall Zangetsu. Chapters and exports are unaffected.'**
+  /// **'New video downloads stay inside Kurenai instead of the Downloads folder. They are deleted when you uninstall Kurenai. Chapters and exports are unaffected.'**
   String get keepDownloadsPrivateSubtitle;
 
   /// No description provided for @mangaPageTranslationTitle.
@@ -10075,7 +10075,7 @@ abstract class AppLocalizations {
   /// No description provided for @mangaTranslationRestartRequiredMessage.
   ///
   /// In en, this message translates to:
-  /// **'Close and reopen Zangetsu to finish setting up on-device OCR, then try again.'**
+  /// **'Close and reopen Kurenai to finish setting up on-device OCR, then try again.'**
   String get mangaTranslationRestartRequiredMessage;
 
   /// No description provided for @mangaTranslationSearchLanguages.

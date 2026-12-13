@@ -27,6 +27,12 @@ const int kManifestSchemaVersion = 2;
 /// One const now, so refreshing the invite is a single edit here.
 const String kDiscordInviteUrl = '';
 
+/// Optional Kurenai-owned support destination. Empty keeps donation controls hidden.
+const String kSupportDonationUrl = String.fromEnvironment(
+  'KURENAI_SUPPORT_DONATION_URL',
+  defaultValue: '',
+);
+
 /// Where "Send report" posts the diagnostic log — the Cloudflare Worker in
 /// `cloudflare/log-intake/` (see its README to deploy). No path, no trailing
 /// slash.

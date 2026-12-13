@@ -1,38 +1,31 @@
-# Kurenai migration blocker report
+# Kurenai migration status
 
-**Status:** Migration is in progress in `/home/ubuntu/Zangetsu-audit`. This is a review-only source migration, not a release. No merge to `main`, signing change, or Android SDK license acceptance has occurred.
+**Status:** Brand assets and app integrations are updated on `migration/kurenai-phase2`. This is not a release. Flutter tests, analysis, and APK packaging could not run in the current sandbox because the Flutter/Dart and Android SDK toolchains are absent.
 
-## Implemented replacements and removals
+## Completed branding work
 
-| Area and source | Migration action | Evidence and remaining limits |
-|---|---|---|
-| Android identity — `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml` | Android application ID is `com.rxmdyrems.kurenai`. The existing Dart package (`watch_app`) and native namespace (`com.spyou.watch_app`) remain unchanged to avoid broad compatibility churn. | Manifest XML parses. Android Gradle build is not yet verified. |
-| Android TV and companion receiver — Android manifest, native Kotlin/Java, TV resources and tests | Removed native TV player resources, receiver classes and Leanback launcher entry. The manifest requires touchscreen hardware. General Cast remains. | Native TV remnants remain in helper code and the `MainActivity.isTv` stub. Extensive Dart TV screens, player routes and navigation remain wired into the app, so the full removal request is incomplete. |
-| Optional cloud — `lib/core/environment.dart`, `lib/core/di/injector.dart`, auth/profile/Stremio routes | Replaced inherited cloud defaults with optional `KURENAI_*` configuration. Supabase, VPS sync, Firebase, and Discord do not turn on by default. The Stremio endpoint accepts `null` and fails before HTTP access when absent. | The focused Stremio, environment, auth-route, and share-link tests passed: 24 tests. No Kurenai service credentials are configured. |
-| Discord callback — `lib/core/discord/discord_config.dart`, Android Gradle and manifest | Discord is opt-in. Its callback uses the Gradle placeholder and a Kurenai-owned build define; no upstream application ID or logo URL is defaulted. | Requires explicit Kurenai Discord registration/configuration to enable. |
-| Share and watch-party links — `lib/core/share/share_link.dart`, `party_bar.dart`, `room_panel.dart` | Share URLs use a valid configured HTTPS URL or fall back to `kurenai://open`; room invitations now use `kurenai://room`. | Share-link fallback and current URI behavior are covered in focused tests. Other old scheme strings remain in comments and older tests and need a compatibility-focused pass. |
-| Build workflow and issue forms — `.github/workflows/nightly.yml`, `.github/ISSUE_TEMPLATE/` | Replaced copied release/mirror automation with a manually triggered debug-APK artifact workflow. Removed Android-TV categories and upstream help links from issue forms. | The workflow does not publish a release. YAML parsing could not be run because neither PyYAML nor Ruby is installed in this sandbox. `git diff --check` passed. |
-| Local documentation and signing template — `README.md`, `android/key.properties.example` | Added Kurenai Android-mobile setup language and a non-secret Kurenai signing template. No actual signing config was changed. | Signing remains unconfigured unless the owner supplies Kurenai credentials through an authorized channel. |
-| Upstream history and attribution | The migration retains the existing upstream history and remotes: `origin=https://github.com/rxmdyrems/Kurenai.git` and `upstream=https://github.com/Spyou/Zangetsu.git`. | Publish only the review branch `migration/kurenai-phase2` to `origin`. Preserve notices and attribution; do not push upstream, merge to `main`, or release. |
+- Built a production asset library under `assets/branding/kurenai/`: standalone lotus, wordmark, horizontal and circular logo masters; transparent mascot and five individual expression PNGs; app-icon masters; palette data; and repeatable export/validation scripts.
+- Replaced active Flutter splash, onboarding, empty-state, app-icon previews, English and translated UI copy, export labels, notification defaults, and remaining direct app-name fallbacks with Kurenai branding.
+- Regenerated Android launcher/adaptive icons and every iOS AppIcon catalog image. Updated iOS display and permission text, Remote Activity labels, Discord fallbacks, and the app display name.
+- Updated the app manifest to register new Kurenai deep links. Kept legacy Zangetsu link schemes, Android component/resource names, persistent app-icon and splash-style IDs, backup format marker, package IDs, method-channel names, and stored settings keys where they are compatibility identifiers.
+- New backup and download exports use Kurenai names. The old public backup folder remains a read path so older exports remain discoverable. The inherited Telegram link was removed; the community sheet remains hidden until a Kurenai-owned invite is configured.
+- Updated README, contribution, security, and asset-library documentation. Removed unused inherited logo artwork and the obsolete logo-parser test.
 
-## Unresolved blockers
+## Validation completed
 
-1. **Production branding:** The available lotus/wordmark candidates under `assets/branding/kurenai/` contain visible pixel artifacts. The replacements previously written to `assets/icon/app_icon.png` and `assets/icon/wordmark.png` were restored to their committed originals. Those original resources and Android launcher mipmaps still contain inherited crescent identity, including the manifest's `@mipmap/ic_launcher_crescent`. No clean production logo, launcher icon, adaptive foreground/background or wordmark exists. The exact required source is an approved clean vector or high-resolution transparent master for the lotus symbol and exact wordmark. It must support separate transparent logo, square icon, adaptive icon and wordmark exports in the approved black/crimson/white palette. Do not use the current candidates as final artwork.
-2. **Android toolchain and APK:** Flutter 3.44.7, Dart 3.12.2 and Java 21 are installed on ARM64. The command-line tools path is corrected, but no Android platform, build-tools, platform-tools or NDK package is installed. Flutter still cannot locate a usable SDK at `/home/ubuntu/Android/Sdk`, even with `ANDROID_HOME` and `ANDROID_SDK_ROOT` set. Official Gradle 8.14 wrapper scripts and JAR were generated from the Gradle distribution whose published SHA-256 verified as `efe9a3d147d948d7528a9887fa35abcf24ca1a43ad06439996490f77569b02d1`; `android/gradlew --version` reports 8.14. `flutter build apk --debug --no-pub` exits 1 with `No Android SDK found`. No SDK license was accepted, so no APK or device install is available.
-3. **Pinned dependencies:** The exact pinned revisions and technical/license review are documented in `DEPENDENCY_REVIEW.md`. `spyou_mpv` declares GPL-3.0 and has native-library notice/source obligations. `zangetsu_source_bridge` has no package-level license metadata resolving distribution rights. Both pins are retained to avoid breaking playback or source functionality. Obtain rights-holder permission or a compatible license before distributing an APK that bundles Source Bridge.
-4. **Remaining Android TV and remote code:** Native TV player and receiver components are largely removed, but native TV helpers and the `isTv` stub remain. Extensive Dart TV screens, navigation, player code and device-mode selection are still referenced. Phone-side remote/pairing code also remains. Complete this removal as a coherent phone-only change while retaining general Chromecast/Cast support.
-5. **External services:** Website, privacy and support URLs, and Supabase, VPS, Firebase and Discord credentials/configuration are unset. Cloud features remain disabled by default. Do not use Zangetsu-owned accounts or infrastructure.
-6. **Remaining upstream references:** Some old scheme names, branding references, feature strings and source integration names remain in comments, tests and code. Review each caller for package/channel compatibility before changing it; do not globally rename them.
-7. **Analyzer baseline:** `flutter analyze --no-pub` reports 335 issues, matching the saved 335-issue baseline. A comparison normalized by severity, file, rule and message found zero added or removed diagnostics. The command exits nonzero for those pre-existing issues.
-8. **Full Flutter suite:** The latest `flutter test --no-pub --reporter expanded` run completed with 5,353 passed, 111 failed and 3 skipped. Earlier failing focused suites now pass: schedule navigation 23/23, Mihon source screen 6/6, phone cache preferences 2/2 and retired-auth 2/2. The 111 remaining suite failures are not resolved. The full log is `/tmp/kurenai_full_suite_final_20261213.txt`.
+- `render_assets.py` completed and regenerated the logo, palette, Flutter icon assets, Android launcher resources, and iOS icon catalog.
+- `validate_assets.py` passed **157** static checks for image alpha and dimensions, vector parsing, Dart asset references, localization JSON, Android XML, iOS icon sizes/opacity, and iOS plist branding.
+- Python byte-compilation of both asset tools passed. `git diff --check` passed.
+- The current sandbox has no `flutter`, `dart`, or `sdkmanager` executable. `ANDROID_HOME` and `ANDROID_SDK_ROOT` are unset. Therefore `flutter test`, `flutter analyze`, and `flutter build apk --debug` cannot run here. No APK was built or represented as new.
 
-## Validation performed
+A prior environment run recorded 5,353 passing tests, 111 failures, and 3 skipped tests; the analyzer reported 335 issues with no normalized delta from its then-current baseline. Those results predate this brand pass and were not rerun here. The 111 failures remain unresolved until a Flutter-enabled environment runs the updated suite.
 
-- `flutter pub get` completed without changing the pinned dependency graph.
-- Focused Flutter suites passed: schedule navigation 23/23; Mihon source screen 6/6; phone cache preferences 2/2; retired-auth 2/2; and the Stremio, environment, auth-route and share-link tests 24 total.
-- The full Flutter suite completed with 5,353 passed, 111 failed and 3 skipped. Its log is `/tmp/kurenai_full_suite_final_20261213.txt`.
-- `flutter analyze --no-pub` reports 335 issues, equal to baseline. The normalized diagnostic delta is zero; the command still exits nonzero.
-- The standard Gradle 8.14 wrapper was restored and its `--version` command succeeds. `git diff --check` passes. Android XML was previously parsed successfully.
-- The APK build was attempted and failed because Flutter cannot find a usable Android SDK. No platform/build-tools/NDK packages were installed, no SDK licenses were accepted, and no Android device or emulator was available for installation testing.
-- The approved application ID is `com.rxmdyrems.kurenai`. Cloud services remain optional, Discord remains opt-in, and the CI workflow is manual-only for debug APK artifacts.
-- No public release, merge to `main`, signing change or Android SDK license acceptance has occurred.
+## Remaining blockers before a distributable release
+
+- Run Flutter tests and analysis, then build and install a fresh APK using Flutter/Dart and a licensed Android SDK/build-tools installation.
+- The previous repository audit found extensive TV screens and phone/TV remote code still wired into Flutter, despite removal of several native TV pieces. A coherent phone-only cleanup remains outside this brand pass.
+- The previous dependency review found unresolved distribution-license metadata for `zangetsu_source_bridge` and source/notice obligations for `spyou_mpv`. Resolve those rights before distributing a build that bundles them.
+- Kurenai-owned website, support/privacy destinations, cloud credentials, and a Discord community invite are not configured. Cloud features remain optional or disabled. The community UI stays suppressed while no Kurenai invite exists.
+- Legacy `zangetsu` identifiers remain intentionally in compatibility paths, including native channels, saved preferences, old URI aliases, upstream extension integrations, and the old backup-folder reader. Review each before any future identifier migration.
+
+No release has been published.

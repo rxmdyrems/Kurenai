@@ -28,7 +28,7 @@ class SplashStyle {
 
   /// [defaultId] first, so the picker leads with what a fresh install wears.
   static const List<SplashStyleOption> options = [
-    SplashStyleOption(id: 'bankai', label: 'Bankai'),
+    SplashStyleOption(id: 'bankai', label: 'Lotus Bloom'),
     SplashStyleOption(id: 'wordmark', label: 'Wordmark'),
   ];
 

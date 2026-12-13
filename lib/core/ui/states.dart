@@ -79,11 +79,15 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.mascotAsset,
   });
   final IconData icon;
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  /// Optional branded illustration for selected onboarding/empty contexts.
+  /// Defaults to the established icon-only design everywhere else.
+  final String? mascotAsset;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +98,10 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 48, color: AppColors.textTertiary),
+          if (mascotAsset case final asset?)
+            Image.asset(asset, width: 112, height: 112, fit: BoxFit.contain)
+          else
+            Icon(icon, size: 48, color: AppColors.textTertiary),
           const SizedBox(height: 12),
           Text(message, textAlign: TextAlign.center, style: AppText.body),
           if (hasAction) ...[

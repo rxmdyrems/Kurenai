@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- New Zangetsu logo. The foreground sits at 66% of the 108dp canvas so the
-     katana's handle and tip survive the circular / squircle masks launchers
-     apply; the background is the same black as the artwork's own, so the two
-     blend and the icon reads as one image. -->
+<!-- Kurenai lotus adaptive icon; foreground artwork respects launcher safe zones. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_bg" />
     <foreground android:drawable="@mipmap/ic_launcher_fg" />
+    <monochrome android:drawable="@drawable/ic_kurenai_lotus_monochrome" />
 </adaptive-icon>

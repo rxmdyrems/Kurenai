@@ -36,10 +36,10 @@ class AppIconService {
 
   /// The icon a fresh install shows — i.e. the alias that ships
   /// `android:enabled="true"`. NOT the same thing as the option whose id
-  /// happens to be the string `'default'`: that id is the older Z-and-katana
-  /// mark and is persisted, so it can never be renamed — which is exactly why
-  /// the crescent got its own id rather than taking that slot. Anyone who had
-  /// picked an icon keeps the one they picked. Keep this in step with the
+  /// happens to be the string `'default'`: persisted icon ids and Android alias
+  /// names are kept stable for existing installs. Their artwork is now Kurenai
+  /// lotus branding. Anyone who had picked an icon keeps the selected option.
+  /// Keep this in step with the
   /// manifest and with `MainActivity.currentIconAlias()`'s fallback — all three
   /// have to name the same icon, or the launcher shows one thing while Settings
   /// claims another.
@@ -50,17 +50,17 @@ class AppIconService {
   static const List<AppIconOption> options = [
     AppIconOption(
       id: 'crescent',
-      label: 'Zangetsu',
+      label: 'Kurenai Lotus',
       asset: 'assets/icon/preview_crescent.png',
     ),
     AppIconOption(
       id: 'default',
-      label: 'Katana',
+      label: 'Crimson Circle',
       asset: 'assets/icon/preview_default.png',
     ),
     AppIconOption(
       id: 'classic',
-      label: 'Classic',
+      label: 'Lotus Square',
       asset: 'assets/icon/preview_classic.png',
     ),
   ];

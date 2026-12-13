@@ -122,15 +122,16 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
                   },
                 ),
               ),
-              Builder(
-                builder: (rowContext) => SettingsTile(
-                  icon: Icons.favorite_border_rounded,
-                  title: context.l10n.supportTheApp,
-                  subtitle: context.l10n.buyMeACoffee,
-                  onTap: () =>
-                      _push(const DonateScreen(), rowContext: rowContext),
+              if (kSupportDonationUrl.trim().isNotEmpty)
+                Builder(
+                  builder: (rowContext) => SettingsTile(
+                    icon: Icons.favorite_border_rounded,
+                    title: context.l10n.supportTheApp,
+                    subtitle: context.l10n.buyMeACoffee,
+                    onTap: () =>
+                        _push(const DonateScreen(), rowContext: rowContext),
+                  ),
                 ),
-              ),
               if (sl.isRegistered<AppMode>() &&
                   sl<AppMode>().isTv &&
                   kExoSpikeEnabled)

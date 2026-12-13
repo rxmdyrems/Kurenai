@@ -484,7 +484,7 @@ ecosystemTabs(List<({String id, String label, String? repo, String? icon})> rows
       if (isNuvioId(r.id)) r,
   ];
   return [
-    if (zangetsu.isNotEmpty) (title: 'Zangetsu', rows: zangetsu),
+    if (zangetsu.isNotEmpty) (title: 'Community sources', rows: zangetsu),
     if (cs.isNotEmpty) (title: 'CloudStream', rows: cs),
     if (ani.isNotEmpty) (title: 'Aniyomi', rows: ani),
     if (mangayomi.isNotEmpty) (title: 'Mangayomi', rows: mangayomi),

@@ -274,6 +274,17 @@ class _OnbBrandPageState extends State<OnbBrandPage>
         children: [
           OnbReveal(
             active: widget.active,
+            child: Image.asset(
+              'assets/branding/kurenai/mascot/kurenai-mascot-full.png',
+              width: 132,
+              height: 132,
+              fit: BoxFit.contain,
+              semanticLabel: 'Kurenai kitsune mascot',
+            ),
+          ),
+          const SizedBox(height: 8),
+          OnbReveal(
+            active: widget.active,
             child: ScaleTransition(
               scale: Tween(begin: 1.0, end: 1.05).animate(
                 CurvedAnimation(parent: _pulse, curve: Curves.easeInOut),

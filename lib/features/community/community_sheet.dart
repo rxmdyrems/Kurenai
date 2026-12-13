@@ -11,7 +11,6 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_alert_dialog.dart' show TvFocusClaim;
 import '../../core/tv/tv_list_focusable.dart';
 
-const _telegramUrl = 'https://t.me/ZangetsuStream';
 const _discordUrl = kDiscordInviteUrl;
 const _flagsBox = 'app_flags';
 const _seenKey = 'communitySheetSeen';
@@ -21,6 +20,8 @@ const _seenKey = 'communitySheetSeen';
 /// independent of the per-id announcement system, so future announcements still
 /// show. Fire-and-forget; never throws (a welcome must not block startup).
 Future<void> maybeShowCommunitySheet(BuildContext context) async {
+  // No inherited Zangetsu community URLs are used. Wait for a Kurenai-owned invite.
+  if (_discordUrl.trim().isEmpty) return;
   try {
     final box = Hive.isBoxOpen(_flagsBox)
         ? Hive.box(_flagsBox)
@@ -59,7 +60,7 @@ class _CommunitySheet extends StatefulWidget {
 }
 
 class _CommunitySheetState extends State<_CommunitySheet> {
-  final FocusNode _firstNode = FocusNode(debugLabel: 'community-telegram');
+  final FocusNode _firstNode = FocusNode(debugLabel: 'community-discord');
 
   @override
   void dispose() {
@@ -114,7 +115,7 @@ class _CommunitySheetState extends State<_CommunitySheet> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    'Join the Zangetsu community',
+                    'Join the Kurenai community',
                     style: AppText.headline.copyWith(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.w700,
@@ -132,15 +133,6 @@ class _CommunitySheetState extends State<_CommunitySheet> {
               ),
             ),
             const SizedBox(height: 22),
-            _linkButton(
-              context,
-              icon: Icons.send_rounded,
-              label: 'Telegram  ·  @ZangetsuStream',
-              color: const Color(0xFF229ED9),
-              url: _telegramUrl,
-              autofocus: isTv, // first button gets D-pad focus on TV
-              isTv: isTv,
-            ),
             const SizedBox(height: 12),
             _linkButton(
               context,

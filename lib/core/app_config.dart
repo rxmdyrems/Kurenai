@@ -22,11 +22,6 @@ const String kAppId = 'kurenai';
 /// Manifest schema version this app speaks. Repos below this are rejected.
 const int kManifestSchemaVersion = 2;
 
-/// Community Discord invite. Lived in two places (the launch community sheet
-/// and Settings → About) and drifted — the sheet's copy went stale and expired.
-/// One const now, so refreshing the invite is a single edit here.
-const String kDiscordInviteUrl = '';
-
 /// Optional Kurenai-owned support destination. Empty keeps donation controls hidden.
 const String kSupportDonationUrl = String.fromEnvironment(
   'KURENAI_SUPPORT_DONATION_URL',

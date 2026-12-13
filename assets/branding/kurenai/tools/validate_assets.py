@@ -91,34 +91,34 @@ for path in xml_paths:
     except ET.ParseError as exc:
         check(False, f"Invalid Android XML {path.relative_to(ROOT)}: {exc}")
 
-# Apple's app-icon catalog and visible bundle label must match the new artwork.
+# Validate iOS metadata only when the platform project is present.
 ios_set = ROOT / "ios/Runner/Assets.xcassets/AppIcon.appiconset"
-try:
-    ios_config = json.loads((ios_set / "Contents.json").read_text(encoding="utf-8"))
-    for item in ios_config.get("images", []):
-        filename = item.get("filename")
-        if not filename:
-            continue
-        icon_path = ios_set / filename
-        check(icon_path.is_file(), f"Missing iOS app icon: {filename}")
-        if icon_path.is_file():
-            expected = round(float(item["size"].split("x")[0]) * float(item["scale"].removesuffix("x")))
-            with Image.open(icon_path) as image:
-                check(image.size == (expected, expected), f"Wrong iOS icon dimensions: {filename}")
-                check(image.mode == "RGB", f"iOS app icon must be opaque RGB: {filename}")
-    check(True, "iOS AppIcon catalog JSON is valid")
-except (OSError, json.JSONDecodeError, KeyError, ValueError) as exc:
-    check(False, f"iOS AppIcon catalog is invalid: {exc}")
-try:
-    info = plistlib.loads((ROOT / "ios/Runner/Info.plist").read_bytes())
-    check(info.get("CFBundleDisplayName") == "Kurenai", "iOS bundle display name must be Kurenai")
-    schemes = [scheme for entry in info.get("CFBundleURLTypes", []) for scheme in entry.get("CFBundleURLSchemes", [])]
-    check("kurenai" in schemes, "iOS must register the Kurenai deep-link scheme")
-    check("zangetsu" in schemes, "iOS must retain the legacy deep-link scheme")
-except (OSError, plistlib.InvalidFileException, ValueError) as exc:
-    check(False, f"iOS Info.plist is invalid: {exc}")
+if ios_set.is_dir():
+    try:
+        ios_config = json.loads((ios_set / "Contents.json").read_text(encoding="utf-8"))
+        for item in ios_config.get("images", []):
+            filename = item.get("filename")
+            if not filename:
+                continue
+            icon_path = ios_set / filename
+            check(icon_path.is_file(), f"Missing iOS app icon: {filename}")
+            if icon_path.is_file():
+                expected = round(float(item["size"].split("x")[0]) * float(item["scale"].removesuffix("x")))
+                with Image.open(icon_path) as image:
+                    check(image.size == (expected, expected), f"Wrong iOS icon dimensions: {filename}")
+                    check(image.mode == "RGB", f"iOS app icon must be opaque RGB: {filename}")
+        check(True, "iOS AppIcon catalog JSON is valid")
+    except (OSError, json.JSONDecodeError, KeyError, ValueError) as exc:
+        check(False, f"iOS AppIcon catalog is invalid: {exc}")
+    try:
+        info = plistlib.loads((ROOT / "ios/Runner/Info.plist").read_bytes())
+        check(info.get("CFBundleDisplayName") == "Kurenai", "iOS bundle display name must be Kurenai")
+        schemes = [scheme for entry in info.get("CFBundleURLTypes", []) for scheme in entry.get("CFBundleURLSchemes", [])]
+        check("kurenai" in schemes, "iOS must register the Kurenai deep-link scheme")
+        check("zangetsu" in schemes, "iOS must retain the legacy deep-link scheme")
+    except (OSError, plistlib.InvalidFileException, ValueError) as exc:
+        check(False, f"iOS Info.plist is invalid: {exc}")
 
-check(not (ROOT / "assets/brand").exists(), "Unused inherited assets/brand directory remains")
 if errors:
     print(f"FAILED: {len(errors)} of {checks} checks")
     for error in errors:

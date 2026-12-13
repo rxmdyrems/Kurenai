@@ -13,7 +13,7 @@ This production asset library follows the Kurenai brand sheet supplied for the m
 - `app_icon/` — opaque square/circle/soft-square launcher compositions and transparent adaptive foreground/background masters, all 1024px.
 - `decorations/kurenai-lotus-pattern.svg` — subtle repeat of the approved lotus mark.
 - `palette/kurenai-colors.json` — machine-readable brand palette.
-- `tools/render_assets.py` — reproducible vector-to-PNG and Android/iOS launcher export source.
+- `tools/render_assets.py` — reproducible vector-to-PNG and Android launcher export source; updates an iOS icon catalog only when that platform directory exists.
 - `tools/validate_assets.py` — checks image transparency and dimensions, asset references, localization JSON, and platform metadata.
 
 The app-facing legacy paths in `assets/icon/` and Android mipmap directories are intentionally retained where their names/IDs are persisted or referenced by installed versions; their actual artwork has been replaced with Kurenai lotus assets.
@@ -37,4 +37,4 @@ python3 assets/branding/kurenai/tools/render_assets.py
 python3 assets/branding/kurenai/tools/validate_assets.py
 ```
 
-The renderer writes standalone logo exports, app-icon masters, Flutter compatibility assets, density-specific Android launcher PNGs, and every iOS AppIcon catalog size. Mascot artwork is supplied as transparent production PNGs and is not altered by the renderer.
+The renderer writes standalone logo exports, app-icon masters, Flutter compatibility assets, and density-specific Android launcher PNGs. It updates iOS AppIcon catalog sizes only when that platform is present. Mascot artwork is supplied as transparent production PNGs and is not altered by the renderer.

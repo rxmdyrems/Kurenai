@@ -92,12 +92,14 @@ class _ContributorTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () async {
-        final uri = Uri.parse(member.link);
-        if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-          await launchUrl(uri, mode: LaunchMode.platformDefault);
-        }
-      },
+      onTap: member.link.isEmpty
+          ? null
+          : () async {
+              final uri = Uri.parse(member.link);
+              if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+                await launchUrl(uri, mode: LaunchMode.platformDefault);
+              }
+            },
       splashColor: AppColors.accent.withValues(alpha: 0.08),
       highlightColor: AppColors.accent.withValues(alpha: 0.04),
       child: Padding(
@@ -134,11 +136,12 @@ class _ContributorTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(
-              Icons.arrow_outward_rounded,
-              size: 16,
-              color: AppColors.textTertiary,
-            ),
+            if (member.link.isNotEmpty)
+              const Icon(
+                Icons.arrow_outward_rounded,
+                size: 16,
+                color: AppColors.textTertiary,
+              ),
           ],
         ),
       ),

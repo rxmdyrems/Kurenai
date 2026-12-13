@@ -348,13 +348,9 @@ void main() {
     // Reset GetIt in case a previous test left registrations.
     await sl.reset();
 
-    // Home's launch sequence shows a one-time community sheet backed by the
-    // 'app_flags' Hive box, and SettingsScreen (also rendered via the shared
-    // shell pages) reads the accent colour from 'theme_prefs'. Init Hive +
-    // mark the sheet seen so those paths no-op / read safe defaults.
+    // SettingsScreen (also rendered via the shared shell pages) reads the
+    // accent colour from 'theme_prefs'. Init Hive so it reads safe defaults.
     Hive.init('/tmp/kurenai_root_shell_tv_test_hive');
-    final flags = await Hive.openBox('app_flags');
-    await flags.put('communitySheetSeen', true);
     await Hive.openBox(ThemeController.boxName);
     await ViewerProfileStore.init();
     // SettingsScreen (rendered eagerly in the shared shell pages) reads

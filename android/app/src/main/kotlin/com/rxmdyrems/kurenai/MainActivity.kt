@@ -158,9 +158,10 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     /// and DONT_KILL_APP is a request launchers are free to ignore.
     ///
     /// Nothing happens unless there really are two, so a fresh install and an
-    /// already-settled one both fall straight through. A launch that did not
-    /// come from an icon (a share, a notification) leaves it for next time
-    /// rather than guessing.
+    /// already-settled one both fall straight through. If launch came through
+    /// a non-icon route (share, notification), keep the explicitly enabled
+    /// alias first; that is the user's prior choice and avoids leaving two
+    /// launcher entries live until their next icon launch.
     private fun reconcileIconAliases() {
         val pm = packageManager
         val live = ICON_ALIASES.filter { (id, cls) ->
@@ -171,8 +172,15 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
             }
         }
         if (live.size < 2) return
-        val launched = intent?.component?.className ?: return
-        val keep = live.entries.firstOrNull { it.value == launched } ?: return
+        val launched = intent?.component?.className
+        val keep = live.entries.firstOrNull { it.value == launched }
+            ?: live.entries.firstOrNull { (_, cls) ->
+                pm.getComponentEnabledSetting(ComponentName(this, cls)) ==
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            }
+            ?: live.entries.firstOrNull { it.key == MANIFEST_ICON }
+            ?: live.entries.firstOrNull()
+            ?: return
         Log.i(TAG, "Two launcher icons after update; keeping ${keep.key}")
         applyIconAlias(keep.key)
     }

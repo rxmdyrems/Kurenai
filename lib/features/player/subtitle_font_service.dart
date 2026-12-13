@@ -13,9 +13,9 @@ import '../../core/playback/playback_prefs.dart'
 import '../../core/playback/tv_track_helpers.dart' show subtitleFontFileName;
 
 /// Download-on-demand for subtitle fonts. Only Inter (UI font) and Noto Sans
-/// (the libass Android fallback) ship in the APK; the rest are fetched from the
-/// app's own public repo on first pick, cached to `<appSupport>/sub_fonts/`, and
-/// registered with Flutter's [FontLoader] so the overlay + preview can use them.
+/// (the libass Android fallback) ship in the APK; other fonts can be fetched
+/// from an explicitly configured Kurenai-owned base URL, cached to
+/// `<appSupport>/sub_fonts/`, and registered with Flutter's [FontLoader].
 /// The same folder is mpv's `sub-fonts-dir`, so libass sees them too.
 ///
 /// Best-effort throughout: a failed download just means the picked font falls
@@ -27,8 +27,10 @@ class SubtitleFontService {
   /// Families bundled in the APK (registered in pubspec) — always available.
   static const Set<String> bundled = {'Inter', 'Noto Sans'};
 
-  static const String _base =
-      'https://raw.githubusercontent.com/Spyou/Kurenai/main/assets/fonts/';
+  static const String _base = String.fromEnvironment(
+    'KURENAI_SUBTITLE_FONT_BASE_URL',
+    defaultValue: '',
+  );
 
   final Dio _dio = Dio(
     BaseOptions(
@@ -107,13 +109,14 @@ class SubtitleFontService {
       }
     }
     final fname = subtitleFontFileName(family);
-    if (fname == null) return false;
+    if (fname == null || _base.trim().isEmpty) return false;
     try {
       final dir = await _fontsDir();
       final f = File('${dir.path}/$fname');
       if (!f.existsSync()) {
+        final base = _base.endsWith('/') ? _base : '$_base/';
         final resp = await _dio.get<List<int>>(
-          '$_base$fname',
+          '$base$fname',
           options: Options(responseType: ResponseType.bytes),
         );
         final bytes = resp.data;

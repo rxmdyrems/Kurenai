@@ -18,7 +18,7 @@ class TeamMember {
 
   final String name;
   final String role;
-  final String link; // opened on tap (GitHub / Discord / …)
+  final String link; // external profile link; empty means no link
   final String? github; // login → avatar + default link
   final String? avatarUrl;
 
@@ -47,7 +47,7 @@ const List<TeamMember> kCoreTeam = [
   ),
   TeamMember(
     name: 'Ombryal',
-    role: 'Discord Head Admin · Contributor',
+    role: 'Contributor',
     github: 'ombryal',
     link: 'https://github.com/Ombryal',
   ),
@@ -60,7 +60,7 @@ const List<TeamMember> kFixedCommunity = [
   TeamMember(
     name: 'Riyoc',
     role: 'New logo creator',
-    link: 'https://discord.com/users/1443370547877646447',
+    link: '',
   ),
 ];
 
@@ -71,6 +71,7 @@ const Set<String> kExcludedFromCommunity = {
   'ombryal',
   'neighborhoodnerd',
   'chatgptkrylor',
+  'zangetsu',
 };
 
 /// Map GitHub's `/contributors` payload to community [TeamMember]s: drop the

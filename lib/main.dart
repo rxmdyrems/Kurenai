@@ -23,7 +23,6 @@ import 'core/boot_network.dart';
 import 'core/di/injector.dart';
 import 'core/ui/splash_style.dart';
 import 'core/hive/safe_box.dart';
-import 'core/discord/discord_rpc.dart';
 import 'core/environment.dart';
 import 'core/supabase/auth_route.dart';
 import 'features/auth/auth_connection_screen.dart';
@@ -699,9 +698,7 @@ class _WatchAppState extends State<WatchApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final discord = sl.isRegistered<DiscordRpc>() ? sl<DiscordRpc>() : null;
     if (state == AppLifecycleState.resumed) {
-      discord?.onForeground();
       // A blink of no network makes the startup session check fail, which
       // raises the "Reconnect to sync" banner — and nothing re-tested it,
       // because restore() only runs at launch. No-op unless that banner is up.

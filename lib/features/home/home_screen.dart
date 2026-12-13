@@ -50,7 +50,6 @@ import '../../core/zmode/zmode_prefs.dart';
 import '../../l10n/l10n.dart';
 import '../../core/announce/announcement.dart';
 import '../announce/announcement_sheet.dart';
-import '../community/community_sheet.dart';
 import '../downloads/downloads_screen.dart';
 import '../notify/subscriptions_screen.dart';
 import '../reader/manga_reader_screen.dart';
@@ -242,7 +241,6 @@ class _HomeViewState extends State<_HomeView> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       await maybeShowUpdateDialog(context);
-      if (mounted) await maybeShowCommunitySheet(context);
       if (mounted) await maybeShowAnnouncement(context);
     });
     _checkSourceUpdates();
@@ -2283,7 +2281,7 @@ class _SourceUnavailable extends StatelessWidget {
 /// [NovelReaderScreen] (novel, and [ReadEntry.type]'s legacy-row default).
 /// Pulled out as a plain top-level function so the routing decision is
 /// testable without pumping the whole [HomeScreen] (whose initState makes a
-/// real update-check network call and opens community/announcement Hive
+/// real update-check network call and opens announcement Hive
 /// boxes).
 Widget readerFor(ReadEntry e, Episode chapter) {
   if (e.type == ProviderType.manga) {

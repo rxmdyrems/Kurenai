@@ -178,19 +178,21 @@ def main() -> None:
         fgpx = int(pixels * 4.5)
         for name in ("ic_launcher_fg.png", "ic_launcher_classic_fg.png", "ic_launcher_crescent_fg.png"):
             Image.open(icon_dir / "kurenai-adaptive-foreground.png").convert("RGBA").resize((fgpx, fgpx), Image.Resampling.LANCZOS).save(target / name)
-    # iOS uses opaque square PNGs. Keep Apple's asset-catalog filenames and sizes.
+    # If an iOS asset catalog is present in a future checkout, keep its opaque
+    # square icon slots synchronized too. Current main is Android-only.
     ios_set = REPO / "ios/Runner/Assets.xcassets/AppIcon.appiconset"
-    ios_config = json.loads((ios_set / "Contents.json").read_text(encoding="utf-8"))
-    ios_master = Image.open(icon_dir / "kurenai-launcher-square.png").convert("RGB")
-    for item in ios_config.get("images", []):
-        filename = item.get("filename")
-        if not filename:
-            continue
-        logical_size = float(item["size"].split("x")[0])
-        scale = float(item["scale"].removesuffix("x"))
-        pixels = round(logical_size * scale)
-        ios_master.resize((pixels, pixels), Image.Resampling.LANCZOS).save(ios_set / filename)
-    print("Rendered Kurenai logo, app icons, palette, and Android/iOS launcher exports.")
+    if ios_set.is_dir():
+        ios_config = json.loads((ios_set / "Contents.json").read_text(encoding="utf-8"))
+        ios_master = Image.open(icon_dir / "kurenai-launcher-square.png").convert("RGB")
+        for item in ios_config.get("images", []):
+            filename = item.get("filename")
+            if not filename:
+                continue
+            logical_size = float(item["size"].split("x")[0])
+            scale = float(item["scale"].removesuffix("x"))
+            pixels = round(logical_size * scale)
+            ios_master.resize((pixels, pixels), Image.Resampling.LANCZOS).save(ios_set / filename)
+    print("Rendered Kurenai logo, app icons, palette, and Android launcher exports.")
 
 
 if __name__ == "__main__":

@@ -40,6 +40,7 @@ import '../../core/provider/provider_manager.dart';
 import '../companion/companion_settings_screen.dart';
 import '../downloads/downloads_screen.dart';
 import '../history/history_screen.dart';
+import '../music/music_screen.dart';
 import 'app_face_screen.dart';
 import 'appearance_screen.dart';
 import 'poster_card_settings_screen.dart';
@@ -944,7 +945,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ? '1 tracker connected'
           : '$connectedCount trackers connected',
       keywords:
-          'anilist myanimelist mal simkl mangabaka discord tracker rich presence',
+          'anilist myanimelist mal simkl mangabaka tracker',
       onTapContext: (rowContext) async {
         await _push(
           ConnectedServicesScreen(isTv: _isTv),
@@ -1048,6 +1049,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     ],
     // Playback & downloads
+    if (!_isTv)
+      _SettingsEntry(
+        section: SettingsSection.playback,
+        icon: Icons.library_music_rounded,
+        title: 'Music',
+        subtitle: 'Play audio files or continue in YouTube Music',
+        keywords: 'music songs audio local files youtube youtube music',
+        onTapContext: (rowContext) => _push(
+          const MusicScreen(),
+          originRect: _originFor(rowContext),
+        ),
+      ),
     _SettingsEntry(
       section: SettingsSection.playback,
       id: LeafParent.playback,
@@ -1381,7 +1394,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       onTap: _sendLogReport,
     ),
     // About — a single destination holding the app info, contributors,
-    // social links, updates, beta toggle and support (so the section opens
+    // project links, updates, beta toggle and support (so the section opens
     // straight to it — no nested "About" sub-page).
     _SettingsEntry(
       section: SettingsSection.about,
@@ -1390,7 +1403,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       subtitle: 'v$kAppVersion',
       keywords:
           'about version app info license developers credits team '
-          'contributors social discord telegram how it works guide '
+          'contributors how it works guide '
           'check updates upgrade latest beta prerelease support donate coffee',
       onTapContext: (rowContext) => _push(
         const AboutSettingsScreen(),

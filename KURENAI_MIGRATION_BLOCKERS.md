@@ -1,39 +1,37 @@
 # Kurenai migration status
 
-**Status:** Migration is in progress in `/home/ubuntu/Kurenai-audit`. This is a review-only source migration, not a release. No merge to `main`, signing change, or Android SDK license acceptance has occurred.
+**Branch:** `migration/kurenai-phase2`
 
-## Completed branding work
+**Merge baseline:** `35ce8951` (merges the Android-only `origin/main` commit `5a7f41ed`)
 
-| Area and source | Migration action | Evidence and remaining limits |
-|---|---|---|
-| Android identity — `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml` | Android application ID is `com.rxmdyrems.kurenai`. The Dart package is `kurenai`, and the Android/native namespace is `com.rxmdyrems.kurenai`. Kotlin, XML, JNI, Gradle, and platform channel references were migrated together. | Manifest XML parses. Android Gradle build is not yet verified. |
-| Android TV and companion receiver — Android manifest, native Kotlin/Java, TV resources and tests | Removed native TV player resources, receiver classes and Leanback launcher entry. The manifest requires touchscreen hardware. General Cast remains. | Native TV remnants remain in helper code and the `MainActivity.isTv` stub. Extensive Dart TV screens, player routes and navigation remain wired into the app, so the full removal request is incomplete. |
-| Optional cloud — `lib/core/environment.dart`, `lib/core/di/injector.dart`, auth/profile/Stremio routes | Replaced inherited cloud defaults with optional `KURENAI_*` configuration. Supabase, VPS sync, Firebase, and Discord do not turn on by default. The Stremio endpoint accepts `null` and fails before HTTP access when absent. | The focused Stremio, environment, auth-route, and share-link tests passed: 24 tests. No Kurenai service credentials are configured. |
-| Discord callback — `lib/core/discord/discord_config.dart`, Android Gradle and manifest | Discord is opt-in. Its callback uses the Gradle placeholder and a Kurenai-owned build define; no upstream application ID or logo URL is defaulted. | Requires explicit Kurenai Discord registration/configuration to enable. |
-| Share and watch-party links — `lib/core/share/share_link.dart`, `party_bar.dart`, `room_panel.dart` | Share URLs use a valid configured HTTPS URL or fall back to `kurenai://open`; room invitations now use `kurenai://room`. | Share-link fallback and current URI behavior are covered in focused tests. Other old scheme strings remain in comments and older tests and need a compatibility-focused pass. |
-| Build workflow and issue forms — `.github/workflows/nightly.yml`, `.github/ISSUE_TEMPLATE/` | Replaced copied release/mirror automation with a manually triggered debug-APK artifact workflow. Removed Android-TV categories and upstream help links from issue forms. | The workflow does not publish a release. YAML parsing could not be run because neither PyYAML nor Ruby is installed in this sandbox. `git diff --check` passed. |
-| Local documentation and signing template — `README.md`, `android/key.properties.example` | Added Kurenai Android-mobile setup language and a non-secret Kurenai signing template. No actual signing config was changed. | Signing remains unconfigured unless the owner supplies Kurenai credentials through an authorized channel. |
-| Upstream history and attribution | The migration retains the existing upstream history and remotes: `origin=https://github.com/rxmdyrems/Kurenai.git` and `upstream=https://github.com/Spyou/Kurenai.git`. | Publish only the review branch `migration/kurenai-phase2` to `origin`. Preserve notices and attribution; do not push upstream, merge to `main`, or release. |
+**Release:** none published
 
-## Validation completed
+## Completed migration work
 
-1. **Production branding:** The supplied Kurenai artwork sheet is preserved byte-for-byte at `assets/brand/kurenai-brand-sheet.png` and is now the repository's approved branding source. The existing launcher and wordmark exports under `assets/icon/` and Android resources remain separate generated variants and still need visual approval before release. Do not delete or overwrite the supplied source sheet.
-2. **Android toolchain and APK:** Flutter 3.44.7, Dart 3.12.2 and Java 21 are installed on ARM64. The command-line tools path is corrected, but no Android platform, build-tools, platform-tools or NDK package is installed. Flutter still cannot locate a usable SDK at `/home/ubuntu/Android/Sdk`, even with `ANDROID_HOME` and `ANDROID_SDK_ROOT` set. Official Gradle 8.14 wrapper scripts and JAR were generated from the Gradle distribution whose published SHA-256 verified as `efe9a3d147d948d7528a9887fa35abcf24ca1a43ad06439996490f77569b02d1`; `android/gradlew --version` reports 8.14. `flutter build apk --debug --no-pub` exits 1 with `No Android SDK found`. No SDK license was accepted, so no APK or device install is available.
-3. **Pinned dependencies:** The exact pinned revisions and technical/license review are documented in `DEPENDENCY_REVIEW.md`. `spyou_mpv` declares GPL-3.0 and has native-library notice/source obligations. `kurenai_source_bridge` has no package-level license metadata resolving distribution rights. Both pins are retained to avoid breaking playback or source functionality. Obtain rights-holder permission or a compatible license before distributing an APK that bundles Source Bridge.
-4. **Remaining Android TV and remote code:** Native TV player and receiver components are largely removed, but native TV helpers and the `isTv` stub remain. Extensive Dart TV screens, navigation, player code and device-mode selection are still referenced. Phone-side remote/pairing code also remains. Complete this removal as a coherent phone-only change while retaining general Chromecast/Cast support.
-5. **External services:** Website, privacy and support URLs, and Supabase, VPS, Firebase and Discord credentials/configuration are unset. Cloud features remain disabled by default. Do not use Kurenai-owned accounts or infrastructure.
-6. **Remaining upstream references:** Some old scheme names, branding references, feature strings and source integration names remain in comments, tests and code. Review each caller for package/channel compatibility before changing it; do not globally rename them.
-7. **Analyzer baseline:** `flutter analyze --no-pub` reports 335 issues, matching the saved 335-issue baseline. A comparison normalized by severity, file, rule and message found zero added or removed diagnostics. The command exits nonzero for those pre-existing issues.
-8. **Full Flutter suite:** The latest `flutter test --no-pub --reporter expanded` run completed with 5,353 passed, 111 failed and 3 skipped. Earlier failing focused suites now pass: schedule navigation 23/23, Mihon source screen 6/6, phone cache preferences 2/2 and retired-auth 2/2. The 111 remaining suite failures are not resolved. The full log is `/tmp/kurenai_full_suite_final_20261213.txt`.
+- Added the production asset library under `assets/branding/kurenai/`, including lotus and wordmark masters, transparent mascot art and expressions, app-icon source images, palette data, and repeatable render/validation tools.
+- Integrated the Kurenai identity into Android launcher/adaptive icons, splash, onboarding, selected empty states, app-icon previews, notifications, exports, and user-facing names. Existing package IDs, native channels, icon alias IDs, preference keys, backup markers, and legacy deep links remain unchanged.
+- Retained the Android-only platform scope from `main`. iOS and tvOS files are not restored.
+- Preserved the account-free first-run choice: users can sign in, create an account, or continue without an account. Local app use does not require a Supabase account, and no production Supabase schema or data was changed.
+- Removed the Telegram/Discord community sheet, Discord from Connected Services, Discord rich-presence startup, and Discord profile links from in-app credits. The logo creator remains credited without a social link. The in-app community list excludes the `zangetsu` GitHub login; repository notices and applicable upstream attribution remain intact.
+- Added a Music screen for audio files selected from the device. YouTube Music search and launch open YouTube's official app or web player. Kurenai does not capture, extract, download, or cache YouTube audio in the Music feature.
+- Strengthened launcher-alias reconciliation for upgrade states where an old explicit alias and a newly manifest-enabled alias are both live. A non-icon launch now keeps the already explicit user-selected alias first. Alias component names and persisted IDs were not changed.
+- Kept subtitle-font downloads disabled unless `KURENAI_SUBTITLE_FONT_BASE_URL` is explicitly configured. Donation controls remain hidden without a configured Kurenai-owned URL.
 
-A prior environment run recorded 5,353 passing tests, 111 failures, and 3 skipped tests; the analyzer reported 335 issues with no normalized delta from its then-current baseline. Those results predate this brand pass and were not rerun here. The 111 failures remain unresolved until a Flutter-enabled environment runs the updated suite.
+## YouTube implementation review
 
-## Remaining blockers before a distributable release
+The user-owned [`Huni.app` repository](https://github.com/rxmdyrems/Huni.app) is GPL-3.0-licensed. Its Android music player resolves YouTube through undocumented InnerTube endpoints and handles raw stream URLs, caching, and precaching. No Huni source code was copied into Kurenai.
 
-- Run Flutter tests and analysis, then build and install a fresh APK using Flutter/Dart and a licensed Android SDK/build-tools installation.
-- The previous repository audit found extensive TV screens and phone/TV remote code still wired into Flutter, despite removal of several native TV pieces. A coherent phone-only cleanup remains outside this brand pass.
+The [YouTube Terms of Service](https://www.youtube.com/static?template=terms) restrict downloading and automated scraping except where authorized. The [YouTube API Developer Policies](https://developers.google.com/youtube/terms/developer-policies) prohibit unauthorized downloading, caching, offline or background playback, separation of audio and video, and use of undocumented APIs. Kurenai's new Music screen therefore delegates YouTube playback to YouTube's official player.
+
+The existing trailer feature still uses `youtube_explode_dart` to resolve direct YouTube streams. That inherited behavior was not changed in this migration pass. It remains a separate YouTube policy risk and should be replaced with official-player handoff before claiming the entire app avoids direct YouTube stream extraction.
+
+## Validation and blockers
+
+- The branding renderer and validator completed; the validator passed **77 static checks** for artwork, references, localization JSON, Android XML, and platform metadata.
+- Python byte-compilation of the brand tools and `git diff --check` passed.
+- The sandbox has no `flutter`, `dart`, `sdkmanager`, or configured Android SDK. Dart formatting, `flutter test`, `flutter analyze`, and `flutter build apk --debug` could not run. No new APK was built.
+- An earlier environment run, before the current Android-only merge and branding pass, recorded 5,353 passing tests, 111 failures, and 3 skipped tests. It reported 335 analyzer issues with no normalized delta from its then-current baseline. Those results do not validate this tree.
 - The previous dependency review found unresolved distribution-license metadata for `zangetsu_source_bridge` and source/notice obligations for `spyou_mpv`. Resolve those rights before distributing a build that bundles them.
-- Kurenai-owned website, support/privacy destinations, cloud credentials, and a Discord community invite are not configured. Cloud features remain optional or disabled. The community UI stays suppressed while no Kurenai invite exists.
-- Legacy `zangetsu` identifiers remain intentionally in compatibility paths, including native channels, saved preferences, old URI aliases, upstream extension integrations, and the old backup-folder reader. Review each before any future identifier migration.
+- Test alias reconciliation on an actual Android upgrade and launcher. The code preserves the selected alias on normal and non-icon launch paths, but launcher caches vary by device.
 
 No release has been published.

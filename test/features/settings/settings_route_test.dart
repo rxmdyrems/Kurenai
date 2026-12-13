@@ -31,7 +31,6 @@ import 'package:kurenai/core/ui/settings_widgets.dart';
 import 'package:kurenai/features/auth/auth_cubit.dart';
 import 'package:kurenai/features/profiles/viewer_profile_home_screen.dart';
 import 'package:kurenai/features/settings/connected_services_screen.dart';
-import 'package:kurenai/features/settings/discord_settings_screen.dart';
 import 'package:kurenai/features/settings/settings_route.dart';
 import 'package:kurenai/features/settings/settings_screen.dart';
 import 'package:kurenai/l10n/app_localizations.dart';
@@ -978,8 +977,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Connected services'), findsOneWidget);
 
-        // Navigate into ConnectedServicesScreen -> DiscordSettingsScreen and
-        // verify originRect is captured on every pushed Settings sub-page.
+        // Verify the Connected Services route and that Discord is no longer
+        // exposed as a connected-service control.
         await tester.tap(find.text('Connected services'));
         await tester.pump();
         await tester.pump();
@@ -988,25 +987,7 @@ void main() {
                 as SettingsContainerExpandRoute<void>;
         expect(connectedRoute.originRect, isNotNull);
         await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Discord'));
-        await tester.pump();
-        await tester.pump();
-        final discordRoute =
-            ModalRoute.of(tester.element(find.byType(DiscordSettingsScreen)))
-                as SettingsContainerExpandRoute<void>;
-        expect(discordRoute.originRect, isNotNull);
-        await tester.pumpAndSettle();
-
-        await tester.tap(
-          find.descendant(
-            of: find.byType(DiscordSettingsScreen),
-            matching: find.byIcon(Icons.arrow_back),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.byType(DiscordSettingsScreen), findsNothing);
-        expect(find.byType(ConnectedServicesScreen), findsOneWidget);
+        expect(find.text('Discord'), findsNothing);
 
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();

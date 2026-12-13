@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/anilist/anilist_service.dart';
 import '../../core/di/injector.dart';
-import '../../core/discord/discord_rpc.dart';
-import '../../core/platform/apple_tv.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tracker/mal_service.dart';
@@ -14,8 +12,6 @@ import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
 import '../auth/tv_tracker_connect_screen.dart';
-import 'discord_settings_screen.dart';
-import 'settings_route.dart';
 import 'tracker_settings_screen.dart';
 
 typedef _TrackerRow = ({String id, String name, Tracker tracker});
@@ -42,17 +38,6 @@ class ConnectedServicesScreen extends StatefulWidget {
 }
 
 class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
-  Future<void> _open(Widget screen, {Rect? originRect}) async {
-    await pushSettingsRoute<void>(
-      context,
-      SettingsContainerExpandRoute<void>(
-        originRect: originRect,
-        builder: (_) => screen,
-      ),
-    );
-    if (mounted) setState(() {});
-  }
-
   Future<void> _manageTracker(_TrackerRow row, BuildContext rowContext) async {
     final origin = settingsNavigatorOriginRect(rowContext);
     if (!widget.isTv) {
@@ -69,25 +54,6 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
         originRect: origin,
       );
     }
-  }
-
-  Widget _serviceLogo(String id) {
-    final discord = id == 'discord';
-    return Container(
-      width: 34,
-      height: 34,
-      padding: discord ? const EdgeInsets.all(7) : EdgeInsets.zero,
-      decoration: BoxDecoration(
-        color: discord ? const Color(0xFF5865F2) : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Image.asset(
-        'assets/icon/providers/$id.png',
-        fit: BoxFit.contain,
-        excludeFromSemantics: true,
-      ),
-    );
   }
 
   Widget _trackerTile(_TrackerRow row, {required bool autofocus}) {
@@ -122,10 +88,6 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final trackers = _trackerRows();
-    final discord = sl.isRegistered<DiscordRpc>() ? sl<DiscordRpc>() : null;
-    final discordStatus = discord != null && discord.loggedIn && discord.enabled
-        ? l10n.on
-        : l10n.off;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: settingsAppBar(
@@ -146,34 +108,6 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
                     _trackerTile(trackers[i], autofocus: widget.isTv && i == 0),
                 ],
               ),
-              if (discord != null && (!widget.isTv || !isAppleTv)) ...[
-                const SettingsSectionLabel('Activity sharing'),
-                SettingsCard(
-                  radius: 26,
-                  children: [
-                    Builder(
-                      builder: (rowContext) => SettingsTile(
-                        icon: Icons.gamepad_outlined,
-                        leading: _serviceLogo('discord'),
-                        title: l10n.discord,
-                        subtitle: 'Show what you’re watching on Discord',
-                        subtitleMaxLines: 2,
-                        semanticLabel: '${l10n.discord}, $discordStatus',
-                        trailing: Text(
-                          discordStatus,
-                          style: AppText.caption.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        onTap: () => _open(
-                          const DiscordSettingsScreen(),
-                          originRect: settingsNavigatorOriginRect(rowContext),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
               if (widget.isTv)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(28, 18, 20, 0),

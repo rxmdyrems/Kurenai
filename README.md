@@ -6,9 +6,13 @@ The app brings together anime, film, series, manga, and light-novel discovery an
 
 ## Local-first defaults
 
-Kurenai stores user data locally by default. Account, cloud-sync, Firebase, and Discord features remain unavailable unless the build is supplied with Kurenai-owned service configuration. No Kurenai private credentials or cloud account are included.
+Kurenai stores user data locally by default. First-run onboarding offers sign-in, account creation, or continuing without an account. Sign-in and cloud sync are optional; local browsing and device audio do not require an account. Cloud and Firebase features remain unavailable unless the build is supplied with Kurenai-owned service configuration. No Kurenai private credentials or cloud account are included.
 
 Third-party integrations can require their own user accounts, API registrations, or source repositories. Review each provider's terms and privacy practices before use. Kurenai does not host or distribute media sources.
+
+## Music
+
+The Music screen can play audio files selected from the device without uploading them or requiring an account. YouTube Music searches hand off to the official YouTube Music app or web player; Kurenai does not capture, download, cache, or extract YouTube audio.
 
 ## Build and test
 
@@ -29,7 +33,7 @@ A manual GitHub Actions workflow can build a debug APK artifact for review. It d
 
 ## Branding and project links
 
-Kurenai's production launcher and wordmark assets are still being finalized. Do not use inherited Kurenai artwork or unreviewed image variants as Kurenai production branding.
+Kurenai's production launcher, wordmark, mascot, and lotus assets are maintained in [`assets/branding/kurenai/`](assets/branding/kurenai/). Use those sources and the included renderer/validator for brand changes; do not reintroduce inherited crescent artwork as the active identity.
 
 - Repository: [rxmdyrems/Kurenai](https://github.com/rxmdyrems/Kurenai)
 - Issues: [Kurenai issue tracker](https://github.com/rxmdyrems/Kurenai/issues)

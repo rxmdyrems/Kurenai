@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/home/tv_search/tv_sources_page.dart';
+import 'package:kurenai/features/home/tv_search/tv_sources_page.dart';
 
 /// A catalogue provider, two anime sources and a movie source.
 const _entries = [

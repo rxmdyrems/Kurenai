@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/nuvio/nuvio_anime_mapping.dart';
-import 'package:watch_app/core/nuvio/nuvio_models.dart';
-import 'package:watch_app/core/nuvio/nuvio_stremio_query.dart';
-import 'package:watch_app/core/stremio/stremio_ref.dart';
+import 'package:kurenai/core/nuvio/nuvio_anime_mapping.dart';
+import 'package:kurenai/core/nuvio/nuvio_models.dart';
+import 'package:kurenai/core/nuvio/nuvio_stremio_query.dart';
+import 'package:kurenai/core/stremio/stremio_ref.dart';
 
 void main() {
   const raw = {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/nuvio/nuvio_models.dart';
-import 'package:watch_app/core/tv/tv_load_error_dialog.dart';
+import 'package:kurenai/core/nuvio/nuvio_models.dart';
+import 'package:kurenai/core/tv/tv_load_error_dialog.dart';
 
 void main() {
   for (final id in [nuvioScraperSourceId('fixture'), 'ordinary']) {

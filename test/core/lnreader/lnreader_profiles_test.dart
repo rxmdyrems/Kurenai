@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/lnreader/lnreader_extension_service.dart';
-import 'package:watch_app/core/lnreader/lnreader_manager.dart';
-import 'package:watch_app/core/profiles/profile_scope.dart';
-import 'package:watch_app/core/profiles/profile_sources.dart';
+import 'package:kurenai/core/lnreader/lnreader_extension_service.dart';
+import 'package:kurenai/core/lnreader/lnreader_manager.dart';
+import 'package:kurenai/core/profiles/profile_scope.dart';
+import 'package:kurenai/core/profiles/profile_sources.dart';
 
 /// LNReader per profile: the plugin JS is stored once, each profile owns its
 /// own list, and the plugin is only deleted with its last owner.

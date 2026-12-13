@@ -7,11 +7,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/profiles/viewer_profile.dart';
-import 'package:watch_app/core/supabase/auth_user.dart';
-import 'package:watch_app/features/auth/auth_cubit.dart';
-import 'package:watch_app/features/auth/auth_screens.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/profiles/viewer_profile.dart';
+import 'package:kurenai/core/supabase/auth_user.dart';
+import 'package:kurenai/features/auth/auth_cubit.dart';
+import 'package:kurenai/features/auth/auth_screens.dart';
 
 void main() {
   late Directory directory;

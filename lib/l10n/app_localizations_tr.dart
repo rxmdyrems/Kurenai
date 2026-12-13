@@ -2701,7 +2701,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noSourcesInThisRepo => 'Bu depoda kaynak yok.';
 
   @override
-  String get zangetsuProviders => 'Kurenai sağlayıcıları';
+  String get kurenaiProviders => 'Kurenai sağlayıcıları';
 
   @override
   String get addRepo => 'Depo ekle';
@@ -4388,7 +4388,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Kurenai';
+  String get kurenai => 'Kurenai';
 
   @override
   String get cloudStream => 'CloudStream';

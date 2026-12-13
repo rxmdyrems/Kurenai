@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/profiles/profile_lock_store.dart';
-import 'package:watch_app/core/profiles/profile_lock_remote.dart';
-import 'package:watch_app/core/profiles/profile_shell_scope.dart';
-import 'package:watch_app/core/profiles/viewer_profile.dart';
-import 'package:watch_app/features/profiles/profile_launch_gate.dart';
-import 'package:watch_app/features/profiles/profile_lock_gate.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/profiles/profile_lock_store.dart';
+import 'package:kurenai/core/profiles/profile_lock_remote.dart';
+import 'package:kurenai/core/profiles/profile_shell_scope.dart';
+import 'package:kurenai/core/profiles/viewer_profile.dart';
+import 'package:kurenai/features/profiles/profile_launch_gate.dart';
+import 'package:kurenai/features/profiles/profile_lock_gate.dart';
 
 class _Profiles extends ViewerProfileStore {
   String owner = 'account-a';

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/ui/episode_player_sheet.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/ui/episode_player_sheet.dart';
 
 void main() {
   testWidgets('mirror long press copies the exact URL and tap still selects', (

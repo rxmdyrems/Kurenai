@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/link_warmup.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/playback/link_warmup.dart';
 
 void main() {
   group('targetFor', () {

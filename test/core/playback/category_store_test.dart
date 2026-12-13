@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/playback/category_store.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/playback/category_store.dart';
 
 MediaItem item(String id) => MediaItem(
   id: id,

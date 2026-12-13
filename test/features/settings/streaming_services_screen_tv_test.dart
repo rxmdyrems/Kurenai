@@ -5,11 +5,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/metadata/streaming_providers.dart';
-import 'package:watch_app/core/ui/streaming_prefs.dart';
-import 'package:watch_app/features/settings/streaming_services_screen_tv.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:kurenai/core/di/injector.dart' show sl;
+import 'package:kurenai/core/metadata/streaming_providers.dart';
+import 'package:kurenai/core/ui/streaming_prefs.dart';
+import 'package:kurenai/features/settings/streaming_services_screen_tv.dart';
+import 'package:kurenai/l10n/app_localizations.dart';
 
 /// A 1x1 transparent GIF. `Image.network` in a widget test otherwise hits the
 /// real HttpClient, which never completes under the test binding and hangs

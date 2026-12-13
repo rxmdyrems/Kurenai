@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/ui/disintegrating_poster.dart';
+import 'package:kurenai/core/ui/disintegrating_poster.dart';
 
 /// 12×12 opaque red snapshot — exercises the real field builder and painter
 /// without touching the engine.

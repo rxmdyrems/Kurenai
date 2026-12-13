@@ -587,7 +587,7 @@ Future<bool> launchPhonePlayback({
   );
 }
 
-/// Drives [PhonePlayerActivity] over `zangetsu/phone_player`.
+/// Drives [PhonePlayerActivity] over `kurenai/phone_player`.
 ///
 /// Resolution and persistence stay in Dart; the Activity is only a player.
 /// Only one player is on screen at a time, so plain statics hold the session.
@@ -608,7 +608,7 @@ class PhoneNativePlayer {
     return [ordinal, title].where((piece) => piece.isNotEmpty).join(' • ');
   }
 
-  static const _ch = MethodChannel('zangetsu/phone_player');
+  static const _ch = MethodChannel('kurenai/phone_player');
 
   static Future<bool> supportsGlassBlur() async {
     if (!Platform.isAndroid) return false;
@@ -1331,7 +1331,7 @@ class PhoneNativePlayer {
           entranceReady: frame.future,
           entranceAnimated: args?['morphed'] != true,
           video: AndroidView(
-            viewType: 'zangetsu/phone_player_dock',
+            viewType: 'kurenai/phone_player_dock',
             creationParams: session,
             creationParamsCodec: const StandardMessageCodec(),
           ),

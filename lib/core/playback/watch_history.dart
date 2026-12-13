@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:watch_app/core/hive/safe_box.dart';
-import 'package:watch_app/core/hive/hive_key.dart';
+import 'package:kurenai/core/hive/safe_box.dart';
+import 'package:kurenai/core/hive/hive_key.dart';
 
 import 'package:hive/hive.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'

@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/metadata/title_logo_service.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
+import 'package:kurenai/core/metadata/title_logo_service.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
 
 const _addonLogo = 'https://art.example/title.png';
 const _tmdbLogo = 'https://image.tmdb.org/t/p/w500/title.png';

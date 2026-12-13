@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/tracker/relay/tracker_blob.dart';
-import 'package:watch_app/core/tracker/relay/tracker_relay.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
+import 'package:kurenai/core/tracker/relay/tracker_blob.dart';
+import 'package:kurenai/core/tracker/relay/tracker_relay.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
 
 class _FakeTracker extends ChangeNotifier implements Tracker {
   @override

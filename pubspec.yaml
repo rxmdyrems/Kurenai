@@ -1,4 +1,4 @@
-name: watch_app
+name: kurenai
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -37,10 +37,8 @@ dependencies:
     sdk: flutter
   cue: ^0.4.0
   liquid_glass_widgets: ^1.15.0
-  zangetsu_source_bridge:
-    git:
-      url: https://github.com/Spyou/Zangetsu-Source-Bridge.git
-      ref: 9e72a71c68f0d0bfb806477d0dd764519f4cae68
+  kurenai_source_bridge:
+    path: third_party/kurenai_source_bridge
   flutter_localizations:
     sdk: flutter
   intl: any
@@ -63,24 +61,6 @@ dependencies:
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   path_provider: ^2.1.5
-  # Apple TV (tvOS) federated plugin implementations. path_provider does not
-  # degrade gracefully (Hive.initFlutter fails hard without it).
-  path_provider_tvos: ^0.0.3
-  device_info_plus_tvos: ^0.0.1
-  package_info_plus_tvos: ^0.0.1
-  shared_preferences_tvos: ^0.0.2
-  flutter_secure_storage_tvos: ^0.0.2
-  # Path override: pub.dev 0.0.2 ships PrivacyInfo.xcprivacy but never embeds
-  # it (podspec missing resource_bundles) → ITMS-91061 on TestFlight.
-  sqflite_tvos:
-    path: third_party/sqflite_tvos
-  # Transitive via flutter_widget_from_html (etc.); needs a tvOS implementation.
-  video_player: ^2.14.0
-  video_player_tvos: ^0.0.1
-  wakelock_plus_tvos: ^0.0.1
-  firebase_core_tvos: ^0.0.2
-  firebase_analytics_tvos: ^0.0.1
-  firebase_messaging_tvos: ^0.0.1
   # Extract the .srt/.ssa from SubDL's zipped subtitle downloads.
   archive: ^4.0.9
 
@@ -93,7 +73,7 @@ dependencies:
   # AES-256-CTR for decrypting source lists from providers (e.g. AllAnime).
   pointycastle: ^3.9.1
 
-  # Video engine for Android and iOS: libmpv, shipped inside the plugin
+  # Video engine for Android: libmpv, shipped inside the plugin
   # (see lib/features/player/engine).
   spyou_mpv:
     git:
@@ -130,7 +110,7 @@ dependencies:
 
   share_plus: ^13.1.0
 
-  # Save player screenshots to the gallery (Android MediaStore / iOS Photos).
+  # Save player screenshots to the Android MediaStore.
   gal: ^2.3.0
 
   # Direct YouTube stream extraction (pure-Dart, no API key / native deps).
@@ -160,7 +140,7 @@ dependencies:
   # retired user-token path (OAuth tokens live in Hive, like trackers).
   web_socket_channel: ^3.0.1
   flutter_secure_storage: ^10.3.1
-  # Capture the OAuth redirect (zangetsu://anilist-auth) back into the app for
+  # Capture the OAuth redirect (kurenai://anilist-auth) back into the app for
   # AniList account linking.
   app_links: ^6.3.2
   # Render the QR on the TV device-pairing screen (pure Dart).
@@ -209,14 +189,11 @@ dependency_overrides:
   # Kotlin/AGP.
   screen_brightness_android: 2.1.3
 
-# Kurenai app launcher icon. Regenerate with:
+# App launcher icon (Kurenai logo). Regenerate with:
 #   dart run flutter_launcher_icons
 flutter_launcher_icons:
   image_path: "assets/icon/app_icon.png"
   android: true
-  ios: true
-  remove_alpha_ios: true
-  background_color_ios: "#000000"
   min_sdk_android: 21
 
 # For information on the generic Dart part of this file, see the
@@ -233,7 +210,7 @@ flutter:
     # Shared with Android's native network security configuration.
     - android/app/src/main/res/raw/trusted_roots.pem
     - LICENSE-MPL-2.0.txt
-    # No built-in providers — sources are installed from the Zangetsu repo.
+    # No built-in providers — sources are installed from the Kurenai repo.
     # Extractors stay bundled (shared video-host helpers, not providers).
     - extractors/example_embed.js
     - extractors/okru.js
@@ -246,9 +223,9 @@ flutter:
     - assets/js/lnreader_harness.js
     - assets/js/nuvio_harness.js
     - assets/js/nuvio_cryptojs.js
-    # Kurenai production brand masters, exports, mascot and expressions.
-    - assets/branding/kurenai/
-    # Compatibility asset paths used by active app screens.
+    # Brand wordmark extracted from the logo (exact lettering) for header/splash.
+    - assets/brand/kurenai-brand-sheet.png
+    - assets/brand/expressions/
     - assets/icon/wordmark.png
     # Square app icon — shown on the About screen.
     - assets/icon/app_icon.png
@@ -257,7 +234,7 @@ flutter:
     - assets/icon/preview_crescent.png
     - assets/icon/preview_default.png
     - assets/icon/preview_classic.png
-    # Kurenai lotus mark for the mode-switch transition.
+    # New Kurenai mark (black bg keyed out) — for the mode-switch transition.
     - assets/icon/logo_mark.png
     # Metadata provider marks, from each service's own site, for the switcher
     # sheet. The sheet falls back to initials if one ever fails to decode.

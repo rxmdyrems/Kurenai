@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/engine/z_types.dart' as media;
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/features/player/engine/z_player.dart';
-import 'package:watch_app/features/player/player_controller.dart';
-import 'package:watch_app/features/player/player_screen.dart';
+import 'package:kurenai/features/player/engine/z_types.dart' as media;
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/features/player/engine/z_player.dart';
+import 'package:kurenai/features/player/player_controller.dart';
+import 'package:kurenai/features/player/player_screen.dart';
 
 class _Prefs extends PlaybackPrefs {
   @override

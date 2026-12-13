@@ -4,15 +4,15 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/core/playback/title_prefs.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/features/player/phone_playback_launch.dart';
-import 'package:watch_app/features/player/player_engine_fallback.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/resume_store.dart';
+import 'package:kurenai/core/playback/title_prefs.dart';
+import 'package:kurenai/core/repository/catalogue_repository.dart';
+import 'package:kurenai/features/player/phone_playback_launch.dart';
+import 'package:kurenai/features/player/player_engine_fallback.dart';
 
 class _RefreshRepo extends Fake implements CatalogueRepository {
   final requests = <({String url, String? sourceId, bool fast})>[];
@@ -32,7 +32,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  const channel = MethodChannel('zangetsu/phone_player');
+  const channel = MethodChannel('kurenai/phone_player');
   const source = VideoSource(
     url: 'https://cdn.test/high',
     quality: '1080p',

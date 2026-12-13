@@ -3,9 +3,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/features/detail/chapter_meta.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/features/detail/chapter_meta.dart';
+import 'package:kurenai/l10n/app_localizations.dart';
 
 Episode chapter({String? date, String? scanlator}) => Episode(
       id: 'c1',

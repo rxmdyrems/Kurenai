@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/ui/featured_carousel.dart';
-import 'package:watch_app/core/ui/route_observer.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/ui/featured_carousel.dart';
+import 'package:kurenai/core/ui/route_observer.dart';
 
 MediaItem _item(String id) => MediaItem(
   id: id,

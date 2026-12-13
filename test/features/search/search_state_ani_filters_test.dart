@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/search/bloc/search_state.dart';
+import 'package:kurenai/features/search/bloc/search_state.dart';
 
 void main() {
   group('SearchState.aniFiltersBySource', () {

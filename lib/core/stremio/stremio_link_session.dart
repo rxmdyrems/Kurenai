@@ -3,7 +3,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:dio/dio.dart';
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:kurenai_source_bridge/stremio.dart';
 
 import '../di/injector.dart';
 import '../nuvio/nuvio_models.dart';

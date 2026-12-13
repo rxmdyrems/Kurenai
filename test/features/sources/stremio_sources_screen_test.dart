@@ -6,14 +6,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/tv/tv_text_field.dart';
-import 'package:watch_app/core/tv/tv_alert_dialog.dart';
-import 'package:watch_app/core/stremio/stremio_manager.dart';
-import 'package:watch_app/core/stremio/stremio_sync.dart';
-import 'package:watch_app/features/sources/stremio_sources_screen.dart';
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/tv/tv_text_field.dart';
+import 'package:kurenai/core/tv/tv_alert_dialog.dart';
+import 'package:kurenai/core/stremio/stremio_manager.dart';
+import 'package:kurenai/core/stremio/stremio_sync.dart';
+import 'package:kurenai/features/sources/stremio_sources_screen.dart';
+import 'package:kurenai_source_bridge/stremio.dart';
 
 class _FakeSync extends ChangeNotifier implements StremioSync {
   @override

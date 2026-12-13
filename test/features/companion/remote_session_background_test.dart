@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/companion/remote_session.dart';
+import 'package:kurenai/features/companion/remote_session.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

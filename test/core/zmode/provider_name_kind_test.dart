@@ -6,8 +6,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/zmode/metadata_provider_prefs.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
+import 'package:kurenai/core/zmode/metadata_provider_prefs.dart';
+import 'package:kurenai/core/zmode/zmode_ids.dart';
 
 void main() {
   late Directory dir;

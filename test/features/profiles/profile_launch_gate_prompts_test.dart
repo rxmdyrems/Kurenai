@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/profiles/profile_shell_scope.dart';
-import 'package:watch_app/core/profiles/viewer_profile.dart';
-import 'package:watch_app/features/profiles/profile_launch_gate.dart';
+import 'package:kurenai/core/profiles/profile_shell_scope.dart';
+import 'package:kurenai/core/profiles/viewer_profile.dart';
+import 'package:kurenai/features/profiles/profile_launch_gate.dart';
 
 /// Start-up prompts (update dialog, community / announcement sheets) versus
 /// the launch profile picker. Both shells now hold Home's prompts while

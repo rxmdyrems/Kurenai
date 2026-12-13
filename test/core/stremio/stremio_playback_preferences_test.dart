@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/title_prefs.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/playback/title_prefs.dart';
 
 void main() {
   late Directory dir;

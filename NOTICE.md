@@ -1,4 +1,4 @@
-Zangetsu
+Kurenai
 Copyright (C) 2026 Krishna Vishwakarma (https://github.com/Spyou)
 
 This program is free software: you can redistribute it and/or modify it under
@@ -63,10 +63,10 @@ Nuvio Mobile (NuvioMedia)
 CloudStream (recloudstream)
   https://github.com/recloudstream/cloudstream
   License: GPL-3.0
-  Zangetsu bundles the CloudStream `library` artifact and includes app-internal
+  Kurenai bundles the CloudStream `library` artifact and includes app-internal
   compatibility classes under the `com.lagradost.cloudstream3` namespace so that
   CloudStream `.cs3` extensions load and run against it. Because CloudStream is
-  licensed under GPL-3.0 (copyleft), Zangetsu as a combined work is likewise
+  licensed under GPL-3.0 (copyleft), Kurenai as a combined work is likewise
   licensed under GPL-3.0.
 
 Aniyomi / Tachiyomi
@@ -76,7 +76,7 @@ Aniyomi / Tachiyomi
   https://github.com/mihonapp/mihon           (Mihon manga-source runtime)
   License: Apache-2.0
   Portions of the Android extension-loading code (files under
-  android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/) are derived from
+  android/app/src/main/kotlin/com/rxmdyrems/kurenai/aniyomi/) are derived from
   Aniyomi/Tachiyomi and retain their original Apache-2.0 headers.
 
   The vendored extension runtime under
@@ -118,7 +118,6 @@ KLIPY proxy (server-side Python dependencies)
   https://github.com/python-cffi/cffi
   pycparser 3.12 — BSD-3-Clause
   https://github.com/eliben/pycparser
-  Pinned versions are listed in server/sync/requirements-klipy.txt.
 
 Mozilla CA certificate bundle
   https://curl.se/docs/caextract.html
@@ -140,7 +139,7 @@ Runtime-loaded voice-search GIF (not bundled)
 Runtime-loaded Zoro voice-search GIF (not bundled)
   Source: https://media1.tenor.com/m/9Y5b3kVpNzsAAAAC/zoro-baron-omatsuri.gif
   Transparent redraw hosted at:
-  https://avatars.zangetsu.online/voice-search/zoro-hearing-bf88c2298404.gif
+  https://avatars.kurenai.online/voice-search/zoro-hearing-bf88c2298404.gif
   Fetched when selected for phone voice search and cached on the device.
   Not included in the repository or app package.
 

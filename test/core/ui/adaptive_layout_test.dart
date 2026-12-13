@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/ui/adaptive_layout.dart';
-import 'package:watch_app/core/ui/poster_card.dart';
+import 'package:kurenai/core/ui/adaptive_layout.dart';
+import 'package:kurenai/core/ui/poster_card.dart';
 
 Future<T> _at<T>(
   WidgetTester tester,

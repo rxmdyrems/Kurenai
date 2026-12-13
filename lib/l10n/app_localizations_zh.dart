@@ -1559,7 +1559,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '关闭 Material You 后可自选颜色';
 
   @override
-  String get downloadsKurenai => '下载 › Kurenai';
+  String get downloadsKurenai => '下载 › 斩月';
 
   @override
   String get removableDrive => '可移动存储';
@@ -2617,7 +2617,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noSourcesInThisRepo => '此仓库中没有来源。';
 
   @override
-  String get zangetsuProviders => 'Kurenai 扩展';
+  String get kurenaiProviders => 'Kurenai 扩展';
 
   @override
   String get addRepo => '添加仓库';
@@ -4020,7 +4020,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '云备份失败。请检查您的网络连接是否正常——如果备份持续失败，则可能是云备份存储尚未设置完成。';
 
   @override
-  String get savedToDownloadsKurenai => '已保存至下载 › Kurenai';
+  String get savedToDownloadsKurenai => '已保存至下载 › 斩月';
 
   @override
   String restoreFailed(String error) {
@@ -4253,7 +4253,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Kurenai';
+  String get kurenai => '斩月';
 
   @override
   String get cloudStream => '云流';
@@ -7609,7 +7609,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '關閉 Material You 後可自選顏色';
 
   @override
-  String get downloadsKurenai => '下載 › Kurenai';
+  String get downloadsKurenai => '下載 › 斬月';
 
   @override
   String get removableDrive => '可移除磁碟';
@@ -8583,7 +8583,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get noSourcesInThisRepo => '此儲庫中沒有來源。';
 
   @override
-  String get zangetsuProviders => 'Kurenai 擴充套件';
+  String get kurenaiProviders => 'Kurenai 擴充套件';
 
   @override
   String get addRepo => '新增儲庫';
@@ -9810,7 +9810,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '雲端備份失敗。請檢查您的網路連線是否正常—如果備份持續失敗，則可能是雲端備份儲存尚未設定完成。';
 
   @override
-  String get savedToDownloadsKurenai => '已儲存至下載 › Kurenai';
+  String get savedToDownloadsKurenai => '已儲存至下載 › 斬月';
 
   @override
   String restoreFailed(String error) {
@@ -10036,7 +10036,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Kurenai';
+  String get kurenai => '斬月';
 
   @override
   String get cloudStream => '雲端';

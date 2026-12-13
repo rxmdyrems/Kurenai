@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/nuvio/nuvio_models.dart';
-import 'package:watch_app/features/sources/nuvio_tester_sheet.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/nuvio/nuvio_models.dart';
+import 'package:kurenai/features/sources/nuvio_tester_sheet.dart';
 
 void main() {
   Future<void> pump(

@@ -5,7 +5,7 @@ import 'package:app_links/app_links.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:kurenai/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 
 import '../platform/apple_tv.dart';

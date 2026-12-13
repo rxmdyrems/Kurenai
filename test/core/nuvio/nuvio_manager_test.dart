@@ -5,9 +5,9 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/nuvio/nuvio_manager.dart';
-import 'package:watch_app/core/nuvio/nuvio_models.dart';
-import 'package:watch_app/core/nuvio/nuvio_script_store.dart';
+import 'package:kurenai/core/nuvio/nuvio_manager.dart';
+import 'package:kurenai/core/nuvio/nuvio_models.dart';
+import 'package:kurenai/core/nuvio/nuvio_script_store.dart';
 
 const base = 'https://example.com/repo';
 const manifestUrl = '$base/manifest.json';

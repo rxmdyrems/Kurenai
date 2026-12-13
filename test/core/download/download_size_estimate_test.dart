@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/download/download_size_estimate.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/l10n/app_localizations_en.dart';
+import 'package:kurenai/core/download/download_size_estimate.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/l10n/app_localizations_en.dart';
 
 VideoSource src(String url, {String? quality}) =>
     VideoSource(url: url, quality: quality, container: SourceContainer.mp4);

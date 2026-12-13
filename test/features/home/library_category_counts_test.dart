@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/playback/category_store.dart';
-import 'package:watch_app/features/home/cubit/my_list_cubit.dart';
-import 'package:watch_app/features/home/library_filter.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/playback/category_store.dart';
+import 'package:kurenai/features/home/cubit/my_list_cubit.dart';
+import 'package:kurenai/features/home/library_filter.dart';
 
 class _CountingCategories extends CategoryStore {
   _CountingCategories(String Function() profile)

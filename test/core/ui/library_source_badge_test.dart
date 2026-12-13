@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/stremio/stremio_library_badge.dart';
-import 'package:watch_app/core/ui/poster_card.dart';
+import 'package:kurenai/core/stremio/stremio_library_badge.dart';
+import 'package:kurenai/core/ui/poster_card.dart';
 
 void main() {
   testWidgets('posters have no source badge by default', (tester) async {

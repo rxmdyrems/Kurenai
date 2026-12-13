@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/profiles/profile_lock_store.dart';
-import 'package:watch_app/core/profiles/viewer_profile.dart';
-import 'package:watch_app/features/shell/root_shell.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/profiles/profile_lock_store.dart';
+import 'package:kurenai/core/profiles/viewer_profile.dart';
+import 'package:kurenai/features/shell/root_shell.dart';
 
 class _Profiles extends ViewerProfileStore {
   String owner = 'account-a';

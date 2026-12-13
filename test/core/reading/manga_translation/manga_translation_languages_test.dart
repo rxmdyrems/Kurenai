@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_translation_languages.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_translation_languages.dart';
 
 void main() {
   test('online catalog has unique Google text endpoint language codes', () {

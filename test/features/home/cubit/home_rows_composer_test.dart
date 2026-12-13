@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/home_row.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/features/home/cubit/home_rows_composer.dart';
+import 'package:kurenai/core/models/home_row.dart';
+import 'package:kurenai/core/models/home_section.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/models/watch_status.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
+import 'package:kurenai/core/zmode/zmode_ids.dart';
+import 'package:kurenai/features/home/cubit/home_rows_composer.dart';
 
 MediaItem _item(String t) => MediaItem(
   id: t,

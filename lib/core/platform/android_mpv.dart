@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 /// library. The platform supplies its extracted path; loader errors then retain
 /// the actual missing dependency rather than reporting that libmpv is absent.
 Future<String> resolveAndroidMpvLibrary() async {
-  const device = MethodChannel('com.spyou.watch_app/device');
+  const device = MethodChannel('com.rxmdyrems.kurenai/device');
   final path = await device.invokeMethod<String>('mpvLibraryPath');
   if (path == null || !path.startsWith('/') || !path.endsWith('/libmpv.so')) {
     throw StateError('Android returned an invalid libmpv library path: $path');

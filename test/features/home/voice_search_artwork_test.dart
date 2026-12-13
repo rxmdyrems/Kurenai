@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/home/voice_search_artwork.dart';
+import 'package:kurenai/features/home/voice_search_artwork.dart';
 
 void main() {
   test('chooses a supported GIF and never repeats the last one', () {

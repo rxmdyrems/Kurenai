@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/core/tracker/tracker_binding_store.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/core/ui/tracker_list_sheet.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/models/watch_status.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
+import 'package:kurenai/core/tracker/tracker_binding_store.dart';
+import 'package:kurenai/core/tracker/tracker_hub.dart';
+import 'package:kurenai/core/tv/tv_focusable.dart';
+import 'package:kurenai/core/ui/tracker_list_sheet.dart';
 
 /// A connected tracker that hands back a canned entry and records what a
 /// removal was actually aimed at — the thing that matters when the user has

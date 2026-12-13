@@ -538,7 +538,7 @@ class _ContinueCardState extends State<ContinueCard> {
                 ],
 
                 // ── Inset floating rounded progress bar (Material You) ─────
-                // Zangetsu's buildAppTheme() reserves colorScheme.primary for
+                // Kurenai's buildAppTheme() reserves colorScheme.primary for
                 // white text and wires Material You / the active theme accent
                 // into AppColors.accent (and colorScheme.secondary).
                 Positioned(

@@ -2,7 +2,7 @@ import 'locked_sources_banner.dart';
 import '../../core/profiles/profile_sources.dart';
 import '../../core/ui/global_messenger.dart';
 import 'dart:io';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:kurenai/core/hive/safe_box.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

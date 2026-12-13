@@ -132,7 +132,7 @@ import '../../core/tv/tv_list_focusable.dart';
 import '../../core/zmode/metadata_repository.dart';
 import '../../core/zmode/source_matcher.dart';
 import '../../core/ui/source_switcher.dart';
-import '../sources/zangetsu_sources_screen.dart';
+import '../sources/kurenai_sources_screen.dart';
 import '../../core/zmode/match_store.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/aniyomi/aniyomi_image_provider.dart';
@@ -204,7 +204,7 @@ String _sourceLabel(
   PreferredProvider? prefer,
   String? savedFrom,
 }) {
-  // Zangetsu Mode's pseudo source: the provider that answers for THIS title,
+  // Kurenai Mode's pseudo source: the provider that answers for THIS title,
   // not the raw "zm" id — and keyed on the title's own kind, since the mode
   // you happen to be browsing in may be a different one entirely.
   if (sourceId == ZmodeIds.sourceId) {
@@ -1105,8 +1105,8 @@ class _DetailViewState extends State<_DetailView>
   );
 
   void _share(MediaDetail detail, String sourceName) {
-    // Native OS share sheet with a Zangetsu deep link: on tap it opens the app
-    // straight to this title (on its source) if installed, else the Zangetsu
+    // Native OS share sheet with a Kurenai deep link: on tap it opens the app
+    // straight to this title (on its source) if installed, else the Kurenai
     // site to download. The link carries the item, so sourceName is unused now.
     SharePlus.instance.share(
       ShareParams(text: ShareLink.shareText(widget.item)),
@@ -1304,7 +1304,7 @@ class _DetailViewState extends State<_DetailView>
       onChanged: (_) {},
       onInstallSources: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => const ZangetsuSourcesScreen(openToRepos: true),
+          builder: (_) => const KurenaiSourcesScreen(openToRepos: true),
         ),
       ),
     ).showPicker(
@@ -3385,7 +3385,7 @@ class _DetailLoading extends StatelessWidget {
 /// The bar shown when a detail page only half-loaded.
 ///
 /// Named after the service that actually failed, not the app: "couldn't load"
-/// on its own reads as Zangetsu being broken, when the usual causes are
+/// on its own reads as Kurenai being broken, when the usual causes are
 /// AniList rate-limiting or a source being down. It sits over the page rather
 /// than replacing it — the row you tapped already had a cover and a title, and
 /// throwing those away to show an error helps nobody.

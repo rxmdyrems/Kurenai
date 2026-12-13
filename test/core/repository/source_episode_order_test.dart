@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
 
 Episode _ep(double n, {int? season}) => Episode(
   id: 'e$n',

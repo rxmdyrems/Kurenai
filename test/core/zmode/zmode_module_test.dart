@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/core/zmode/zmode_module.dart';
-import 'package:watch_app/core/zmode/zmode_prefs.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/core/zmode/zmode_ids.dart';
+import 'package:kurenai/core/zmode/zmode_module.dart';
+import 'package:kurenai/core/zmode/zmode_prefs.dart';
 
 class _Repo implements SourceRepository {
   @override

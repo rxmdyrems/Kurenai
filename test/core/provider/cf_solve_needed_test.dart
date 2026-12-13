@@ -13,8 +13,8 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/provider/cf_solve_needed.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
+import 'package:kurenai/core/provider/cf_solve_needed.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
 
 const String _cfBlockedJs = r'''
 async function search(query, page, opts) {
@@ -119,7 +119,7 @@ void main() {
       // The non-search path solves by itself, and when that solve fails there
       // was nothing left behind for the UI to offer — the source just looked
       // broken with nothing to press.
-      const channel = MethodChannel('zangetsu/cloudstream');
+      const channel = MethodChannel('kurenai/cloudstream');
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async => null);
       addTearDown(() {
@@ -146,7 +146,7 @@ void main() {
     await provider.search('foo', 1);
     expect(CfSolveNeeded.hostFlagged('cf-blocked.test'), isTrue);
 
-    const channel = MethodChannel('zangetsu/cloudstream');
+    const channel = MethodChannel('kurenai/cloudstream');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'solveCloudflare') {

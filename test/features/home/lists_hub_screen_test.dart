@@ -4,11 +4,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/features/home/lists_hub_screen.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:kurenai/core/di/injector.dart' show sl;
+import 'package:kurenai/core/tracker/tracker.dart';
+import 'package:kurenai/core/tracker/tracker_hub.dart';
+import 'package:kurenai/features/home/lists_hub_screen.dart';
+import 'package:kurenai/l10n/app_localizations.dart';
 
 class _FakeTracker implements Tracker {
   _FakeTracker(this.displayName, {required this.supportsReading,

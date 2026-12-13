@@ -8,7 +8,6 @@ import 'package:image/image.dart' as img;
 import '../app_config.dart';
 import 'profile_avatar_reference.dart';
 
-/// Uploads a profile photo through the intake Worker (`cloudflare/log-intake/`,
 /// `POST /v1/avatar-slot`), which stores the bytes in R2 and returns the
 /// public URL. Never throws: any failure reads as null and the editor keeps
 /// the icon, mirroring `LogReportService.send`.

@@ -1,6 +1,6 @@
 /// Shared AniList GraphQL transport details.
 ///
-/// AniList 403s the app-wide Dio User-Agent (`WATCH_APP`) and anonymous calls
+/// AniList 403s the app-wide Dio User-Agent (`KURENAI`) and anonymous calls
 /// that lack browser-like Origin/Referer — while [GraphiQL] still works in a
 /// browser. Every client hitting `graphql.anilist.co` must send these headers.
 ///

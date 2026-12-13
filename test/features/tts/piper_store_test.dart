@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/tts/piper_store.dart';
+import 'package:kurenai/features/tts/piper_store.dart';
 
 void main() {
   test('picks the engine package from the Dart platform string', () {

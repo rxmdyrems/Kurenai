@@ -508,7 +508,7 @@
 	"cardsFadeInAsYouScroll": "スクロールに合わせてカードがフェードイン",
 	"animationStyle": "アニメーションのスタイル",
 	"turnOffMaterialYouToPickAColourYourself": "自分で色を選ぶには Material You をオフ",
-	"downloadsKurenai": "ダウンロード › Kurenai",
+	"downloadsKurenai": "ダウンロード › 斬月",
 	"removableDrive": "リムーバブルドライブ",
 	"chooseFolder": "フォルダーを選択…",
 	"resetToDefault": "デフォルトに戻す",
@@ -827,7 +827,7 @@
 	"addNovelRepo": "小説リポジトリを追加",
 	"removeRepository": "リポジトリを削除",
 	"noSourcesInThisRepo": "このリポジトリにソースはありません。",
-	"zangetsuProviders": "Kurenai プロバイダー",
+	"kurenaiProviders": "Kurenai プロバイダー",
 	"addRepo": "リポジトリを追加",
 	"noProvidersInstalled": "プロバイダーはインストールされていません。",
 	"noSourcesInThisRepoYet": "このリポジトリにソースはまだありません。",
@@ -1722,7 +1722,7 @@
 		}
 	},
 	"cloudBackupFailed": "クラウドバックアップに失敗しました。インターネット接続を確認してください。繰り返し失敗する場合は、クラウドバックアップストアがまだ設定されていない可能性があります。",
-	"savedToDownloadsKurenai": "ダウンロードに保存済み › Kurenai",
+	"savedToDownloadsKurenai": "ダウンロードに保存済み › 斬月",
 	"restoreFailed": "復元に失敗しました: {error}",
 	"@restoreFailed": {
 		"placeholders": {
@@ -1906,7 +1906,7 @@
 	"aniyomi": "アニヨミ",
 	"mihon": "ミホン",
 	"lnreader": "LNリーダー",
-	"zangetsu": "Kurenai",
+	"kurenai": "斬月",
 	"cloudStream": "クラウドストリーム",
 	"installedCount": "{count} インストール済み",
 	"@installedCount": {

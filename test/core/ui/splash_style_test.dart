@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/ui/splash_style.dart';
+import 'package:kurenai/core/ui/splash_style.dart';
 
 void main() {
   late Directory tmp;

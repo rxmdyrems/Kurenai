@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/tv/tv_back_button.dart';
-import 'package:watch_app/core/tv/tv_list_focusable.dart';
-import 'package:watch_app/core/ui/settings_widgets.dart';
-import 'package:watch_app/core/ui/settings_search_target.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/tv/tv_back_button.dart';
+import 'package:kurenai/core/tv/tv_list_focusable.dart';
+import 'package:kurenai/core/ui/settings_widgets.dart';
+import 'package:kurenai/core/ui/settings_search_target.dart';
 
 void main() {
   tearDown(() async {

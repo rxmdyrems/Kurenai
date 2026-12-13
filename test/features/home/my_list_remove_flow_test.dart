@@ -2,22 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/mode/content_mode_cubit.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/core/playback/category_store.dart';
-import 'package:watch_app/core/playback/list_status_store.dart';
-import 'package:watch_app/core/playback/my_list.dart';
-import 'package:watch_app/core/playback/series_groups.dart';
-import 'package:watch_app/core/supabase/auth_user.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/core/ui/poster_card.dart';
-import 'package:watch_app/features/auth/auth_cubit.dart';
-import 'package:watch_app/features/home/my_list_screen.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/mode/content_mode_cubit.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/models/watch_status.dart';
+import 'package:kurenai/core/playback/category_store.dart';
+import 'package:kurenai/core/playback/list_status_store.dart';
+import 'package:kurenai/core/playback/my_list.dart';
+import 'package:kurenai/core/playback/series_groups.dart';
+import 'package:kurenai/core/supabase/auth_user.dart';
+import 'package:kurenai/core/tracker/tracker_hub.dart';
+import 'package:kurenai/core/ui/poster_card.dart';
+import 'package:kurenai/features/auth/auth_cubit.dart';
+import 'package:kurenai/features/home/my_list_screen.dart';
 
 /// End-to-end remove flow on the own list: long-press → Remove → ash →
 /// commit → slot glides shut. No poster flash, no empty slot, no blink — the

@@ -5,15 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/ui/poster_card.dart';
-import 'package:watch_app/core/tv/tv_poster_tile.dart';
-import 'package:watch_app/core/ui/settings_widgets.dart';
-import 'package:watch_app/features/home/home_screen_tv.dart';
-import 'package:watch_app/features/settings/poster_card_settings_screen.dart';
+import 'package:kurenai/core/models/home_section.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/ui/poster_card.dart';
+import 'package:kurenai/core/tv/tv_poster_tile.dart';
+import 'package:kurenai/core/ui/settings_widgets.dart';
+import 'package:kurenai/features/home/home_screen_tv.dart';
+import 'package:kurenai/features/settings/poster_card_settings_screen.dart';
 
 void main() {
   late Directory temp;

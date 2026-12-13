@@ -17,7 +17,7 @@ import '../../core/tv/tv_text_field.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/ui/source_icon_tile.dart';
 import '../../core/ui/states.dart';
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:kurenai_source_bridge/kurenai_source_bridge.dart';
 
 import 'source_language_sheet.dart';
 import 'source_prefs_screen.dart';

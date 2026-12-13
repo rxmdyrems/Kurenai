@@ -6,10 +6,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/ui/nav_prefs.dart';
-import 'package:watch_app/core/zmode/zmode_prefs.dart';
-import 'package:watch_app/features/settings/nav_tabs_screen.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/ui/nav_prefs.dart';
+import 'package:kurenai/core/zmode/zmode_prefs.dart';
+import 'package:kurenai/features/settings/nav_tabs_screen.dart';
 
 class _MemoryNavPrefs extends NavPrefs {
   bool _keepDockExpanded = false;
@@ -72,7 +72,7 @@ void main() {
   testWidgets('Search is offered as an addable tab with Z Mode on', (
     tester,
   ) async {
-    // See the module doc comment on watch_app's known Hive-in-testWidgets
+    // See the module doc comment on kurenai's known Hive-in-testWidgets
     // hazard: a real write here needs a genuine event-loop turn, which the
     // pump-driven test binding never gives it on its own.
     await tester.runAsync(() => ZModePrefs.setEnabled(true));

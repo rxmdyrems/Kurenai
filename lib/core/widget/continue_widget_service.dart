@@ -36,7 +36,7 @@ class ContinueWidgetService {
   ContinueWidgetService._();
   static final instance = ContinueWidgetService._();
 
-  static const _channel = MethodChannel('zangetsu/widget');
+  static const _channel = MethodChannel('kurenai/widget');
 
   Timer? _debounce;
   String? _lastSent;

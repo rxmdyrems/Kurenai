@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/download/download_manager.dart';
-import 'package:watch_app/core/download/download_record.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/features/downloads/downloads_screen.dart';
+import 'package:kurenai/core/download/download_manager.dart';
+import 'package:kurenai/core/download/download_record.dart';
+import 'package:kurenai/core/playback/resume_store.dart';
+import 'package:kurenai/features/downloads/downloads_screen.dart';
 
 class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
   @override

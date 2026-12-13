@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/stremio/stremio_backup.dart';
-import 'package:watch_app/core/stremio/stremio_backup_cipher.dart';
-import 'package:watch_app/core/backup/backup_payload.dart';
-import 'package:watch_app/core/backup/backup_service.dart';
-import 'package:watch_app/core/backup/library_backup.dart';
-import 'package:watch_app/core/backup/settings_backup.dart';
-import 'package:watch_app/core/backup/sources_backup.dart';
+import 'package:kurenai/core/stremio/stremio_backup.dart';
+import 'package:kurenai/core/stremio/stremio_backup_cipher.dart';
+import 'package:kurenai/core/backup/backup_payload.dart';
+import 'package:kurenai/core/backup/backup_service.dart';
+import 'package:kurenai/core/backup/library_backup.dart';
+import 'package:kurenai/core/backup/settings_backup.dart';
+import 'package:kurenai/core/backup/sources_backup.dart';
 
 // ── Fakes ──────────────────────────────────────────────────────────────────────
 
@@ -103,7 +103,7 @@ void main() {
       await expectLater(protected.authorize(), throwsStateError);
       allowed = true;
       await protected.authorize();
-      expect(protected.build({BackupBundle.library})['app'], 'zangetsu');
+      expect(protected.build({BackupBundle.library})['app'], 'kurenai');
       expect(() => protected.build({BackupBundle.library}), throwsStateError);
     },
   );
@@ -199,11 +199,11 @@ void main() {
 
   // 1. build with only settings bundle
   test(
-    'build(settings) returns zangetsu payload with only settings bundle',
+    'build(settings) returns kurenai payload with only settings bundle',
     () {
       final result = service.build({BackupBundle.settings});
 
-      expect(result['app'], 'zangetsu');
+      expect(result['app'], 'kurenai');
       expect(result['createdAt'], '2026-07-02T00:00:00.000Z');
 
       final bundles = result['bundles'] as Map;

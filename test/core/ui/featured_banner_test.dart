@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/ui/featured_banner_panels.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/ui/featured_banner_panels.dart';
 
 /// The opt-in Panels banner. It replaces the default one wholesale, so what
 /// matters is that it shows the title it says it is showing and that its

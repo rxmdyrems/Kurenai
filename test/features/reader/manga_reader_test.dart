@@ -9,41 +9,41 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/models/media_detail.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/page_content.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/privacy/incognito_mode.dart';
-import 'package:watch_app/core/provider/base_provider.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/provider/reading_provider.dart';
-import 'package:watch_app/core/reading/page_file_cache.dart';
-import 'package:watch_app/core/reading/read_history.dart';
-import 'package:watch_app/core/reading/read_store.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_page_translation_models.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_page_translation_service.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_online_translation_service.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_translation_credential_store.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_translation_platform.dart';
-import 'package:watch_app/core/reading/reader_prefs.dart';
-import 'package:watch_app/core/reading/reader_settings.dart';
-import 'package:watch_app/core/reading/tiles/tiled_page_image.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
-import 'package:watch_app/core/supabase/supabase_service.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/core/tracker/tracker_hub.dart';
-import 'package:watch_app/features/reader/manga_reader_screen.dart';
-import 'package:watch_app/features/reader/manga_page_translation_settings_sheet.dart';
-import 'package:watch_app/features/reader/reader_pull_chapter.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/home_section.dart';
+import 'package:kurenai/core/models/media_detail.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/page_content.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/models/watch_status.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/privacy/incognito_mode.dart';
+import 'package:kurenai/core/provider/base_provider.dart';
+import 'package:kurenai/core/provider/cloudstream_provider.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
+import 'package:kurenai/core/provider/reading_provider.dart';
+import 'package:kurenai/core/reading/page_file_cache.dart';
+import 'package:kurenai/core/reading/read_history.dart';
+import 'package:kurenai/core/reading/read_store.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_page_translation_models.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_page_translation_service.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_online_translation_service.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_translation_credential_store.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_translation_platform.dart';
+import 'package:kurenai/core/reading/reader_prefs.dart';
+import 'package:kurenai/core/reading/reader_settings.dart';
+import 'package:kurenai/core/reading/tiles/tiled_page_image.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/core/state/active_source_cubit.dart';
+import 'package:kurenai/core/supabase/supabase_service.dart';
+import 'package:kurenai/core/theme/app_colors.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
+import 'package:kurenai/core/tracker/tracker_hub.dart';
+import 'package:kurenai/features/reader/manga_reader_screen.dart';
+import 'package:kurenai/features/reader/manga_page_translation_settings_sheet.dart';
+import 'package:kurenai/features/reader/reader_pull_chapter.dart';
 
 // ── Pure-logic tests ────────────────────────────────────────────────────────
 
@@ -2234,7 +2234,7 @@ void main() {
       final bytes = base64Decode(
         'iVBORw0KGgoAAAANSUhEUgAAAAIAAABACAIAAAC/RDEUAAAAGUlEQVR4nGP8//8/AwMDEwMYMI1STEMrCACm0QN9cILuRwAAAABJRU5ErkJggg==',
       );
-      const channel = MethodChannel('zangetsu/aniyomi');
+      const channel = MethodChannel('kurenai/aniyomi');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {

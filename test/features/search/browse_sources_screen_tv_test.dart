@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/provider/base_provider.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/features/search/browse_sources_screen.dart';
-import 'package:watch_app/features/search/browse_sources_screen_tv.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/provider/base_provider.dart';
+import 'package:kurenai/core/provider/cloudstream_provider.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
+import 'package:kurenai/core/provider/provider_registry.dart';
+import 'package:kurenai/features/search/browse_sources_screen.dart';
+import 'package:kurenai/features/search/browse_sources_screen_tv.dart';
 
 class _FakeProviderRegistry implements ProviderRegistry {
   @override

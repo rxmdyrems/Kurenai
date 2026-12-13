@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/discord/discord_presence.dart';
-import 'package:watch_app/core/models/episode.dart';
+import 'package:kurenai/core/discord/discord_presence.dart';
+import 'package:kurenai/core/models/episode.dart';
 
 void main() {
   final now = DateTime.fromMillisecondsSinceEpoch(1_700_000_000_000);
@@ -123,12 +123,12 @@ void main() {
       final json = const DiscordActivity(
         name: 'Frieren',
         type: 3,
-        buttons: [(label: 'Open in Kurenai', url: 'https://kurenai.example/open/?s=x')],
+        buttons: [(label: 'Open in Kurenai', url: 'https://kurenai.online/open/?s=x')],
       ).toJson('app');
       expect(json['buttons'], ['Open in Kurenai']);
       expect(
         (json['metadata'] as Map)['button_urls'],
-        ['https://kurenai.example/open/?s=x'],
+        ['https://kurenai.online/open/?s=x'],
       );
     });
 

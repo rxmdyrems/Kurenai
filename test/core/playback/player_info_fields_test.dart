@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
 
 void main() {
   test('provider id is a tickable info-overlay field', () {

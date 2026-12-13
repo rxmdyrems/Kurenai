@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/search/mangayomi_filter_sheet.dart';
+import 'package:kurenai/features/search/mangayomi_filter_sheet.dart';
 
 void main() {
   testWidgets('applies a source filter without changing its defaults', (

@@ -7,13 +7,13 @@
 import 'package:bloc/bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/mode/content_mode_cubit.dart';
-import 'package:watch_app/core/zmode/metadata_repository.dart';
-import 'package:watch_app/features/home/genres_screen_tv.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart' show sl;
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/mode/content_mode_cubit.dart';
+import 'package:kurenai/core/zmode/metadata_repository.dart';
+import 'package:kurenai/features/home/genres_screen_tv.dart';
+import 'package:kurenai/l10n/app_localizations.dart';
 
 class _FakeContentModeCubit extends Cubit<ContentMode>
     implements ContentModeCubit {

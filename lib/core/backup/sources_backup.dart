@@ -1,6 +1,6 @@
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:kurenai/core/hive/safe_box.dart';
+import 'package:kurenai_source_bridge/kurenai_source_bridge.dart';
 
 import '../aniyomi/aniyomi_extension_service.dart';
 import '../di/injector.dart' show sl;

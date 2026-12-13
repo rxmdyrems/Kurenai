@@ -827,7 +827,7 @@
 	"addNovelRepo": "Roman-Repo hinzufügen",
 	"removeRepository": "Repo entfernen",
 	"noSourcesInThisRepo": "Keine Quellen in diesem Repo.",
-	"zangetsuProviders": "Kurenai-Anbieter",
+	"kurenaiProviders": "Kurenai-Anbieter",
 	"addRepo": "Repo hinzufügen",
 	"noProvidersInstalled": "Keine Anbieter installiert.",
 	"noSourcesInThisRepoYet": "Noch keine Quellen in diesem Repo.",
@@ -1906,7 +1906,7 @@
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"lnreader": "LNReader",
-	"zangetsu": "Kurenai",
+	"kurenai": "Kurenai",
 	"cloudStream": "Cloudstream",
 	"installedCount": "{count} installiert",
 	"@installedCount": {

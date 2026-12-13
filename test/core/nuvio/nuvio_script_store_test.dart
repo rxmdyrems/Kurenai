@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/nuvio/nuvio_script_store.dart';
+import 'package:kurenai/core/nuvio/nuvio_script_store.dart';
 
 void main() {
   late Directory dir;

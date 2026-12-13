@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/profiles/profile_scope.dart';
+import 'package:kurenai/core/profiles/profile_scope.dart';
 
 void main() {
   test('default profile keeps legacy Hive keys unchanged', () {

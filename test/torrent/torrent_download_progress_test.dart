@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/torrent/torrent_download_service.dart';
+import 'package:kurenai/core/torrent/torrent_download_service.dart';
 
 void main() {
   test('TorrentDownloadProgress.fromMap maps fields', () {

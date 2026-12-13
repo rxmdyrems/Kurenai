@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/ui/content_row.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/ui/content_row.dart';
 
 /// The row equivalent of the library grid's glide test: removing a card must
 /// slide its neighbours from their old slot instead of teleporting them.

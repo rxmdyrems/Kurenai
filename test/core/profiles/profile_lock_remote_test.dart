@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
-import 'package:watch_app/core/profiles/profile_lock_remote.dart';
+import 'package:kurenai/core/profiles/profile_lock_remote.dart';
 
 void main() {
   late HttpServer server;

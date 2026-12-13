@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/playback/parental_guide_service.dart';
+import 'package:kurenai/core/playback/parental_guide_service.dart';
 
 Map<String, dynamic> _cat(String name, int none, int mild, int mod, int sev) =>
     {

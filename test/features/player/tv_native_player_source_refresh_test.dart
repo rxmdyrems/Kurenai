@@ -4,15 +4,15 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/core/playback/source_health_store.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/core/zmode/playback_resolver.dart';
-import 'package:watch_app/features/player/tv_native_player.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/resume_store.dart';
+import 'package:kurenai/core/playback/source_health_store.dart';
+import 'package:kurenai/core/repository/catalogue_repository.dart';
+import 'package:kurenai/core/zmode/playback_resolver.dart';
+import 'package:kurenai/features/player/tv_native_player.dart';
 
 const _old = VideoSource(url: 'https://host/a', label: 'A');
 const _stale = VideoSource(url: 'https://host/b', label: 'B-old');
@@ -21,7 +21,7 @@ const _freshC = VideoSource(url: 'https://host/c', label: 'C');
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('zangetsu/tv_player');
+  const channel = MethodChannel('kurenai/tv_player');
   late Directory directory;
   late Completer<Map<String, dynamic>> closed;
 

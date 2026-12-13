@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:kurenai/core/hive/safe_box.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,6 +11,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_alert_dialog.dart' show TvFocusClaim;
 import '../../core/tv/tv_list_focusable.dart';
 
+const _telegramUrl = 'https://t.me/KurenaiStream';
 const _discordUrl = kDiscordInviteUrl;
 const _flagsBox = 'app_flags';
 const _seenKey = 'communitySheetSeen';
@@ -133,6 +134,15 @@ class _CommunitySheetState extends State<_CommunitySheet> {
               ),
             ),
             const SizedBox(height: 22),
+            _linkButton(
+              context,
+              icon: Icons.send_rounded,
+              label: 'Telegram  ·  @KurenaiStream',
+              color: const Color(0xFF229ED9),
+              url: _telegramUrl,
+              autofocus: isTv, // first button gets D-pad focus on TV
+              isTv: isTv,
+            ),
             const SizedBox(height: 12),
             _linkButton(
               context,

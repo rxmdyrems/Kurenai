@@ -852,7 +852,7 @@
 	"addNovelRepo": "Tambah repo novel",
 	"removeRepository": "Copot repositori",
 	"noSourcesInThisRepo": "Tidak ada sumber di repo ini.",
-	"zangetsuProviders": "Penyedia Kurenai",
+	"kurenaiProviders": "Penyedia Kurenai",
 	"addRepo": "Tambah repo",
 	"noProvidersInstalled": "Belum ada penyedia terpasang.",
 	"noSourcesInThisRepoYet": "Belum ada sumber di repo ini.",
@@ -1979,7 +1979,7 @@
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"lnreader": "LNReader",
-	"zangetsu": "Kurenai",
+	"kurenai": "Kurenai",
 	"cloudStream": "CloudStream",
 	"installedCount": "{count} terpasang",
 	"@installedCount": {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/theme/theme_controller.dart';
+import 'package:kurenai/core/theme/app_colors.dart';
+import 'package:kurenai/core/theme/theme_controller.dart';
 
 void main() {
   test('light picks are clamped dark but keep their hue', () {

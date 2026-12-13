@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/prefs/source_lang_prefs.dart';
-import 'package:watch_app/core/ui/source_switcher.dart';
+import 'package:kurenai/core/di/injector.dart' show sl;
+import 'package:kurenai/core/prefs/source_lang_prefs.dart';
+import 'package:kurenai/core/ui/source_switcher.dart';
 
 import '../../support/picker_deps.dart';
 

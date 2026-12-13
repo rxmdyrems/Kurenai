@@ -1,5 +1,5 @@
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:kurenai/core/hive/safe_box.dart';
 
 /// Remembers which list the My List screen was last switched to (own list vs
 /// a tracker), so the tracker switcher re-opens where the viewer left it.

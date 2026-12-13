@@ -22,7 +22,7 @@ class DownloadService {
   static final FlutterBackgroundService _service = FlutterBackgroundService();
   static FlutterBackgroundService get instance => _service;
 
-  static const String channelId = 'zangetsu_downloads';
+  static const String channelId = 'kurenai_downloads';
   static const String sharedDir = 'Kurenai';
   static const String resultsDirName = '.results';
 

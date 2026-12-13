@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/stremio/stremio_remote.dart';
-import 'package:watch_app/core/stremio/stremio_backup_cipher.dart';
+import 'package:kurenai/core/stremio/stremio_remote.dart';
+import 'package:kurenai/core/stremio/stremio_backup_cipher.dart';
 
 class Adapter implements HttpClientAdapter {
   final calls = <RequestOptions>[];

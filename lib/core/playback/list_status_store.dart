@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
-import 'package:watch_app/core/hive/hive_key.dart';
+import 'package:kurenai/core/hive/safe_box.dart';
+import 'package:kurenai/core/hive/hive_key.dart';
 import 'package:hive/hive.dart';
 
 import '../models/media_item.dart';

@@ -43,7 +43,7 @@ Future<bool> hasSourceSettings(String id) {
         .timeout(const Duration(seconds: 3))
         .catchError((_) => false);
   }
-  // Zangetsu (JS) sources: settings exist when the provider publishes a schema.
+  // Kurenai (JS) sources: settings exist when the provider publishes a schema.
   final provider = sl<ProviderManager>().get(id);
   if (provider == null) return Future.value(false);
   return provider
@@ -113,7 +113,7 @@ Future<void> openSourceSettings(
     );
     return;
   }
-  // Zangetsu (JS) source: the same screen the Sources page opens, keyed by the
+  // Kurenai (JS) source: the same screen the Sources page opens, keyed by the
   // repo it was installed from.
   if (sl<ProviderManager>().get(id) != null && context.mounted) {
     await Navigator.of(context).push(

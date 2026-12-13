@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/environment.dart';
-import 'package:watch_app/core/share/pair_link.dart';
-import 'package:watch_app/core/supabase/auth_route.dart';
+import 'package:kurenai/core/environment.dart';
+import 'package:kurenai/core/share/pair_link.dart';
+import 'package:kurenai/core/supabase/auth_route.dart';
 
 void main() {
   const code = 'ABCD2345';
@@ -30,7 +30,7 @@ void main() {
     expect(uri.queryParameters['trackers'], '1');
   });
 
-  test('parse round-trips the QR URL and the zangetsu:// deep link', () {
+  test('parse round-trips the QR URL and the kurenai:// deep link', () {
     final web = Uri.parse(PairLink.qrData(code: code, nonce: nonce));
     final fromWeb = PairLink.parse(web);
     expect(fromWeb, isNotNull);
@@ -41,7 +41,7 @@ void main() {
     final deep = Uri.parse(
       PairLink.deepLink(code: code, nonce: nonce, trackers: true),
     );
-    expect(deep.scheme, 'zangetsu');
+    expect(deep.scheme, 'kurenai');
     expect(deep.host, 'pair');
     final fromDeep = PairLink.parse(deep);
     expect(fromDeep, isNotNull);
@@ -51,9 +51,9 @@ void main() {
   });
 
   test('parse ignores unrelated links', () {
-    expect(PairLink.parse(Uri.parse('zangetsu://open?s=x&u=y')), isNull);
+    expect(PairLink.parse(Uri.parse('kurenai://open?s=x&u=y')), isNull);
     expect(
-      PairLink.parse(Uri.parse('https://zangetsu.online/open/?s=x&u=y')),
+      PairLink.parse(Uri.parse('https://kurenai.online/open/?s=x&u=y')),
       isNull,
     );
     expect(
@@ -85,22 +85,22 @@ void main() {
   test('pair links retain authority and reject an unknown selector', () {
     expect(
       PairLink.parse(
-        Uri.parse('zangetsu://pair?code=$code&auth=vps'),
+        Uri.parse('kurenai://pair?code=$code&auth=vps'),
       )!.authority,
       'vps',
     );
     expect(
-      PairLink.parse(Uri.parse('zangetsu://pair?code=$code'))!.authority,
+      PairLink.parse(Uri.parse('kurenai://pair?code=$code'))!.authority,
       'cloud',
     );
     expect(
       PairLink.parse(
-        Uri.parse('zangetsu://pair?code=$code&auth=vps&auth=cloud'),
+        Uri.parse('kurenai://pair?code=$code&auth=vps&auth=cloud'),
       ),
       isNull,
     );
     expect(
-      PairLink.parse(Uri.parse('zangetsu://pair?code=$code&auth=unknown')),
+      PairLink.parse(Uri.parse('kurenai://pair?code=$code&auth=unknown')),
       isNull,
     );
   });

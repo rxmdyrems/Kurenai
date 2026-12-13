@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_repo.dart';
+import 'package:kurenai/core/aniyomi/aniyomi_repo.dart';
 
 void main() {
   group('AniyomiRepo.normalizeBase', () {

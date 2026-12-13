@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/zmode/metadata_filters.dart';
-import 'package:watch_app/core/zmode/tmdb_catalogue.dart';
+import 'package:kurenai/core/zmode/metadata_filters.dart';
+import 'package:kurenai/core/zmode/tmdb_catalogue.dart';
 
 // A filters-only browse — sort by Popular and nothing else — used to be sent
 // to /search/multi with an empty query string, which TMDB answers with

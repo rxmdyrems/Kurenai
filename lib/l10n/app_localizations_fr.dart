@@ -2713,7 +2713,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noSourcesInThisRepo => 'Aucune source dans ce dépôt.';
 
   @override
-  String get zangetsuProviders => 'Fournisseurs Kurenai';
+  String get kurenaiProviders => 'Fournisseurs Kurenai';
 
   @override
   String get addRepo => 'Ajouter un dépôt';
@@ -4412,7 +4412,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get lnreader => 'Lecteur LN';
 
   @override
-  String get zangetsu => 'Kurenai';
+  String get kurenai => 'Kurenai';
 
   @override
   String get cloudStream => 'Flux cloud';

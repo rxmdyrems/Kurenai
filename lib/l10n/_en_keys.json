@@ -707,7 +707,7 @@
   "addNovelRepo": "Add novel repo",
   "removeRepository": "Remove repository",
   "noSourcesInThisRepo": "No sources in this repo.",
-  "zangetsuProviders": "Kurenai providers",
+  "kurenaiProviders": "Kurenai providers",
   "addRepo": "Add repo",
   "noProvidersInstalled": "No providers installed.",
   "noSourcesInThisRepoYet": "No sources in this repo yet.",

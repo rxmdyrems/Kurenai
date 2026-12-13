@@ -7,7 +7,7 @@
 // leave it unreachable.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/source_pref.dart';
+import 'package:kurenai/core/models/source_pref.dart';
 
 void main() {
   test('a switch carries its bool', () {

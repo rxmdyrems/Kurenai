@@ -204,7 +204,7 @@
 
             </LinearLayout>
 
-            <com.spyou.watch_app.WavySeekBar
+            <com.rxmdyrems.kurenai.WavySeekBar
                 android:id="@+id/seek"
                 android:layoutDirection="ltr"
                 android:layout_width="match_parent"
@@ -219,7 +219,7 @@
     </FrameLayout>
     <!-- Buffering indicator: above the controls so it stays visible while the
          chrome is up. -->
-    <com.spyou.watch_app.PhoneLoadingIndicatorView
+    <com.rxmdyrems.kurenai.PhoneLoadingIndicatorView
         android:id="@+id/loading"
         android:layout_width="56dp"
         android:layout_height="56dp"

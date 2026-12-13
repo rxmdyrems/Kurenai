@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
+import 'package:kurenai/core/zmode/zmode_ids.dart';
 
 void main() {
   const fma = ZCanonical(ZKind.anime, 'mal:5114');

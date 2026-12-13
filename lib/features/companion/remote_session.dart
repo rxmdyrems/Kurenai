@@ -467,12 +467,12 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Validates the companion QR scheme and required fields before connecting.
   ///
-  /// Expects `zangetsu-remote://remote?v=1&address=IP:PORT` with a 6-digit
+  /// Expects `kurenai-remote://remote?v=1&address=IP:PORT` with a 6-digit
   /// `pin` or a 64-hex `qr` secret; throws [StateError] with a user message.
   Future<void> connectQr(String raw) async {
     final uri = Uri.tryParse(raw);
     if (uri == null ||
-        uri.scheme != 'zangetsu-remote' ||
+        uri.scheme != 'kurenai-remote' ||
         uri.host != 'remote' ||
         uri.queryParameters['v'] != '1') {
       throw StateError('Scan the code in your TV’s Kurenai remote settings.');

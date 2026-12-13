@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/provider/provider_downloader.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/core/repository/provider_settings_repository.dart';
-import 'package:watch_app/features/sources/source_settings_screen.dart';
+import 'package:kurenai/core/provider/provider_downloader.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
+import 'package:kurenai/core/provider/provider_registry.dart';
+import 'package:kurenai/core/repository/provider_settings_repository.dart';
+import 'package:kurenai/features/sources/source_settings_screen.dart';
 
 class _StubDownloader implements ProviderJsFetcher {
   @override

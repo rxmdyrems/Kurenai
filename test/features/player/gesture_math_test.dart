@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/gesture_math.dart';
+import 'package:kurenai/features/player/gesture_math.dart';
 
 void main() {
   const min = 60000;

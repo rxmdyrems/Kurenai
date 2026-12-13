@@ -3,11 +3,11 @@ import 'dart:ui';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_online_translation_service.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_page_translation_models.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_page_translation_service.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_translation_credential_store.dart';
-import 'package:watch_app/core/reading/manga_translation/manga_translation_platform.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_online_translation_service.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_page_translation_models.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_page_translation_service.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_translation_credential_store.dart';
+import 'package:kurenai/core/reading/manga_translation/manga_translation_platform.dart';
 
 void main() {
   group('MangaPageTranslationService', () {

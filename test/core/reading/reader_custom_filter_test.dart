@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/reading/reader_settings.dart';
+import 'package:kurenai/core/reading/reader_settings.dart';
 
 void main() {
   group('readerCustomBlendMode', () {

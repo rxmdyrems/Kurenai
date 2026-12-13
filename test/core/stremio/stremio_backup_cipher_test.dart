@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/stremio/stremio_backup_cipher.dart';
+import 'package:kurenai/core/stremio/stremio_backup_cipher.dart';
 
 void main() {
   test(

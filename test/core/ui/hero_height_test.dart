@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/ui/featured_carousel.dart';
+import 'package:kurenai/core/ui/featured_carousel.dart';
 
 /// The hero used to be a flat 540px. That is fine on a tall phone and far too
 /// much on a short one, where it swallowed the screen and the dock landed on

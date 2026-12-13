@@ -713,7 +713,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
     },
   );
 
-  /// The Zangetsu mark and name at the top of the open drawer. Hidden while
+  /// The Kurenai mark and name at the top of the open drawer. Hidden while
   /// the rail is icons.
   Widget _railLogo() => Padding(
     padding: const EdgeInsets.only(left: _kRailHPad, top: 28),

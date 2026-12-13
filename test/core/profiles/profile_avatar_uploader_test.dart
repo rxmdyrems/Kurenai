@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:watch_app/core/profiles/profile_avatar_uploader.dart';
+import 'package:kurenai/core/profiles/profile_avatar_uploader.dart';
 
 void main() {
   test('urlOf takes the Worker public URL', () {

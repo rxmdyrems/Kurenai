@@ -121,7 +121,7 @@ String cleanNextEpisodeTitleText({
   return raw;
 }
 
-/// The two texts the native card needs, handed over `zangetsu/phone_player`.
+/// The two texts the native card needs, handed over `kurenai/phone_player`.
 Map<String, String> nextUpStringsMap(AppLocalizations l10n) => <String, String>{
   'headerTemplate': l10n.nextUpHeader(999).replaceAll('999', '{seconds}'),
   'epPrefixTemplate': l10n.nextUpEpisodePrefix('__NUM__'),

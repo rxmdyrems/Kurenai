@@ -5,8 +5,8 @@ import 'package:hive/hive.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:watch_app/core/supabase/supabase_service.dart';
-import 'package:watch_app/features/auth/auth_cubit.dart';
+import 'package:kurenai/core/supabase/supabase_service.dart';
+import 'package:kurenai/features/auth/auth_cubit.dart';
 
 class Service extends SupabaseService {
   Service(this.connection);

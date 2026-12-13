@@ -111,8 +111,6 @@ class BackupFile {
 
     await scan(await _localBackupDir());
     await scan(Directory('/storage/emulated/0/Download/Kurenai'));
-    // Backward-compatible read path for backup files exported by older builds.
-    await scan(Directory('/storage/emulated/0/Download/Zangetsu'));
 
     final files = found.values.toList()
       ..sort((a, b) => b.path.compareTo(a.path)); // name embeds the timestamp

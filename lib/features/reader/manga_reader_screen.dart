@@ -60,7 +60,7 @@ import 'paper_turn_pager.dart';
 import 'manga_translation_floating_control.dart';
 
 /// Image reader for manga chapters — the paged/webtoon counterpart of
-/// [package:watch_app/features/reader/novel_reader_screen.dart]'s text
+/// [package:kurenai/features/reader/novel_reader_screen.dart]'s text
 /// reader. Phone-only (no TV twin, no TV focus handling needed).
 class MangaReaderScreen extends StatefulWidget {
   const MangaReaderScreen({

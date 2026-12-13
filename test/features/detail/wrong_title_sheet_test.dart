@@ -7,21 +7,21 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/picker_deps.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/media_detail.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/playback/title_prefs.dart';
-import 'package:watch_app/core/repository/catalogue_repository.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/core/zmode/match_store.dart';
-import 'package:watch_app/core/zmode/zmode_source_prefs.dart';
-import 'package:watch_app/core/zmode/source_matcher.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/features/detail/cubit/detail_cubit.dart';
-import 'package:watch_app/features/detail/wrong_title_sheet.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/media_detail.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/playback/title_prefs.dart';
+import 'package:kurenai/core/repository/catalogue_repository.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/core/theme/app_colors.dart';
+import 'package:kurenai/core/zmode/match_store.dart';
+import 'package:kurenai/core/zmode/zmode_source_prefs.dart';
+import 'package:kurenai/core/zmode/source_matcher.dart';
+import 'package:kurenai/core/zmode/zmode_ids.dart';
+import 'package:kurenai/features/detail/cubit/detail_cubit.dart';
+import 'package:kurenai/features/detail/wrong_title_sheet.dart';
 
 class _Src implements SourceRepository {
   _Src(this.bySource);
@@ -138,7 +138,7 @@ void main() {
     // Picker rows probe the native side for per-source settings. These tests
     // are about matching, not settings, so answer "none" rather than let an
     // unimplemented channel throw mid-build.
-    for (final ch in const ['zangetsu/aniyomi', 'zangetsu/mihon']) {
+    for (final ch in const ['kurenai/aniyomi', 'kurenai/mihon']) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
         MethodChannel(ch),

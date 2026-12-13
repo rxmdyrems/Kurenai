@@ -1,7 +1,7 @@
 import 'dart:ui' show Color;
 
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:kurenai/core/hive/safe_box.dart';
 
 import 'manga_translation/manga_page_translation_models.dart';
 import 'tap_zones.dart';

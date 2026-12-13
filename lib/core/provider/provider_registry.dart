@@ -1,7 +1,7 @@
 import '../profiles/profile_sources.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:watch_app/core/hive/safe_box.dart';
+import 'package:kurenai/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 
 import '../error/exceptions.dart';
@@ -69,7 +69,7 @@ class ProviderRegistryEntry {
   /// Absolute logo URL, snapshotted at install time for the same reason as
   /// [displayName] — the picker must not re-read a repo manifest per row.
   ///
-  /// Empty when the manifest declares no `logo`, which is every Zangetsu source
+  /// Empty when the manifest declares no `logo`, which is every Kurenai source
   /// today: the field has existed on [RepoSource] all along and simply had no
   /// caller, so the app had no way to show an icon for its own sources while
   /// Aniyomi, Mihon and CloudStream all did. Empty keeps the letter tile.

@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/mihon/mihon_extension_service.dart';
-import 'package:watch_app/core/provider/cf_solve_needed.dart';
+import 'package:kurenai/core/mihon/mihon_extension_service.dart';
+import 'package:kurenai/core/provider/cf_solve_needed.dart';
 
 /// The native ecosystems (CloudStream, Aniyomi, Mihon) all solve Cloudflare
 /// through [MihonExtensionService.solveCloudflare]. It used to leave the
@@ -11,7 +11,7 @@ import 'package:watch_app/core/provider/cf_solve_needed.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const channel = MethodChannel('zangetsu/mihon');
+  const channel = MethodChannel('kurenai/mihon');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 

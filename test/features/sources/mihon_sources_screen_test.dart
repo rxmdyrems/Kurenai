@@ -22,14 +22,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/aniyomi/aniyomi_repo.dart';
-import 'package:watch_app/core/mihon/mihon_extension_service.dart';
-import 'package:watch_app/core/mihon/mihon_manager.dart';
-import 'package:watch_app/core/mihon/mihon_provider.dart';
-import 'package:watch_app/core/mihon/mihon_update.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
-import 'package:watch_app/features/sources/mihon_repo_tab.dart';
-import 'package:watch_app/features/sources/mihon_sources_screen.dart';
+import 'package:kurenai/core/aniyomi/aniyomi_repo.dart';
+import 'package:kurenai/core/mihon/mihon_extension_service.dart';
+import 'package:kurenai/core/mihon/mihon_manager.dart';
+import 'package:kurenai/core/mihon/mihon_provider.dart';
+import 'package:kurenai/core/mihon/mihon_update.dart';
+import 'package:kurenai/core/state/active_source_cubit.dart';
+import 'package:kurenai/features/sources/mihon_repo_tab.dart';
+import 'package:kurenai/features/sources/mihon_sources_screen.dart';
 
 MihonProvider _prov({
   int id = 1,
@@ -98,7 +98,7 @@ void main() {
           );
       TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
-            const MethodChannel('zangetsu/mihon'),
+            const MethodChannel('kurenai/mihon'),
             (call) async => false,
           );
       sl.registerSingleton<MihonManager>(MihonManager());
@@ -111,7 +111,7 @@ void main() {
             null,
           );
       TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(const MethodChannel('zangetsu/mihon'), null);
+          .setMockMethodCallHandler(const MethodChannel('kurenai/mihon'), null);
       await sl.reset();
     });
 

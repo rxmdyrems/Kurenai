@@ -13,7 +13,7 @@ First off, thanks for considering contributing to Kurenai! Whether it's a bug fi
 
 ## Repo Structure
 
-This repo is the Kurenai app (Flutter/Dart, with native `android/` and `ios/` platform folders). A few things worth knowing before you dive in:
+This repo is the main Kurenai app (Flutter/Dart, with native `android/` platform code). A few things worth knowing before you dive in:
 
 - `lib/` — the main Dart application code
 - `providers/` — provider integrations bundled with the app
@@ -22,13 +22,13 @@ This repo is the Kurenai app (Flutter/Dart, with native `android/` and `ios/` pl
 - `assets/` — icons, splash screens, and other static assets
 - `test/` — tests
 
-**Note:** additional/community content sources live in a separate repo, [zangetsu-providers](https://github.com/Spyou/zangetsu-providers). If your contribution is a new content source rather than a core app change, check there first — it may be the better place for it.
+**Note:** additional/community content sources live in a separate repo, [kurenai-providers](https://github.com/Spyou/kurenai-providers). If your contribution is a new content source rather than a core app change, check there first — it may be the better place for it.
 
 ## Setting Up Your Dev Environment
 
 1. Fork the repo and clone your fork:
    ```bash
-   git clone https://github.com/rxmdyrems/Kurenai.git
+   git clone https://github.com/Spyou/Kurenai.git
    cd Kurenai
    ```
 2. Make sure you have the **Flutter SDK** installed (check `pubspec.yaml` / `.metadata` for the version this project targets).
@@ -61,7 +61,7 @@ This project uses `analysis_options.yaml` to enforce Dart/Flutter lint rules. Be
 flutter analyze
 ```
 
-and fix anything flagged. If you're touching platform-specific code (`android/`, `ios/`), also make sure the native build still compiles cleanly.
+and fix anything flagged. If you're touching platform-specific code (`android/`), also make sure the native build still compiles cleanly.
 
 ## Commit Messages
 

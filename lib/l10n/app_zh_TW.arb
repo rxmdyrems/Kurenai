@@ -508,7 +508,7 @@
 	"cardsFadeInAsYouScroll": "捲動時卡片淡入",
 	"animationStyle": "動畫風格",
 	"turnOffMaterialYouToPickAColourYourself": "關閉 Material You 後可自選顏色",
-	"downloadsKurenai": "下載 › Kurenai",
+	"downloadsKurenai": "下載 › 斬月",
 	"removableDrive": "可移除磁碟",
 	"chooseFolder": "選擇資料夾…",
 	"resetToDefault": "恢復預設",
@@ -827,7 +827,7 @@
 	"addNovelRepo": "新增小說儲庫",
 	"removeRepository": "移除儲庫",
 	"noSourcesInThisRepo": "此儲庫中沒有來源。",
-	"zangetsuProviders": "Kurenai 擴充套件",
+	"kurenaiProviders": "Kurenai 擴充套件",
 	"addRepo": "新增儲庫",
 	"noProvidersInstalled": "尚未安裝擴充套件。",
 	"noSourcesInThisRepoYet": "此儲庫中還沒有來源。",
@@ -1722,7 +1722,7 @@
 		}
 	},
 	"cloudBackupFailed": "雲端備份失敗。請檢查您的網路連線是否正常—如果備份持續失敗，則可能是雲端備份儲存尚未設定完成。",
-	"savedToDownloadsKurenai": "已儲存至下載 › Kurenai",
+	"savedToDownloadsKurenai": "已儲存至下載 › 斬月",
 	"restoreFailed": "恢復失敗： {error}",
 	"@restoreFailed": {
 		"placeholders": {
@@ -1906,7 +1906,7 @@
 	"aniyomi": "阿尼約米",
 	"mihon": "米洪",
 	"lnreader": "LNReader",
-	"zangetsu": "Kurenai",
+	"kurenai": "斬月",
 	"cloudStream": "雲端",
 	"installedCount": "已安裝{count} ",
 	"@installedCount": {

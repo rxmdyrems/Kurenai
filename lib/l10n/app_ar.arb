@@ -852,7 +852,7 @@
 	"addNovelRepo": "إضافة مستودع روايات",
 	"removeRepository": "إزالة المستودع",
 	"noSourcesInThisRepo": "لا توجد مصادر في هذا المستودع.",
-	"zangetsuProviders": "مزوّدات Kurenai",
+	"kurenaiProviders": "مزوّدات Kurenai",
 	"addRepo": "إضافة مستودع",
 	"noProvidersInstalled": "لا توجد مزوّدات مثبّتة.",
 	"noSourcesInThisRepoYet": "لا توجد مصادر في هذا المستودع بعد.",
@@ -1979,7 +1979,7 @@
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"lnreader": "LNReader",
-	"zangetsu": "Kurenai",
+	"kurenai": "Kurenai",
 	"cloudStream": "CloudStream",
 	"installedCount": "{count} مثبَّتة",
 	"@installedCount": {

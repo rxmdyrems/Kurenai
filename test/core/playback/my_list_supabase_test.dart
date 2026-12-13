@@ -3,14 +3,14 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/playback/my_list.dart';
-import 'package:watch_app/core/playback/series_groups.dart';
-import 'package:watch_app/core/playback/list_status_store.dart';
-import 'package:watch_app/core/prefs/list_sort.dart';
-import 'package:watch_app/core/supabase/supabase_service.dart';
-import 'package:watch_app/features/home/cubit/my_list_cubit.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/playback/my_list.dart';
+import 'package:kurenai/core/playback/series_groups.dart';
+import 'package:kurenai/core/playback/list_status_store.dart';
+import 'package:kurenai/core/prefs/list_sort.dart';
+import 'package:kurenai/core/supabase/supabase_service.dart';
+import 'package:kurenai/features/home/cubit/my_list_cubit.dart';
 
 class _FakeSeriesGroupStore implements SeriesGroupStore {
   @override

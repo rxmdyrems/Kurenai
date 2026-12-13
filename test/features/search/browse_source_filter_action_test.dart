@@ -5,12 +5,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart' show sl;
-import 'package:watch_app/core/models/home_section.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
-import 'package:watch_app/features/search/browse_source_screen.dart';
+import 'package:kurenai/core/di/injector.dart' show sl;
+import 'package:kurenai/core/models/home_section.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/core/state/active_source_cubit.dart';
+import 'package:kurenai/features/search/browse_source_screen.dart';
 
 class _FakeRepo implements SourceRepository {
   @override
@@ -40,7 +40,7 @@ class _FakeRepo implements SourceRepository {
   String? languageFor(String sourceId) => null;
 }
 
-/// [ProviderManager] with no Zangetsu (JS) providers loaded: the source
+/// [ProviderManager] with no Kurenai (JS) providers loaded: the source
 /// settings check asks it about any id that is not an extension's.
 class _NoJsProviders implements ProviderManager {
   @override
@@ -51,8 +51,8 @@ class _NoJsProviders implements ProviderManager {
 }
 
 void main() {
-  const mihonChannel = MethodChannel('zangetsu/mihon');
-  const aniChannel = MethodChannel('zangetsu/aniyomi');
+  const mihonChannel = MethodChannel('kurenai/mihon');
+  const aniChannel = MethodChannel('kurenai/aniyomi');
 
   Widget harness(Widget child) => MaterialApp(home: child);
 

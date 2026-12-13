@@ -8,9 +8,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/features/home/my_list_screen.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/features/home/my_list_screen.dart';
+import 'package:kurenai/l10n/app_localizations.dart';
 
 AppLocalizations get _l10n =>
     lookupAppLocalizations(const Locale('en'));

@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/stremio/stremio_link_session.dart';
-import 'package:watch_app/core/stremio/stremio_ref.dart';
-import 'package:watch_app/core/stremio/stremio_stream_mapping.dart';
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/stremio/stremio_link_session.dart';
+import 'package:kurenai/core/stremio/stremio_ref.dart';
+import 'package:kurenai/core/stremio/stremio_stream_mapping.dart';
+import 'package:kurenai_source_bridge/stremio.dart';
 
 const _ref = StremioRef(
   installationId: 'addon-a',

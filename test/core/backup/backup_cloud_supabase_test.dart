@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/backup/backup_cloud.dart';
-import 'package:watch_app/core/supabase/supabase_service.dart';
+import 'package:kurenai/core/backup/backup_cloud.dart';
+import 'package:kurenai/core/supabase/supabase_service.dart';
 
 /// In-memory fake for [BackupRemote] so [BackupCloud] can be tested without a
 /// live Supabase project.

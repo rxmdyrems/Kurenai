@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/discord/discord_rpc.dart';
-import 'package:watch_app/features/settings/discord_settings_screen.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/discord/discord_rpc.dart';
+import 'package:kurenai/features/settings/discord_settings_screen.dart';
 
 class _Discord extends DiscordRpc {
   _Discord() : super(Dio());

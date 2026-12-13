@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/ui/route_observer.dart';
+import 'package:kurenai/core/ui/route_observer.dart';
 
 class _Aware with RouteAware {
   final events = <String>[];

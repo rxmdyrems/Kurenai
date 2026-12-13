@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/platform/trusted_certificates.dart';
+import 'package:kurenai/core/platform/trusted_certificates.dart';
 import '../../support/ephemeral_tls_certificates.dart';
 
 /// Supplies a local test CA without modifying the production certificate bundle.

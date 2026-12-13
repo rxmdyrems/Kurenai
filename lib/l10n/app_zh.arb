@@ -508,7 +508,7 @@
 	"cardsFadeInAsYouScroll": "滚动时卡片淡入",
 	"animationStyle": "动画风格",
 	"turnOffMaterialYouToPickAColourYourself": "关闭 Material You 后可自选颜色",
-	"downloadsKurenai": "下载 › Kurenai",
+	"downloadsKurenai": "下载 › 斩月",
 	"removableDrive": "可移动存储",
 	"chooseFolder": "选择文件夹…",
 	"resetToDefault": "恢复默认",
@@ -827,7 +827,7 @@
 	"addNovelRepo": "添加小说仓库",
 	"removeRepository": "移除仓库",
 	"noSourcesInThisRepo": "此仓库中没有来源。",
-	"zangetsuProviders": "Kurenai 扩展",
+	"kurenaiProviders": "Kurenai 扩展",
 	"addRepo": "添加仓库",
 	"noProvidersInstalled": "尚未安装扩展。",
 	"noSourcesInThisRepoYet": "此仓库中还没有来源。",
@@ -1722,7 +1722,7 @@
 		}
 	},
 	"cloudBackupFailed": "云备份失败。请检查您的网络连接是否正常——如果备份持续失败，则可能是云备份存储尚未设置完成。",
-	"savedToDownloadsKurenai": "已保存至下载 › Kurenai",
+	"savedToDownloadsKurenai": "已保存至下载 › 斩月",
 	"restoreFailed": "恢复失败： {error}",
 	"@restoreFailed": {
 		"placeholders": {
@@ -1906,7 +1906,7 @@
 	"aniyomi": "阿尼约米",
 	"mihon": "米洪",
 	"lnreader": "LNReader",
-	"zangetsu": "Kurenai",
+	"kurenai": "斩月",
 	"cloudStream": "云流",
 	"installedCount": "已安装{count} ",
 	"@installedCount": {

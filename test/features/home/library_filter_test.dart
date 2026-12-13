@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/watch_status.dart';
-import 'package:watch_app/core/prefs/list_sort.dart';
-import 'package:watch_app/features/home/cubit/my_list_cubit.dart';
-import 'package:watch_app/features/home/library_filter.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/models/watch_status.dart';
+import 'package:kurenai/core/prefs/list_sort.dart';
+import 'package:kurenai/features/home/cubit/my_list_cubit.dart';
+import 'package:kurenai/features/home/library_filter.dart';
 
 MyListEntry _e(
   String title, {

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/features/player/player_engine_fallback.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/features/player/player_engine_fallback.dart';
 
 void main() {
   late PlayerEngineFallback fallback;

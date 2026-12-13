@@ -5,16 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cue/cue.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/download/chapter_download_store.dart';
-import 'package:watch_app/core/download/chapter_download.dart';
-import 'package:watch_app/core/download/chapter_downloader.dart';
-import 'package:watch_app/core/download/download_manager.dart';
-import 'package:watch_app/core/download/download_prefs.dart';
-import 'package:watch_app/core/download/download_record.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/features/downloads/downloads_screen.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/download/chapter_download_store.dart';
+import 'package:kurenai/core/download/chapter_download.dart';
+import 'package:kurenai/core/download/chapter_downloader.dart';
+import 'package:kurenai/core/download/download_manager.dart';
+import 'package:kurenai/core/download/download_prefs.dart';
+import 'package:kurenai/core/download/download_record.dart';
+import 'package:kurenai/core/playback/resume_store.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/features/downloads/downloads_screen.dart';
 
 class _Manager extends ChangeNotifier implements DownloadManager {
   final records = <DownloadRecord>[

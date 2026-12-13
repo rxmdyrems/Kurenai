@@ -25,7 +25,7 @@ import '../../core/nuvio/nuvio_models.dart';
 import '../../core/nuvio/nuvio_picker_rows.dart';
 import '../../core/zmode/zmode_module.dart';
 import '../../l10n/l10n.dart';
-import '../sources/zangetsu_sources_screen.dart';
+import '../sources/kurenai_sources_screen.dart';
 import '../sources/source_picker_row_actions.dart';
 import 'cubit/detail_cubit.dart';
 import 'cubit/source_select_cubit.dart';
@@ -104,7 +104,7 @@ class _MatchLineState extends State<MatchLine> {
       onChanged: (_) {},
       onInstallSources: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => const ZangetsuSourcesScreen(openToRepos: true),
+          builder: (_) => const KurenaiSourcesScreen(openToRepos: true),
         ),
       ),
     ).showPicker(
@@ -768,7 +768,7 @@ class _WrongTitleViewState extends State<_WrongTitleView> {
     onChanged: (_) {},
     onInstallSources: () => Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => const ZangetsuSourcesScreen(openToRepos: true),
+        builder: (_) => const KurenaiSourcesScreen(openToRepos: true),
       ),
     ),
   ).showPicker(context, onPick: (id) => cubit.setSource(id));

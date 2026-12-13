@@ -1,11 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/platform/android_mpv.dart';
+import 'package:kurenai/core/platform/android_mpv.dart';
 
 /// Verifies that Android's extracted ABI path reaches MediaKit unchanged.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('com.spyou.watch_app/device');
+  const channel = MethodChannel('com.rxmdyrems.kurenai/device');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 

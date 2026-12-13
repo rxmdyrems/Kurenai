@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/stremio/stremio_configuration_merge.dart';
+import 'package:kurenai/core/stremio/stremio_configuration_merge.dart';
 
 Map<String, dynamic> config(
   List<Map<String, dynamic>> items, {

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/nuvio/nuvio_models.dart';
+import 'package:kurenai/core/nuvio/nuvio_models.dart';
 
 void main() {
   group('normalizeNuvioManifestUrl', () {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/playback/skip_service.dart';
-import 'package:watch_app/features/player/next_up_helpers.dart';
-import 'package:watch_app/features/player/next_up_pill.dart';
+import 'package:kurenai/core/playback/skip_service.dart';
+import 'package:kurenai/features/player/next_up_helpers.dart';
+import 'package:kurenai/features/player/next_up_pill.dart';
 
 void main() {
   const min = 60000;

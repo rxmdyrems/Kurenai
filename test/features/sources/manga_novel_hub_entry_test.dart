@@ -1,16 +1,16 @@
-// Task E3 originally gave manga/novel sources their own "Zangetsu Manga" hub
+// Task E3 originally gave manga/novel sources their own "Kurenai Manga" hub
 // row and a "Manga & Novel" Settings entry. BOTH were later removed —
 // (and the Sozo Read recommended-repo suggestion, tested elsewhere) was
-// dropped: that Zangetsu JS reading-source row duplicated the still-live
+// dropped: that Kurenai JS reading-source row duplicated the still-live
 // Settings entry, and those JS sources are search-only (no popular/latest),
 // so selecting one left Home with nothing to render. The Settings entry
-// itself is unaffected and still opens the same scoped Zangetsu screen.
+// itself is unaffected and still opens the same scoped Kurenai screen.
 //
 // What's under test now:
-//  - ProvidersHubScreen (phone view) has no "Zangetsu Manga" row / section —
+//  - ProvidersHubScreen (phone view) has no "Kurenai Manga" row / section —
 //    the existing three streaming rows stay exactly as they are today, and
 //    the ACTIVE-badge exclusivity rule (a reading source must not badge the
-//    Zangetsu streaming row) still holds even with the dedicated row gone.
+//    Kurenai streaming row) still holds even with the dedicated row gone.
 //  - Settings → Sources no longer has a "Manga & Novel" entry.
 import 'dart:io';
 
@@ -20,27 +20,27 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/anilist/anilist_service.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/download/download_prefs.dart';
-import 'package:watch_app/core/mihon/mihon_manager.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/search_prefs.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/provider/provider_registry.dart';
-import 'package:watch_app/core/profiles/viewer_profile.dart';
-import 'package:watch_app/core/provider/provider_repo_registry.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
-import 'package:watch_app/core/supabase/supabase_service.dart';
-import 'package:watch_app/core/theme/theme_controller.dart';
-import 'package:watch_app/core/torrent/torrent_prefs.dart';
-import 'package:watch_app/core/tracker/mal_service.dart';
-import 'package:watch_app/core/tracker/simkl_service.dart';
-import 'package:watch_app/features/auth/auth_cubit.dart';
-import 'package:watch_app/features/settings/settings_screen.dart';
-import 'package:watch_app/features/sources/providers_hub_screen.dart';
-import 'package:watch_app/features/sources/zangetsu_sources_screen.dart';
+import 'package:kurenai/core/anilist/anilist_service.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/download/download_prefs.dart';
+import 'package:kurenai/core/mihon/mihon_manager.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/search_prefs.dart';
+import 'package:kurenai/core/provider/cloudstream_provider.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
+import 'package:kurenai/core/provider/provider_registry.dart';
+import 'package:kurenai/core/profiles/viewer_profile.dart';
+import 'package:kurenai/core/provider/provider_repo_registry.dart';
+import 'package:kurenai/core/state/active_source_cubit.dart';
+import 'package:kurenai/core/supabase/supabase_service.dart';
+import 'package:kurenai/core/theme/theme_controller.dart';
+import 'package:kurenai/core/torrent/torrent_prefs.dart';
+import 'package:kurenai/core/tracker/mal_service.dart';
+import 'package:kurenai/core/tracker/simkl_service.dart';
+import 'package:kurenai/features/auth/auth_cubit.dart';
+import 'package:kurenai/features/settings/settings_screen.dart';
+import 'package:kurenai/features/sources/providers_hub_screen.dart';
+import 'package:kurenai/features/sources/kurenai_sources_screen.dart';
 
 // ---------------------------------------------------------------------------
 // Shared fakes
@@ -74,7 +74,7 @@ class _FakeProviderRegistry implements ProviderRegistry {
   @override
   String? typeOf(String sourceId) => _types[sourceId];
 
-  // SourcesBloc (built when ZangetsuSourcesScreen is pushed) subscribes to
+  // SourcesBloc (built when KurenaiSourcesScreen is pushed) subscribes to
   // this on construction.
   @override
   Stream<BoxEvent> watch() => const Stream<BoxEvent>.empty();
@@ -137,28 +137,28 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // The dedicated "Zangetsu Manga" hub row and its MANGA & NOVEL section
+    // The dedicated "Kurenai Manga" hub row and its MANGA & NOVEL section
     // are gone — those JS reading sources are search-only, so selecting one
     // left Home with nothing to render. Reading sources are still reachable
     // through Settings → Manga & Novel (unaffected, tested elsewhere), just
     // not from this hub. Inverse assertion so the row can't silently
     // reappear.
-    testWidgets('has no Zangetsu Manga row or MANGA & NOVEL section', (
+    testWidgets('has no Kurenai Manga row or MANGA & NOVEL section', (
       tester,
     ) async {
       await pump(tester);
 
-      expect(find.text('Zangetsu Manga'), findsNothing);
+      expect(find.text('Kurenai Manga'), findsNothing);
       expect(find.text('MANGA & NOVEL'), findsNothing);
     });
 
-    testWidgets('the existing Zangetsu row is unchanged — same title, desc and '
+    testWidgets('the existing Kurenai row is unchanged — same title, desc and '
         'unfiltered total (reading sources still count toward it, as today)', (
       tester,
     ) async {
       await pump(tester);
 
-      expect(find.text('Zangetsu'), findsOneWidget);
+      expect(find.text('Kurenai'), findsOneWidget);
       expect(find.text('Built-in JS providers'), findsOneWidget);
       expect(find.text('3 sources'), findsOneWidget); // all 3, unfiltered
     });
@@ -176,7 +176,7 @@ void main() {
 
     // ── Fix round 1, finding 1: ACTIVE badge must be exclusive ────────────
     testWidgets(
-      'an anime active source badges the Zangetsu row (unchanged today)',
+      'an anime active source badges the Kurenai row (unchanged today)',
       (tester) async {
         sl.unregister<ActiveSourceCubit>();
         sl.registerSingleton<ActiveSourceCubit>(
@@ -184,23 +184,23 @@ void main() {
         );
         await pump(tester);
 
-        // Only row on screen in this (non-Android) test host is Zangetsu —
+        // Only row on screen in this (non-Android) test host is Kurenai —
         // CS/Aniyomi/Mihon are all Android-gated — so a single ACTIVE badge
-        // sitting right on Zangetsu's line is what "badges the Zangetsu row"
+        // sitting right on Kurenai's line is what "badges the Kurenai row"
         // reduces to here.
         expect(find.text('ACTIVE'), findsOneWidget);
         final activeY = tester.getTopLeft(find.text('ACTIVE')).dy;
-        final zangetsuY = tester.getTopLeft(find.text('Zangetsu')).dy;
-        expect((activeY - zangetsuY).abs(), lessThan(30));
+        final kurenaiY = tester.getTopLeft(find.text('Kurenai')).dy;
+        expect((activeY - kurenaiY).abs(), lessThan(30));
       },
     );
 
-    // The Zangetsu Manga row this used to compare against is gone, but the
+    // The Kurenai Manga row this used to compare against is gone, but the
     // rule it guarded is still live: a reading source active under the
-    // Zangetsu ecosystem must not badge the Zangetsu *streaming* row.
+    // Kurenai ecosystem must not badge the Kurenai *streaming* row.
     // (activeIsReading in providers_hub_screen.dart.)
     testWidgets(
-      'a manga active source does not badge the Zangetsu streaming row',
+      'a manga active source does not badge the Kurenai streaming row',
       (tester) async {
         sl.unregister<ActiveSourceCubit>();
         sl.registerSingleton<ActiveSourceCubit>(
@@ -216,15 +216,15 @@ void main() {
     );
 
     // scopeToReading is still live production behavior of
-    // ZangetsuSourcesScreen — just no longer reachable from this hub. It's
+    // KurenaiSourcesScreen — just no longer reachable from this hub. It's
     // still reachable from Settings → Manga & Novel (untouched), so this
     // pins the behavior directly rather than losing coverage of it.
     testWidgets(
-      'ZangetsuSourcesScreen(scopeToReading: true) scopes the Installed tab '
+      'KurenaiSourcesScreen(scopeToReading: true) scopes the Installed tab '
       'to reading providers, with a Show all escape hatch back to everything',
       (tester) async {
         await tester.pumpWidget(
-          const MaterialApp(home: ZangetsuSourcesScreen(scopeToReading: true)),
+          const MaterialApp(home: KurenaiSourcesScreen(scopeToReading: true)),
         );
         await tester.pumpAndSettle();
 
@@ -247,11 +247,11 @@ void main() {
     );
 
     testWidgets(
-      'tapping Zangetsu (unscoped) still shows every provider, no scoping UI',
+      'tapping Kurenai (unscoped) still shows every provider, no scoping UI',
       (tester) async {
         await pump(tester);
 
-        await tester.tap(find.text('Zangetsu'));
+        await tester.tap(find.text('Kurenai'));
         await tester.pumpAndSettle();
 
         expect(find.text('Anime One'), findsOneWidget);

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/features/home/tracker_switch_popup.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
+import 'package:kurenai/features/home/tracker_switch_popup.dart';
 
 class _FakeTracker extends ChangeNotifier implements Tracker {
   _FakeTracker(this._name, {this.viewerName, this.viewerAvatar});

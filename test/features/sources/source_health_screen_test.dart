@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/playback/search_source_prefs.dart';
-import 'package:watch_app/core/playback/source_health_store.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/features/sources/source_health_screen.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/playback/search_source_prefs.dart';
+import 'package:kurenai/core/playback/source_health_store.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/core/tv/tv_focusable.dart';
+import 'package:kurenai/features/sources/source_health_screen.dart';
 
 class _Repository implements SourceRepository {
   @override

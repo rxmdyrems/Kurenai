@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/download/download_record.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/features/downloads/downloaded_episode_playback.dart';
+import 'package:kurenai/core/download/download_record.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/features/downloads/downloaded_episode_playback.dart';
 
 void main() {
   const record = DownloadRecord(

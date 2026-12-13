@@ -5,10 +5,10 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/anilist/anilist_service.dart';
-import 'package:watch_app/core/mode/content_mode.dart';
-import 'package:watch_app/core/tracker/tracker.dart';
-import 'package:watch_app/features/home/cubit/tracker_list_cubit.dart';
+import 'package:kurenai/core/anilist/anilist_service.dart';
+import 'package:kurenai/core/mode/content_mode.dart';
+import 'package:kurenai/core/tracker/tracker.dart';
+import 'package:kurenai/features/home/cubit/tracker_list_cubit.dart';
 
 class _FakeAniList implements AniListService {
   final asked = <MediaKind>[];

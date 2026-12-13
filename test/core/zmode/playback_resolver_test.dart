@@ -3,18 +3,18 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/media_item.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/playback/source_health_store.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/zmode/match_store.dart';
-import 'package:watch_app/core/zmode/playback_resolver.dart';
-import 'package:watch_app/core/zmode/source_matcher.dart';
-import 'package:watch_app/core/zmode/source_score_store.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/core/zmode/zmode_source_prefs.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/media_item.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/playback/source_health_store.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/core/zmode/match_store.dart';
+import 'package:kurenai/core/zmode/playback_resolver.dart';
+import 'package:kurenai/core/zmode/source_matcher.dart';
+import 'package:kurenai/core/zmode/source_score_store.dart';
+import 'package:kurenai/core/zmode/zmode_ids.dart';
+import 'package:kurenai/core/zmode/zmode_source_prefs.dart';
 
 const _show = ZCanonical(ZKind.anime, 'mal:100');
 const _ep2 = 'zm://anime/mal:100/ep/2';
@@ -554,7 +554,7 @@ void main() {
     );
     final r = resolver(sources: src, matcher: matcher, preferred: 'src-a');
     await r.resolveForPlayback(_ep2, category: 'dub');
-    // Zangetsu JS and CloudStream sources key their episode list on this and
+    // Kurenai JS and CloudStream sources key their episode list on this and
     // quietly answer with sub when it is missing, which is why Dub never
     // played: the argument was never sent.
     expect(src.cats, contains('dub'));

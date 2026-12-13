@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/profiles/profile_picker_artwork.dart';
+import 'package:kurenai/core/profiles/profile_picker_artwork.dart';
 
 void main() {
   late Directory directory;
@@ -41,7 +41,7 @@ void main() {
 
     expect(
       first,
-      startsWith('https://avatars.zangetsu.online/profile-picker/'),
+      startsWith('https://avatars.kurenai.online/profile-picker/'),
     );
     expect(first, endsWith('/profile-picker/one.webp'));
     expect(second, endsWith('/profile-picker/two.jpg'));

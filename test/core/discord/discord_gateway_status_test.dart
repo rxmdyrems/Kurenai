@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/discord/discord_gateway.dart';
-import 'package:watch_app/core/discord/discord_presence.dart';
+import 'package:kurenai/core/discord/discord_gateway.dart';
+import 'package:kurenai/core/discord/discord_presence.dart';
 
 class _Gateway extends DiscordGateway {
   _Gateway() : super('test');

@@ -5,12 +5,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/discord/discord_rpc.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/playback/resume_store.dart';
-import 'package:watch_app/features/player/phone_playback_launch.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/discord/discord_rpc.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/resume_store.dart';
+import 'package:kurenai/features/player/phone_playback_launch.dart';
 
 class _Presence extends DiscordRpc {
   _Presence() : super(Dio());
@@ -61,7 +61,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  const channel = MethodChannel('zangetsu/phone_player');
+  const channel = MethodChannel('kurenai/phone_player');
   late Directory dir;
   late _Presence presence;
   late Completer<void> launched;

@@ -12,7 +12,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "server" / 
 
 
 @unittest.skipUnless(
-    os.environ.get("ZANGETSU_CONTENT_SEED_INTEGRATION") == "1",
+    os.environ.get("KURENAI_CONTENT_SEED_INTEGRATION") == "1",
     "requires disposable content seed databases",
 )
 class ContentSeedIntegrationTest(unittest.TestCase):

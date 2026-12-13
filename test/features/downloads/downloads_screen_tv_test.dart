@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/download/download_manager.dart';
-import 'package:watch_app/core/download/download_record.dart';
-import 'package:watch_app/core/models/episode.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/features/downloads/downloads_screen.dart' show DownloadTile;
-import 'package:watch_app/features/downloads/downloads_screen_tv.dart';
+import 'package:kurenai/core/download/download_manager.dart';
+import 'package:kurenai/core/download/download_record.dart';
+import 'package:kurenai/core/models/episode.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai/core/tv/tv_focusable.dart';
+import 'package:kurenai/features/downloads/downloads_screen.dart' show DownloadTile;
+import 'package:kurenai/features/downloads/downloads_screen_tv.dart';
 
 // ── Minimal fakes ─────────────────────────────────────────────────────────────
 

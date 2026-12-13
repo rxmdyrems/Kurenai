@@ -852,7 +852,7 @@
 	"addNovelRepo": "Roman deposu ekle",
 	"removeRepository": "Depoyu kaldır",
 	"noSourcesInThisRepo": "Bu depoda kaynak yok.",
-	"zangetsuProviders": "Kurenai sağlayıcıları",
+	"kurenaiProviders": "Kurenai sağlayıcıları",
 	"addRepo": "Depo ekle",
 	"noProvidersInstalled": "Kurulu sağlayıcı yok.",
 	"noSourcesInThisRepoYet": "Bu depoda henüz kaynak yok.",
@@ -1978,7 +1978,7 @@
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"lnreader": "LNReader",
-	"zangetsu": "Kurenai",
+	"kurenai": "Kurenai",
 	"cloudStream": "CloudStream",
 	"installedCount": "{count} kurulu",
 	"@installedCount": {

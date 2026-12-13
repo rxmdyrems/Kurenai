@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/mangayomi/mangayomi_provider.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/models/video_source.dart';
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:kurenai/core/mangayomi/mangayomi_provider.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/models/video_source.dart';
+import 'package:kurenai_source_bridge/kurenai_source_bridge.dart';
 
 void main() {
   final source = MangayomiSource(

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/features/onboarding/onboarding_screen.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/features/onboarding/onboarding_screen.dart';
 
 // First run: a short logo moment, then the account screen (sign in or
 // continue without an account), then hand-off to the profile picker. Here no

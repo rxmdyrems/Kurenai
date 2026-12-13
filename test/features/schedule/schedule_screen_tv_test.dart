@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/playback/my_list.dart';
-import 'package:watch_app/core/schedule/airing_service.dart';
-import 'package:watch_app/core/schedule/coming_soon_service.dart';
-import 'package:watch_app/core/schedule/schedule_models.dart';
-import 'package:watch_app/core/tv/tv_focusable.dart';
-import 'package:watch_app/features/schedule/schedule_cubit.dart';
-import 'package:watch_app/features/schedule/schedule_screen_tv.dart';
-import 'package:watch_app/l10n/app_localizations.dart';
+import 'package:kurenai/core/playback/my_list.dart';
+import 'package:kurenai/core/schedule/airing_service.dart';
+import 'package:kurenai/core/schedule/coming_soon_service.dart';
+import 'package:kurenai/core/schedule/schedule_models.dart';
+import 'package:kurenai/core/tv/tv_focusable.dart';
+import 'package:kurenai/features/schedule/schedule_cubit.dart';
+import 'package:kurenai/features/schedule/schedule_screen_tv.dart';
+import 'package:kurenai/l10n/app_localizations.dart';
 
 class _StubCubit extends ScheduleCubit {
   _StubCubit(super.a, super.b, super.c, ScheduleState seed) { emit(seed); }

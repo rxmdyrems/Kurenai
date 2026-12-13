@@ -6,17 +6,17 @@
 // than throwing, mirroring HomeCubit's own fallback for the same reason).
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/error/exceptions.dart';
-import 'package:watch_app/core/lnreader/novel_cloudflare.dart';
-import 'package:watch_app/core/metadata/metadata_enrichment.dart';
-import 'package:watch_app/core/models/media_detail.dart';
-import 'package:watch_app/core/models/provider_info.dart';
-import 'package:watch_app/core/playback/title_prefs.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/features/detail/cubit/detail_cubit.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/error/exceptions.dart';
+import 'package:kurenai/core/lnreader/novel_cloudflare.dart';
+import 'package:kurenai/core/metadata/metadata_enrichment.dart';
+import 'package:kurenai/core/models/media_detail.dart';
+import 'package:kurenai/core/models/provider_info.dart';
+import 'package:kurenai/core/playback/title_prefs.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/features/detail/cubit/detail_cubit.dart';
 import 'package:dio/dio.dart';
-import 'package:watch_app/core/models/media_extras.dart';
+import 'package:kurenai/core/models/media_extras.dart';
 
 class _FakeTitlePrefs extends TitlePrefsStore {
   @override

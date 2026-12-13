@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/di/injector.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/ui/settings_widgets.dart';
-import 'package:watch_app/features/settings/buffer_cache_screen.dart';
+import 'package:kurenai/core/di/injector.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/ui/settings_widgets.dart';
+import 'package:kurenai/features/settings/buffer_cache_screen.dart';
 
 class _Prefs extends PlaybackPrefs {
   bool nativeEnabled = false;
@@ -54,7 +54,7 @@ class _Prefs extends PlaybackPrefs {
 }
 
 void main() {
-  const channel = MethodChannel('zangetsu/phone_player');
+  const channel = MethodChannel('kurenai/phone_player');
   late _Prefs prefs;
   final calls = <String>[];
   setUp(() async {

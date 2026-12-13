@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/zmode/match_store.dart';
-import 'package:watch_app/core/zmode/zmode_source_prefs.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
+import 'package:kurenai/core/zmode/match_store.dart';
+import 'package:kurenai/core/zmode/zmode_source_prefs.dart';
+import 'package:kurenai/core/zmode/zmode_ids.dart';
 
 void main() {
   late ZSourcePrefs prefs;

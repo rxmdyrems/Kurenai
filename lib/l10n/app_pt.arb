@@ -852,7 +852,7 @@
 	"addNovelRepo": "Adicionar repo de novelas",
 	"removeRepository": "Remover repositório",
 	"noSourcesInThisRepo": "Nenhuma fonte neste repo.",
-	"zangetsuProviders": "Provedores do Kurenai",
+	"kurenaiProviders": "Provedores do Kurenai",
 	"addRepo": "Adicionar repo",
 	"noProvidersInstalled": "Nenhum provedor instalado.",
 	"noSourcesInThisRepoYet": "Ainda não há fontes neste repo.",
@@ -1979,7 +1979,7 @@
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"lnreader": "LNReader",
-	"zangetsu": "Kurenai",
+	"kurenai": "Kurenai",
 	"cloudStream": "CloudStream",
 	"installedCount": "{count} instaladas",
 	"@installedCount": {

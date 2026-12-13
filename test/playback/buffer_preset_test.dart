@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
 
 void main() {
   group('buffer presets', () {

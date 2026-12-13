@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/ui/liquid_nav_glass.dart';
+import 'package:kurenai/core/ui/liquid_nav_glass.dart';
 
 void main() {
   test('zero shading preserves the current glass settings', () {

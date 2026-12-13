@@ -3,13 +3,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
-import 'package:watch_app/core/backup/backup_cloud.dart';
-import 'package:watch_app/core/playback/category_store.dart';
-import 'package:watch_app/core/playback/my_list.dart';
-import 'package:watch_app/core/profiles/viewer_profile.dart';
-import 'package:watch_app/core/reading/read_history.dart';
-import 'package:watch_app/core/supabase/cloud_postgrest.dart';
-import 'package:watch_app/core/supabase/supabase_service.dart';
+import 'package:kurenai/core/backup/backup_cloud.dart';
+import 'package:kurenai/core/playback/category_store.dart';
+import 'package:kurenai/core/playback/my_list.dart';
+import 'package:kurenai/core/profiles/viewer_profile.dart';
+import 'package:kurenai/core/reading/read_history.dart';
+import 'package:kurenai/core/supabase/cloud_postgrest.dart';
+import 'package:kurenai/core/supabase/supabase_service.dart';
 
 /// Every remote that can be routed to the VPS must send the Supabase access
 /// token and hit the VPS path, not the Supabase one.

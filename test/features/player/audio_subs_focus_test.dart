@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/player_screen.dart';
+import 'package:kurenai/features/player/player_screen.dart';
 
 void main() {
   group('audio/subs sheet focus', () {

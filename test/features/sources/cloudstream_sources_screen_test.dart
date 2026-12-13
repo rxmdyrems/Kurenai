@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:watch_app/core/app_mode.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
-import 'package:watch_app/features/sources/cloudstream_sources_screen.dart';
+import 'package:kurenai/core/app_mode.dart';
+import 'package:kurenai/core/provider/cloudstream_provider.dart';
+import 'package:kurenai/core/state/active_source_cubit.dart';
+import 'package:kurenai/features/sources/cloudstream_sources_screen.dart';
 
 class _Manager extends CloudStreamManager {
   final groups = [

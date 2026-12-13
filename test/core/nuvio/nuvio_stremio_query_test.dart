@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/nuvio/nuvio_models.dart';
-import 'package:watch_app/core/nuvio/nuvio_stremio_query.dart';
-import 'package:watch_app/core/stremio/stremio_ref.dart';
+import 'package:kurenai/core/nuvio/nuvio_models.dart';
+import 'package:kurenai/core/nuvio/nuvio_stremio_query.dart';
+import 'package:kurenai/core/stremio/stremio_ref.dart';
 
 StremioRef ref(String id, {String type = 'movie', String? video}) => StremioRef(
   installationId: 'fixture',

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/auth/auth_connection_screen.dart';
+import 'package:kurenai/features/auth/auth_connection_screen.dart';
 
 void main() {
   Future<void> show(

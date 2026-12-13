@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/download/hls_download_journal.dart';
+import 'package:kurenai/core/download/hls_download_journal.dart';
 
 void main() {
   late Directory directory;

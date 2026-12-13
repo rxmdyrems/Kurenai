@@ -2705,7 +2705,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noSourcesInThisRepo => 'Nessuna sorgente in questo repo.';
 
   @override
-  String get zangetsuProviders => 'Provider Kurenai';
+  String get kurenaiProviders => 'Provider Kurenai';
 
   @override
   String get addRepo => 'Aggiungi repo';
@@ -4400,7 +4400,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Kurenai';
+  String get kurenai => 'Kurenai';
 
   @override
   String get cloudStream => 'Flusso di nuvole';

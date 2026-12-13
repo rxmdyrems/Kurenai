@@ -11,14 +11,14 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/playback/playback_prefs.dart';
-import 'package:watch_app/core/provider/cf_solve_needed.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
-import 'package:watch_app/core/repository/source_repository.dart';
-import 'package:watch_app/core/state/active_source_cubit.dart';
+import 'package:kurenai/core/playback/playback_prefs.dart';
+import 'package:kurenai/core/provider/cf_solve_needed.dart';
+import 'package:kurenai/core/provider/cloudstream_provider.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
+import 'package:kurenai/core/repository/source_repository.dart';
+import 'package:kurenai/core/state/active_source_cubit.dart';
 
-const _channel = MethodChannel('zangetsu/cloudstream');
+const _channel = MethodChannel('kurenai/cloudstream');
 
 /// Installs one CS source ("cs:Test") with [cachedMainUrl] as the value
 /// captured at listing time — the same shape `installedApis()` sends and

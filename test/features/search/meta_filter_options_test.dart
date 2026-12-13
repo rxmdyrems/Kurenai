@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/zmode/metadata_filters.dart';
-import 'package:watch_app/core/zmode/zmode_ids.dart';
-import 'package:watch_app/features/search/meta_filter_options.dart';
+import 'package:kurenai/core/zmode/metadata_filters.dart';
+import 'package:kurenai/core/zmode/zmode_ids.dart';
+import 'package:kurenai/features/search/meta_filter_options.dart';
 
 /// Builds the filter rows for [kind] and [filters] inside a real context.
 Future<List<MetaFilterGroup>> _groups(

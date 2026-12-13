@@ -33,7 +33,7 @@ class BufferCacheScreen extends StatefulWidget {
 }
 
 class _BufferCacheScreenState extends State<BufferCacheScreen> {
-  static const _channel = MethodChannel('zangetsu/phone_player');
+  static const _channel = MethodChannel('kurenai/phone_player');
   PlaybackPrefs get _prefs => sl<PlaybackPrefs>();
   late double _diskGb = _prefs.phoneDiskCacheGb.toDouble();
   int _nativeLimitMb = 0;

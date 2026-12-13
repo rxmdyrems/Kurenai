@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/theme/app_colors.dart';
-import 'package:watch_app/features/player/wavy_seekbar.dart';
+import 'package:kurenai/core/theme/app_colors.dart';
+import 'package:kurenai/features/player/wavy_seekbar.dart';
 
 void _paintWithRecorder(WavySeekbarPainter painter, Size size) {
   final recorder = ui.PictureRecorder();

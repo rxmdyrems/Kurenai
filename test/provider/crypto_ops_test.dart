@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/provider/crypto_ops.dart';
+import 'package:kurenai/core/provider/crypto_ops.dart';
 
 void main() {
   test('sha256Hex matches the AllAnime key vector', () {
@@ -18,6 +18,6 @@ void main() {
       counterHex: 'aabbccddeeff00112233445566778899',
       data: Uint8List.fromList(data),
     );
-    expect(out, 'hello-watch_app-aes-ctr');
+    expect(out, 'hello-kurenai-aes-ctr');
   });
 }

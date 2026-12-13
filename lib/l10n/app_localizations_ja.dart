@@ -1569,7 +1569,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '自分で色を選ぶには Material You をオフ';
 
   @override
-  String get downloadsKurenai => 'ダウンロード › Kurenai';
+  String get downloadsKurenai => 'ダウンロード › 斬月';
 
   @override
   String get removableDrive => 'リムーバブルドライブ';
@@ -2631,7 +2631,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noSourcesInThisRepo => 'このリポジトリにソースはありません。';
 
   @override
-  String get zangetsuProviders => 'Kurenai プロバイダー';
+  String get kurenaiProviders => 'Kurenai プロバイダー';
 
   @override
   String get addRepo => 'リポジトリを追加';
@@ -4049,7 +4049,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'クラウドバックアップに失敗しました。インターネット接続を確認してください。繰り返し失敗する場合は、クラウドバックアップストアがまだ設定されていない可能性があります。';
 
   @override
-  String get savedToDownloadsKurenai => 'ダウンロードに保存済み › Kurenai';
+  String get savedToDownloadsKurenai => 'ダウンロードに保存済み › 斬月';
 
   @override
   String restoreFailed(String error) {
@@ -4287,7 +4287,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lnreader => 'LNリーダー';
 
   @override
-  String get zangetsu => 'Kurenai';
+  String get kurenai => '斬月';
 
   @override
   String get cloudStream => 'クラウドストリーム';

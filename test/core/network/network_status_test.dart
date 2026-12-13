@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/network/network_status.dart';
+import 'package:kurenai/core/network/network_status.dart';
 
 void main() {
   setUp(() {

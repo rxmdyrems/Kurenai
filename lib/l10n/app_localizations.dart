@@ -5152,11 +5152,11 @@ abstract class AppLocalizations {
   /// **'No sources in this repo.'**
   String get noSourcesInThisRepo;
 
-  /// No description provided for @zangetsuProviders.
+  /// No description provided for @kurenaiProviders.
   ///
   /// In en, this message translates to:
   /// **'Kurenai providers'**
-  String get zangetsuProviders;
+  String get kurenaiProviders;
 
   /// No description provided for @addRepo.
   ///
@@ -7870,11 +7870,11 @@ abstract class AppLocalizations {
   /// **'LNReader'**
   String get lnreader;
 
-  /// No description provided for @zangetsu.
+  /// No description provided for @kurenai.
   ///
   /// In en, this message translates to:
   /// **'Kurenai'**
-  String get zangetsu;
+  String get kurenai;
 
   /// No description provided for @cloudStream.
   ///

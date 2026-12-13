@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/tv/tv_keyboard_bridge.dart';
-import 'package:watch_app/core/tv/tv_text_field.dart';
-import 'package:watch_app/features/home/tv_search_input_screen.dart';
+import 'package:kurenai/core/tv/tv_keyboard_bridge.dart';
+import 'package:kurenai/core/tv/tv_text_field.dart';
+import 'package:kurenai/features/home/tv_search_input_screen.dart';
 
-const _companion = MethodChannel('zangetsu/companion');
+const _companion = MethodChannel('kurenai/companion');
 
 TvKeyboardBridge get _bridge => TvKeyboardBridge.instance;
 

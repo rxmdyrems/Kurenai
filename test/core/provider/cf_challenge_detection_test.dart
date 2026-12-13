@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/provider/provider_manager.dart';
+import 'package:kurenai/core/provider/provider_manager.dart';
 
 /// Both fixtures are real responses, captured 2026-09-14.
 ///

@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/features/player/subtitle_style.dart';
+import 'package:kurenai/features/player/subtitle_style.dart';
 
 void main() {
   testWidgets('multiline subtitles reach top, centre and bottom on any frame', (

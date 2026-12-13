@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:watch_app/core/tv/tv_viewport.dart';
+import 'package:kurenai/core/tv/tv_viewport.dart';
 
 void main() {
   testWidgets(

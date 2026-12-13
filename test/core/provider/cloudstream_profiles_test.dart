@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:watch_app/core/profiles/profile_scope.dart';
-import 'package:watch_app/core/profiles/profile_sources.dart';
-import 'package:watch_app/core/provider/cloudstream_provider.dart';
+import 'package:kurenai/core/profiles/profile_scope.dart';
+import 'package:kurenai/core/profiles/profile_sources.dart';
+import 'package:kurenai/core/provider/cloudstream_provider.dart';
 
 /// CloudStream per profile: plugin files are installed once, each profile has
 /// its own view and its own on/off switches.

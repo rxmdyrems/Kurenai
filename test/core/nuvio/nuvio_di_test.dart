@@ -3,10 +3,10 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:watch_app/core/nuvio/nuvio_bootstrap.dart';
-import 'package:watch_app/core/nuvio/nuvio_manager.dart';
-import 'package:watch_app/core/nuvio/nuvio_provider.dart';
-import 'package:watch_app/core/nuvio/nuvio_runtime.dart';
+import 'package:kurenai/core/nuvio/nuvio_bootstrap.dart';
+import 'package:kurenai/core/nuvio/nuvio_manager.dart';
+import 'package:kurenai/core/nuvio/nuvio_provider.dart';
+import 'package:kurenai/core/nuvio/nuvio_runtime.dart';
 
 class _Manager extends NuvioManager {
   _Manager() : super(dio: Dio());

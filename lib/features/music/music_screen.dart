@@ -87,16 +87,15 @@ class _MusicScreenState extends State<MusicScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final files = await FilePicker.pickFiles(
         type: FileType.audio,
         allowMultiple: true,
-        withData: false,
       );
-      if (result == null || !mounted) return;
+      if (!mounted || files.isEmpty) return;
       final existing = _tracks.map((track) => track.path).toSet();
       final additions = <_MusicTrack>[];
       var unavailable = 0;
-      for (final file in result.files) {
+      for (final file in files) {
         final path = file.path;
         if (path == null || path.isEmpty) {
           unavailable++;
@@ -260,7 +259,7 @@ class _MusicScreenState extends State<MusicScreen> {
                       children: [
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.library_music_rounded,
                               color: AppColors.accent,
                               size: 28,

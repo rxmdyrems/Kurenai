@@ -1252,6 +1252,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.3.1"
+  kurenai_source_bridge:
+    dependency: "direct main"
+    description:
+      path: "third_party/kurenai_source_bridge"
+      relative: true
+    source: path
+    version: "0.1.0"
   leak_tracker:
     dependency: transitive
     description:
@@ -2251,7 +2258,7 @@ packages:
     source: hosted
     version: "2.2.0"
   video_player:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: video_player
       sha256: "8c837b570dccb9ae6ff73d2e0b03c7e708bfefd3bd1194faa7f3e7f200dfc399"
@@ -2474,12 +2481,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.0"
-  kurenai_source_bridge:
-    dependency: "direct main"
-    description:
-      path: "third_party/kurenai_source_bridge"
-    source: path
-    version: "0.1.0"
 sdks:
   dart: ">=3.12.2 <4.0.0"
   flutter: ">=3.44.0"

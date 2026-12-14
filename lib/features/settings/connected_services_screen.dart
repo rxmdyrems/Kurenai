@@ -12,6 +12,7 @@ import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
 import '../auth/tv_tracker_connect_screen.dart';
+import 'settings_route.dart';
 import 'tracker_settings_screen.dart';
 
 typedef _TrackerRow = ({String id, String name, Tracker tracker});
@@ -38,6 +39,30 @@ class ConnectedServicesScreen extends StatefulWidget {
 }
 
 class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
+  Future<void> _open(Widget screen, {Rect? originRect}) async {
+    await pushSettingsRoute<void>(
+      context,
+      SettingsContainerExpandRoute<void>(
+        originRect: originRect,
+        builder: (_) => screen,
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Widget _serviceLogo(String id) {
+    return Container(
+      width: 34,
+      height: 34,
+      clipBehavior: Clip.antiAlias,
+      child: Image.asset(
+        'assets/icon/providers/$id.png',
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+      ),
+    );
+  }
+
   Future<void> _manageTracker(_TrackerRow row, BuildContext rowContext) async {
     final origin = settingsNavigatorOriginRect(rowContext);
     if (!widget.isTv) {

@@ -1,11 +1,34 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- The INTERNET permission is required for development. Specifically,
          the Flutter tool needs it to communicate with the running application
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Phone MAIN+LAUNCHER lives on MainActivity in the main manifest so
-         `flutter run` can parse it before any APK exists. Release strips that
-         filter (src/release/AndroidManifest.xml) so the activity-aliases stay
-         the only home-screen icons. -->
+         `flutter run` can find a launch activity. The Flutter tool reads only
+         <activity> elements, never <activity-alias>.
+
+         A debug install must still show ONE home-screen icon. The Crescent
+         alias is enabled in the main manifest, so without this override the
+         debug build shows two: MainActivity and the alias. Turn every alias
+         off for debug. MainActivity then carries the single icon, and the
+         Appearance picker still works because it switches aliases at runtime.
+
+         Release is unaffected: src/release/AndroidManifest.xml removes the
+         MainActivity filter and leaves one alias enabled. -->
+    <application>
+        <activity-alias
+            android:name=".MainActivityCrescent"
+            android:enabled="false"
+            tools:replace="android:enabled" />
+        <activity-alias
+            android:name=".MainActivityDefault"
+            android:enabled="false"
+            tools:replace="android:enabled" />
+        <activity-alias
+            android:name=".MainActivityClassic"
+            android:enabled="false"
+            tools:replace="android:enabled" />
+    </application>
 </manifest>

@@ -78,6 +78,13 @@ class AppIconService {
 
   bool get supported => isSupported();
 
+  /// Icon switching only works in a release build. Release strips
+  /// MainActivity's own launcher entry, so exactly one alias is live. Debug and
+  /// profile builds keep that entry (flutter run needs it), so enabling an
+  /// alias there puts a SECOND icon on the home screen. The picker is
+  /// read-only in those builds.
+  static bool get canSwitch => !kDebugMode && !kProfileMode;
+
   Box get _box => Hive.box(boxName);
 
   /// The selected icon id. Falls back to [defaultId] for anything unknown, so a

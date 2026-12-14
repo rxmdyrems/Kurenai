@@ -48,6 +48,11 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
             _blurb(context.l10n.appIconBlurb),
             const SizedBox(height: 10),
             _iconPicker(),
+            if (!AppIconService.canSwitch)
+              _blurb(
+                'Icon switching is off in this build. The release build can '
+                'change it.',
+              ),
           ],
 
           // ── Splash ────────────────────────────────────────────────────────
@@ -97,7 +102,7 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
   Widget _iconPicker() {
     final current = _iconActual ?? _icons.selectedId;
     return SizedBox(
-      height: 100,
+      height: _stripHeight(context, 104),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         // Same inset as SettingsCard's margin, so the row lines up with the
@@ -126,7 +131,7 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
   Widget _splashPicker() {
     final current = SplashStyle.selectedId;
     return SizedBox(
-      height: 112,
+      height: _stripHeight(context, 116),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -157,7 +162,8 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
   Widget _bannerPicker() {
     final current = BannerStyle.current.value;
     return SizedBox(
-      height: 118,
+      // Two text lines (label + blurb), so it grows twice as fast.
+      height: _stripHeight(context, 124, growth: 44),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -182,6 +188,9 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
   }
 
   Future<void> _pickIcon(AppIconOption o) async {
+    // Debug and profile builds keep MainActivity's launcher entry, so enabling
+    // an alias would show a second icon. Refuse instead of duplicating it.
+    if (!AppIconService.canSwitch) return;
     final ok = await AppDialog.confirm(
       context,
       title: context.l10n.useTheIcon(o.label),
@@ -193,6 +202,12 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
     if (mounted) setState(() {});
   }
 }
+
+/// Height of a horizontal picker strip. The label under each card is text, so
+/// the strip must grow with the user's font size or it overflows (3 px at the
+/// default size). 24 px covers one caption line's growth.
+double _stripHeight(BuildContext context, double base, {double growth = 24}) =>
+    base + (MediaQuery.textScalerOf(context).scale(1) - 1) * growth;
 
 /// A launcher-icon choice: preview, name, and a tick when it's the active one.
 /// Mirrors [_AccentCard]'s shape so the two pickers read as one screen.

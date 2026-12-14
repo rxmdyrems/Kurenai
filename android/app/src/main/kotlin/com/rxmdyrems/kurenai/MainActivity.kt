@@ -185,6 +185,28 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         applyIconAlias(keep.key)
     }
 
+    /// Debug and profile builds keep MainActivity's own launcher entry (flutter
+    /// run needs it), so any enabled alias would put a SECOND icon on the home
+    /// screen. The picker is read-only there, but a previous debug session may
+    /// already have enabled one — clear them all on launch.
+    private fun clearIconAliasesIfDebuggable() {
+        val debuggable =
+            (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!debuggable) return
+        for (cls in ICON_ALIASES.values) {
+            val name = ComponentName(this, cls)
+            if (packageManager.getComponentEnabledSetting(name) !=
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            ) {
+                packageManager.setComponentEnabledSetting(
+                    name,
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+            }
+        }
+    }
+
     companion object {
         private const val TAG = "SeekPreview"
         private const val EXT_PLAYER_REQUEST = 7001
@@ -216,6 +238,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         val engine = AudioServicePlugin.getFlutterEngine(this)
         super.onCreate(savedInstanceState)
         reconcileIconAliases()
+        clearIconAliasesIfDebuggable()
         setContentView(R.layout.activity_main)
         // Survives configuration changes / process death: re-attaching a second
         // fragment would spin up a second FlutterEngine and run the app twice.

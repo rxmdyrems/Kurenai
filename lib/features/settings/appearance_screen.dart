@@ -417,7 +417,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
             // and tapping one takes you back to picking by hand.
             opacity: ThemeController.materialYou ? 0.4 : 1,
             child: SizedBox(
-              height: 100,
+              height: _stripHeight(context, 104),
               child: SettingsSearchList(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -771,6 +771,12 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     if (mounted) setState(() {});
   }
 }
+
+/// Height of a horizontal picker strip. The label under each card is text, so
+/// the strip must grow with the user's font size or it overflows (3 px at the
+/// default size). 24 px covers one caption line's growth.
+double _stripHeight(BuildContext context, double base) =>
+    base + (MediaQuery.textScalerOf(context).scale(1) - 1) * 24;
 
 /// A single accent option, rendered as a mini app preview in that colour.
 class _AccentCard extends StatelessWidget {

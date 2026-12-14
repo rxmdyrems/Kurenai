@@ -267,60 +267,28 @@ class _OnbBrandPageState extends State<OnbBrandPage>
 
   @override
   Widget build(BuildContext context) {
+    // One brand element only. The wordmark already carries the lotus, so
+    // stacking the mascot and the bare mark on top of it repeated the same
+    // artwork three times.
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          OnbReveal(
-            active: widget.active,
-            child: Image.asset(
-              'assets/branding/kurenai/mascot/kurenai-mascot-full.png',
-              width: 132,
-              height: 132,
-              fit: BoxFit.contain,
-              semanticLabel: 'Kurenai kitsune mascot',
+      child: Center(
+        child: OnbReveal(
+          active: widget.active,
+          child: ScaleTransition(
+            scale: Tween(begin: 1.0, end: 1.04).animate(
+              CurvedAnimation(parent: _pulse, curve: Curves.easeInOut),
             ),
-          ),
-          const SizedBox(height: 8),
-          OnbReveal(
-            active: widget.active,
-            child: ScaleTransition(
-              scale: Tween(begin: 1.0, end: 1.05).animate(
-                CurvedAnimation(parent: _pulse, curve: Curves.easeInOut),
-              ),
-              child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.accent.withValues(alpha: 0.35),
-                      blurRadius: 60,
-                    ),
-                  ],
-                ),
-                child: Image.asset(
-                  'assets/icon/logo_mark.png',
-                  width: 96,
-                  height: 96,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          OnbReveal(
-            active: widget.active,
-            order: 1,
             child: FractionallySizedBox(
-              widthFactor: 0.62,
+              widthFactor: 0.72,
               child: Image.asset(
                 'assets/icon/wordmark.png',
                 fit: BoxFit.contain,
+                semanticLabel: 'Kurenai',
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -345,16 +313,16 @@ class _PageScroll extends StatelessWidget {
 class _LogoRow extends StatelessWidget {
   const _LogoRow();
 
+  /// The wordmark alone: it already contains the lotus, so pairing it with
+  /// the bare mark showed the same shape twice in one row.
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Image.asset('assets/icon/logo_mark.png', width: 40, height: 40),
-      const SizedBox(width: 10),
-      SizedBox(
-        width: 120,
-        child: Image.asset('assets/icon/wordmark.png', fit: BoxFit.contain),
-      ),
-    ],
+  Widget build(BuildContext context) => SizedBox(
+    width: 150,
+    child: Image.asset(
+      'assets/icon/wordmark.png',
+      fit: BoxFit.contain,
+      semanticLabel: 'Kurenai',
+    ),
   );
 }
 

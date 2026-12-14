@@ -15,19 +15,36 @@ import 'sync_math.dart';
 /// written only on create / episode-change / pause-stop anchor / host
 /// transfer / end (see [updateRoom]). No UI or player knowledge lives here.
 class WatchRoomService {
-  WatchRoomService(this._sb) {
-    // Subscribing a channel before the websocket is connected leaves its join
-    // stuck (this SDK doesn't re-send it on open). So we queue subscribes made
-    // while disconnected and flush them here, once the socket is actually up.
-    _c.realtime.onOpen(() {
-      final pending = List<String>.from(_pendingSubscribe);
-      _pendingSubscribe.clear();
-      for (final code in pending) {
-        _doSubscribe(code);
-      }
-    });
-  }
+  WatchRoomService(this._sb);
   final SupabaseService _sb;
+
+  // Set once the socket-open hook is attached. Registration is deferred out of
+  // the constructor on purpose: `Supabase.instance` is a late field, so reading
+  // the client before `Supabase.initialize()` throws
+  // `LateInitializationError` and used to abort the whole boot (a local-only
+  // launch with no cloud config never initializes it). Attached on first use
+  // instead, when a room is actually joined.
+  bool _openHooked = false;
+
+  /// Subscribing a channel before the websocket is connected leaves its join
+  /// stuck (this SDK doesn't re-send it on open). So queue subscribes made while
+  /// disconnected and flush them once the socket is up.
+  void _hookSocketOpen() {
+    if (_openHooked) return;
+    try {
+      _c.realtime.onOpen(() {
+        final pending = List<String>.from(_pendingSubscribe);
+        _pendingSubscribe.clear();
+        for (final code in pending) {
+          _doSubscribe(code);
+        }
+      });
+      _openHooked = true;
+    } catch (_) {
+      // Supabase is not initialized (offline boot). Keep the flag unset so the
+      // next join retries the hook.
+    }
+  }
 
   SupabaseClient get _c => _sb.client;
 
@@ -58,6 +75,7 @@ class WatchRoomService {
   /// signed-in user's JWT first so RLS-filtered postgres_changes reach us.
   void _ensureJoined(String code) {
     if (!_subscribed.add(code)) return;
+    _hookSocketOpen();
     final ch = _channels[code];
     if (ch == null) return;
     final token = _c.auth.currentSession?.accessToken;

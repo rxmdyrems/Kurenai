@@ -70,6 +70,21 @@ def crop(im, pad=0.04):
     return out
 
 
+def center_visible(im, thresh=8):
+    """Centre the VISIBLE art on the canvas. Some masters carry a large patch of
+    near-invisible alpha (values <= 8) beside the artwork; cropping on full
+    alpha centres that patch instead, which pushed the lotus up and left in the
+    launcher icon. Faint pixels are dropped here."""
+    mask = im.split()[3].point(lambda v: 255 if v > thresh else 0)
+    bbox = mask.getbbox()
+    if bbox is None:
+        return im
+    vis = im.crop(bbox)
+    out = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    out.paste(vis, ((im.width - vis.width) // 2, (im.height - vis.height) // 2))
+    return out
+
+
 def fit(im, size, pad_ratio=0.0):
     """Scale into a transparent square canvas; pad_ratio is the total empty
     margin as a fraction of the canvas (used for launcher safe zones)."""
@@ -94,7 +109,7 @@ def save(im, rel, size=None):
     print('wrote', rel, im.size)
 
 
-mark = crop(load('branding/kurenai_logo_mark_2048.png'), 0.06)
+mark = center_visible(crop(load('branding/kurenai_logo_mark_2048.png'), 0.06), 200)
 wordmark = crop(load('branding/kurenai_wordmark_hd.png'), 0.05)
 app_logo = load('branding/kurenai_app_logo_2048.png')
 hero = crop(load('mascots/kurenai_mascot_hero_hd.png'), 0.015)

@@ -74,7 +74,6 @@ import '../../core/tv/tv_list_focusable.dart';
 import '../../core/ui/dock_visibility.dart';
 import '../../core/ui/team_section.dart';
 import '../auth/account_screen.dart';
-import 'contributors_screen.dart';
 import 'donate_screen.dart';
 import '../auth/auth_cubit.dart';
 import '../watch_together/ui/watch_party_lobby_screen.dart';
@@ -1393,7 +1392,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       keywords: 'logs share diagnostic debug bug report crash',
       onTap: _sendLogReport,
     ),
-    // About — a single destination holding the app info, contributors,
+    // About — a single destination holding the app info, developer credit,
     // project links, updates, beta toggle and support (so the section opens
     // straight to it — no nested "About" sub-page).
     _SettingsEntry(
@@ -1402,8 +1401,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       title: l10n.about,
       subtitle: 'v$kAppVersion',
       keywords:
-          'about version app info license developers credits team '
-          'contributors how it works guide '
+          'about version app info license developer credits '
+          'how it works guide '
           'check updates upgrade latest beta prerelease support donate coffee',
       onTapContext: (rowContext) => _push(
         const AboutSettingsScreen(),

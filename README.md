@@ -12,7 +12,13 @@ Third-party integrations can require their own user accounts, API registrations,
 
 ## Music
 
-The Music screen can play audio files selected from the device without uploading them or requiring an account. YouTube Music searches hand off to the official YouTube Music app or web player; Kurenai does not capture, download, cache, or extract YouTube audio.
+Music is a first-class destination (Home header → Music, or add it to the dock in Settings → Navigation). It has three parts:
+
+- **YouTube Music** — search songs, albums, playlists and artists, browse the music home shelves, and play audio inside Kurenai. The catalogue comes from YouTube Music's public web API (InnerTube, `WEB_REMIX`); no account or API key of your own is needed. Stream URLs are resolved fresh for each play and never stored.
+- **Listen together** — start a room from the current song or join one with a code. The host's play, pause, seek and track changes reach everyone in the room, and a late joiner starts on the same song and position. Rooms use the same Supabase Realtime transport as Watch Together, so both people need to be signed in.
+- **Device files** — play audio files from the phone without uploading them.
+
+The music player is Kurenai's own audio-only engine (the same mpv core as the video player). The YouTube Music client and the listen-together flow follow the approach used in [Huni.app](https://github.com/rxmdyrems/Huni.app), rebuilt for Flutter and Kurenai's design.
 
 ## Build and test
 
@@ -39,6 +45,29 @@ Kurenai's production launcher, wordmark, mascot, and lotus assets are maintained
 - Issues: [Kurenai issue tracker](https://github.com/rxmdyrems/Kurenai/issues)
 
 No separate website, privacy-policy URL, or support site has been configured.
+
+## Updates
+
+The app checks GitHub Releases at launch and from Settings → About → Check for updates. When a newer tag than the installed version exists, it shows the release notes and can download and install the APK.
+
+To publish an update, push a version tag:
+
+```sh
+git tag v2.3.8
+git push origin v2.3.8
+```
+
+`.github/workflows/release.yml` then builds the release APK and attaches it to a GitHub release. Add `KURENAI_SUPABASE_URL`, `KURENAI_SUPABASE_ANON_KEY` and `KURENAI_VPS_SYNC_URL` as repository secrets so the published APK has cloud login and sync.
+
+## Credits
+
+Kurenai is developed and maintained by **Remy Camiguel** ([@rxmdyrems](https://github.com/rxmdyrems)). The About screen credits him only.
+
+Upstream and community credit, kept here and in the source (see `NOTICE.md` and `lib/core/ui/team_section.dart`) rather than in the app UI:
+
+- **Krishna Vishwakarma (Spyou)** — author of the upstream Kurenai/Ketsuren codebase this app derives from.
+- **NeighborhoodNerd**, **Ombryal** — upstream contributors.
+- **Riyoc** — logo artwork.
 
 ## License and attribution
 

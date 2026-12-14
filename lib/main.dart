@@ -30,7 +30,6 @@ import 'core/stremio/stremio_sync.dart';
 import 'core/logging/app_logger.dart';
 import 'core/logging/crash_reports.dart';
 import 'core/platform/apple_tv.dart';
-import 'core/platform/android_mpv.dart';
 import 'core/platform/trusted_certificates.dart';
 import 'core/notify/cs_notify.dart';
 import 'core/notify/notification_service.dart';
@@ -70,6 +69,7 @@ import 'core/network/network_status.dart';
 import 'core/ui/global_messenger.dart';
 import 'core/theme/theme_repaint_observer.dart';
 import 'features/auth/auth_cubit.dart';
+import 'features/auth/auth_screens.dart' show ResetPasswordScreen;
 import 'features/home/cubit/home_cubit.dart';
 import 'features/onboarding/boot_error_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
@@ -921,6 +921,18 @@ class _WatchAppState extends State<WatchApp> with WidgetsBindingObserver {
   /// local cache on logout. Boot-time restore uses [_run] and [_syncBootCloud].
   Future<void> _onAuthChange(BuildContext context, AuthState state) async {
     if (!Environment.cloudServicesConfigured) return;
+    // A recovery link signed the user in: ask for the new password on top of
+    // whatever is on screen. Post-frame so the navigator exists on a cold
+    // launch straight from the email link.
+    if (state.recoveryPending) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final nav = rootNavigatorKey.currentState;
+        if (nav == null) return;
+        nav.push(
+          MaterialPageRoute<void>(builder: (_) => const ResetPasswordScreen()),
+        );
+      });
+    }
     if (state.status == AuthStatus.authenticated) {
       await sl<ViewerProfileStore>().loadForUser(
         displayName: state.displayName,
@@ -1188,7 +1200,8 @@ class _WatchAppState extends State<WatchApp> with WidgetsBindingObserver {
         BlocProvider<AuthCubit>.value(value: sl<AuthCubit>()),
       ],
       child: BlocListener<AuthCubit, AuthState>(
-        listenWhen: (p, c) => p.status != c.status,
+        listenWhen: (p, c) =>
+            p.status != c.status || p.recoveryPending != c.recoveryPending,
         listener: _onAuthChange,
         child: app,
       ),

@@ -5,8 +5,13 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 
-/// A person on the Contributors page — a curated core member with a role, or a
-/// community contributor auto-pulled from the repo's GitHub contributors.
+/// Source-code credits for Kurenai. These are NOT shown in the app: the About
+/// screen credits only the current developer (Remy Camiguel). The upstream
+/// authors and contributors are credited here and in README.md to preserve
+/// attribution under the project's license.
+///
+/// A person on the credits list — a curated core member with a role, or a
+/// community contributor.
 class TeamMember {
   const TeamMember({
     required this.name,

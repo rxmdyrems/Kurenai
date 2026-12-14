@@ -48,11 +48,6 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
             _blurb(context.l10n.appIconBlurb),
             const SizedBox(height: 10),
             _iconPicker(),
-            if (!AppIconService.canSwitch)
-              _blurb(
-                'Icon switching is off in this build. The release build can '
-                'change it.',
-              ),
           ],
 
           // ── Splash ────────────────────────────────────────────────────────
@@ -188,9 +183,6 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
   }
 
   Future<void> _pickIcon(AppIconOption o) async {
-    // Debug and profile builds keep MainActivity's launcher entry, so enabling
-    // an alias would show a second icon. Refuse instead of duplicating it.
-    if (!AppIconService.canSwitch) return;
     final ok = await AppDialog.confirm(
       context,
       title: context.l10n.useTheIcon(o.label),

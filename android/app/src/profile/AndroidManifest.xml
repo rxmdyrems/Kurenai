@@ -5,13 +5,21 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- See src/debug/AndroidManifest.xml. Profile builds keep the
-         Flutter-tool launcher filter on MainActivity, so every alias is off
-         and the home screen gets one icon. -->
+    <!-- See src/debug/AndroidManifest.xml: aliases carry the single launcher
+         entry, MainActivity's own filter is removed, so the icon picker works
+         here too. -->
     <application>
+        <activity
+            android:name=".MainActivity"
+            tools:node="merge">
+            <intent-filter tools:node="remove">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity-alias
             android:name=".MainActivityCrescent"
-            android:enabled="false"
+            android:enabled="true"
             tools:replace="android:enabled" />
         <activity-alias
             android:name=".MainActivityDefault"

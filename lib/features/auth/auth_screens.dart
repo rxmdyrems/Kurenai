@@ -248,6 +248,103 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Reset password (opened from the emailed recovery link)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Shown when a password-recovery link opened the app. Supabase has already
+/// signed the user in with a recovery session, so this only asks for the new
+/// password.
+class ResetPasswordScreen extends StatefulWidget {
+  const ResetPasswordScreen({super.key});
+
+  @override
+  State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
+}
+
+class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final password = _password.text;
+    if (password.length < 8) {
+      setState(() => _error = context.l10n.passwordMustBeAtLeast8Characters);
+      return;
+    }
+    if (password != _confirm.text) {
+      setState(() => _error = 'The two passwords do not match.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final err = await sl<AuthCubit>().updatePassword(password);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (err != null) {
+      setState(() => _error = err);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Password updated. You are signed in.')),
+    );
+    Navigator.of(context).maybePop();
+  }
+
+  void _cancel() {
+    sl<AuthCubit>().clearRecoveryPending();
+    Navigator.of(context).maybePop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _AuthScaffold(
+      title: context.l10n.resetPassword,
+      subtitle: 'Choose a new password for your account.',
+      children: [
+        _Field(
+          controller: _password,
+          hint: context.l10n.password8Characters,
+          icon: Icons.lock_outline,
+          obscure: true,
+        ),
+        const SizedBox(height: 12),
+        _Field(
+          controller: _confirm,
+          hint: 'Confirm new password',
+          icon: Icons.lock_outline,
+          obscure: true,
+        ),
+        const SizedBox(height: 20),
+        _SubmitBlock(
+          label: context.l10n.save,
+          busy: _busy,
+          error: _error,
+          onPressed: _save,
+        ),
+        const SizedBox(height: 10),
+        Center(
+          child: TextButton(
+            onPressed: _busy ? null : _cancel,
+            child: Text(context.l10n.cancel),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Signup
 // ─────────────────────────────────────────────────────────────────────────────
 

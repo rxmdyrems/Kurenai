@@ -5,22 +5,27 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Phone MAIN+LAUNCHER lives on MainActivity in the main manifest so
-         `flutter run` can find a launch activity. The Flutter tool reads only
-         <activity> elements, never <activity-alias>.
+    <!-- Debug builds use the SAME launcher model as release: the home-screen
+         entry is the activity-alias, and MainActivity's own MAIN+LAUNCHER
+         filter is removed from the merged manifest. That keeps exactly one
+         icon on the home screen AND lets the Appearance icon picker work in
+         debug/profile builds (it flips the aliases at runtime).
 
-         A debug install must still show ONE home-screen icon. The Crescent
-         alias is enabled in the main manifest, so without this override the
-         debug build shows two: MainActivity and the alias. Turn every alias
-         off for debug. MainActivity then carries the single icon, and the
-         Appearance picker still works because it switches aliases at runtime.
-
-         Release is unaffected: src/release/AndroidManifest.xml removes the
-         MainActivity filter and leaves one alias enabled. -->
+         The filter stays in the main manifest because the Flutter tool reads
+         that source file to find a launch activity for `flutter run`. Start
+         by component name or by alias both open MainActivity. -->
     <application>
+        <activity
+            android:name=".MainActivity"
+            tools:node="merge">
+            <intent-filter tools:node="remove">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity-alias
             android:name=".MainActivityCrescent"
-            android:enabled="false"
+            android:enabled="true"
             tools:replace="android:enabled" />
         <activity-alias
             android:name=".MainActivityDefault"

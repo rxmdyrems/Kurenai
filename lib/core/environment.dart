@@ -85,6 +85,16 @@ class Environment {
     defaultValue: '',
   );
 
+  /// Where Supabase sends the user after they tap the reset link. A build-time
+  /// page wins when one is configured; otherwise the app's own scheme brings
+  /// them straight back into Kurenai, where the new-password screen opens.
+  /// The same value must be listed under Authentication → URL Configuration →
+  /// Redirect URLs in the Supabase dashboard.
+  static String get passwordResetRedirect =>
+      passwordResetUrl.trim().isNotEmpty
+      ? passwordResetUrl.trim()
+      : '$trackerRedirectScheme://reset-password';
+
   /// Optional base of Kurenai's website (landing + reset + share pages).
   static const String siteBaseUrl = String.fromEnvironment(
     'KURENAI_SITE_BASE_URL',

@@ -42,6 +42,7 @@ import '../home/cubit/home_cubit.dart';
 import '../home/home_screen.dart';
 import '../home/my_list_screen.dart';
 import '../home/search_screen.dart';
+import '../music/music_screen.dart';
 import '../settings/settings_route.dart';
 import '../settings/settings_screen.dart';
 import 'dock_icons.dart';
@@ -407,6 +408,7 @@ class _RootShellState extends State<RootShell>
                     deferInactiveTabs ? _deferredHomePage : _homePage,
                   DockTab.search => _searchPage,
                   DockTab.myList => const MyListScreen(),
+                  DockTab.music => const MusicScreen(),
                   DockTab.profile => _profilePage,
                   // Both normally get pushed with a back button; as tabs they own the
                   // whole screen, so their own back affordance is suppressed.
@@ -1131,6 +1133,7 @@ class _FloatingDock extends StatelessWidget {
   DockTab.downloads => (Icons.download_outlined, Icons.download_rounded),
   DockTab.history => (Icons.history_outlined, Icons.history_rounded),
   DockTab.sources => (Icons.extension_outlined, Icons.extension_rounded),
+  DockTab.music => (Icons.music_note_outlined, Icons.music_note_rounded),
   _ => null,
 };
 

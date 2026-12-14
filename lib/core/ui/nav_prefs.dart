@@ -12,6 +12,7 @@ import 'package:kurenai/core/hive/safe_box.dart';
 enum DockTab {
   home('Home'),
   myList('My List'),
+  music('Music'),
   downloads('Downloads'),
   history('History'),
   sources('Sources'),

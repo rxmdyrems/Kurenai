@@ -40,6 +40,11 @@ Novel read-aloud
     Sam (Accenture non-binary voice), Apache-2.0
   espeak-ng data shipped with each voice, GPL-3.0
 
+Music (YouTube Music client and listen-together)
+  Approach and InnerTube request shape adapted from Huni.app (Remy Camiguel),
+  GPL-3.0, https://github.com/rxmdyrems/Huni.app
+  Playback uses the app's own audio-only mpv engine (see below).
+
 Android video engine
   spyou_mpv (Krishna Vishwakarma), GPL-3.0
   https://github.com/Spyou/Spyou-MPV

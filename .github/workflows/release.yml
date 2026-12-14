@@ -1,0 +1,62 @@
+name: Publish Kurenai release
+
+# Push a tag like v2.3.8 to publish an APK. The in-app updater reads
+# /releases/latest, compares the tag with the installed version and offers the
+# APK asset, so a tag is all it takes to notify every installed copy.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.7"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Cloud login/sync is compiled in only when the repository secrets exist.
+      # Without them the APK still builds and runs local-only.
+      - name: Build release APK
+        env:
+          KURENAI_ENABLE_DISCORD: "0"
+          SUPABASE_URL: ${{ secrets.KURENAI_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.KURENAI_SUPABASE_ANON_KEY }}
+          VPS_SYNC_URL: ${{ secrets.KURENAI_VPS_SYNC_URL }}
+        run: |
+          flutter build apk --release \
+            --dart-define=KURENAI_SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=KURENAI_SUPABASE_ANON_KEY="$SUPABASE_KEY" \
+            --dart-define=KURENAI_VPS_SYNC_URL="$VPS_SYNC_URL"
+
+      - name: Name the asset after the tag
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "dist/Kurenai-${GITHUB_REF_NAME}.apk"
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Kurenai-*.apk
+          generate_release_notes: true
+          fail_on_unmatched_files: true

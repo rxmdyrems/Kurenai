@@ -6,7 +6,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive/hive.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthException, UserAttributes;
+    show AuthChangeEvent, AuthException, UserAttributes;
 
 import '../../core/environment.dart';
 import '../../core/supabase/auth_user.dart';
@@ -24,6 +24,7 @@ class AuthState extends Equatable {
     this.busy = false,
     this.error,
     this.needsReconnect = false,
+    this.recoveryPending = false,
   });
 
   final AuthStatus status;
@@ -38,6 +39,11 @@ class AuthState extends Equatable {
   final bool needsReconnect;
   final String? error;
 
+  /// A password-recovery link opened the app and Supabase signed the user in
+  /// with a recovery session. The shell shows the "set a new password" screen
+  /// until it is cleared.
+  final bool recoveryPending;
+
   bool get isLoggedIn => status == AuthStatus.authenticated && user != null;
   String get displayName =>
       user?.name.isNotEmpty == true ? user!.name : (user?.email ?? '');
@@ -49,6 +55,7 @@ class AuthState extends Equatable {
     bool? busy,
     String? Function()? error,
     bool? needsReconnect,
+    bool? recoveryPending,
   }) => AuthState(
     status: status ?? this.status,
     user: user != null ? user() : this.user,
@@ -56,6 +63,7 @@ class AuthState extends Equatable {
     busy: busy ?? this.busy,
     error: error != null ? error() : this.error,
     needsReconnect: needsReconnect ?? this.needsReconnect,
+    recoveryPending: recoveryPending ?? this.recoveryPending,
   );
 
   @override
@@ -68,6 +76,7 @@ class AuthState extends Equatable {
     busy,
     error,
     needsReconnect,
+    recoveryPending,
   ];
 }
 
@@ -76,10 +85,59 @@ class AuthState extends Equatable {
 class AuthCubit extends Cubit<AuthState> {
   AuthCubit(this._sb, {bool? cloudConfigured})
     : _cloudConfigured = cloudConfigured ?? Environment.cloudServicesConfigured,
-      super(const AuthState());
+      super(const AuthState()) {
+    _listenForRecovery();
+  }
 
   final SupabaseService _sb;
   final bool _cloudConfigured;
+
+  StreamSubscription<dynamic>? _authEvents;
+
+  /// Supabase's deep-link observer signs the user in when a password-recovery
+  /// link opens the app and reports [AuthChangeEvent.passwordRecovery]. Flag it
+  /// so the shell can ask for the new password. Best-effort: a build without a
+  /// live client simply never fires.
+  void _listenForRecovery() {
+    if (!_cloudConfigured) return;
+    try {
+      _authEvents = _sb.client.auth.onAuthStateChange.listen((data) {
+        if (data.event == AuthChangeEvent.passwordRecovery && !isClosed) {
+          emit(state.copyWith(recoveryPending: true));
+        }
+      });
+    } catch (_) {
+      // Supabase not initialized (offline boot) — nothing to listen to.
+    }
+  }
+
+  /// The user finished (or dismissed) the recovery screen.
+  void clearRecoveryPending() {
+    if (state.recoveryPending) emit(state.copyWith(recoveryPending: false));
+  }
+
+  /// Set a new password for the signed-in recovery session. Returns null on
+  /// success, or a message to show.
+  Future<String?> updatePassword(String password) async {
+    if (!_cloudConfigured) {
+      return 'Cloud account services are not configured for this build';
+    }
+    try {
+      await _sb.client.auth.updateUser(UserAttributes(password: password));
+      clearRecoveryPending();
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Could not update the password';
+    }
+  }
+
+  @override
+  Future<void> close() {
+    unawaited(_authEvents?.cancel());
+    return super.close();
+  }
 
   /// True when the Supabase client holds a session with a VALID (non-expired)
   /// token — i.e. one that can actually write to the cloud. Note a session can
@@ -448,7 +506,15 @@ class AuthCubit extends Cubit<AuthState> {
       );
       final authUser = _sb.client.auth.currentUser;
       if (authUser == null) {
-        emit(state.copyWith(busy: false, error: () => 'Sign up failed'));
+        // Email confirmation is ON in the Supabase project: the account exists
+        // but there is no session until the link is opened.
+        emit(
+          state.copyWith(
+            busy: false,
+            error: () =>
+                'Check your email to confirm the account, then log in.',
+          ),
+        );
         return false;
       }
       await _sb.client.from('profiles').upsert({
@@ -482,7 +548,10 @@ class AuthCubit extends Cubit<AuthState> {
       return 'Cloud account services are not configured for this build';
     }
     try {
-      await _sb.client.auth.resetPasswordForEmail(email);
+      await _sb.client.auth.resetPasswordForEmail(
+        email,
+        redirectTo: Environment.passwordResetRedirect,
+      );
       return null;
     } on AuthException catch (e) {
       return e.message;

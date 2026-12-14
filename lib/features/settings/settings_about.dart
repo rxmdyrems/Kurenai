@@ -53,20 +53,6 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
         children: [
           const _ProfileCard(),
           const SizedBox(height: 24),
-          // Contributors — above Social, opens the full list.
-          SettingsCard(
-            children: [
-              Builder(
-                builder: (rowContext) => SettingsTile(
-                  autofocus: true,
-                  icon: Icons.group_rounded,
-                  title: context.l10n.contributors,
-                  onTap: () =>
-                      _push(const ContributorsScreen(), rowContext: rowContext),
-                ),
-              ),
-            ],
-          ),
           SettingsSectionLabel(context.l10n.social, muted: true),
           SettingsCard(
             children: [
@@ -200,7 +186,7 @@ class _DeveloperRow extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: () async {
-            final uri = Uri.parse('https://github.com/spyou');
+            final uri = Uri.parse('https://github.com/rxmdyrems');
             if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
               await launchUrl(uri, mode: LaunchMode.platformDefault);
             }
@@ -215,8 +201,8 @@ class _DeveloperRow extends StatelessWidget {
             child: Row(
               children: [
                 const TeamAvatar(
-                  url: 'https://github.com/spyou.png?size=200',
-                  name: 'Spyou',
+                  url: 'https://github.com/rxmdyrems.png?size=200',
+                  name: 'Remy Camiguel',
                   size: 46,
                 ),
                 const SizedBox(width: 14),
@@ -225,7 +211,7 @@ class _DeveloperRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Spyou',
+                        'Remy Camiguel',
                         style: AppText.headline.copyWith(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.w700,
@@ -235,7 +221,7 @@ class _DeveloperRow extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        context.l10n.leadDeveloper,
+                        '@rxmdyrems · ${context.l10n.leadDeveloper}',
                         style: AppText.caption.copyWith(
                           color: AppColors.textSecondary,
                           fontWeight: FontWeight.w600,

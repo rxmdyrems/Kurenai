@@ -123,6 +123,10 @@
                 <!-- Shared-title deep link: kurenai://open?d=…&t=… (see OpenLinkService). -->
                 <data android:scheme="kurenai" android:host="open"/>
                 <data android:scheme="kurenai" android:host="room"/>
+                <!-- Supabase password-recovery redirect. Supabase's own deep-link
+                     observer reads the tokens from the link and opens the
+                     new-password screen. -->
+                <data android:scheme="kurenai" android:host="reset-password"/>
             </intent-filter>
             <!-- Legacy Zangetsu links remain accepted for existing shares and tracker callbacks. -->
             <intent-filter android:autoVerify="false">

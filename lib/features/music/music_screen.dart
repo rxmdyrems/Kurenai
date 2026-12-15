@@ -449,9 +449,19 @@ class _MusicScreenState extends State<MusicScreen> {
             if (_room.inRoom) ...[const SizedBox(height: 12), _roomBanner()],
             if (_error != null) ...[
               const SizedBox(height: 14),
-              Text(
-                _error!,
-                style: AppText.caption.copyWith(color: AppColors.accent),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _error!,
+                      style: AppText.caption.copyWith(color: AppColors.accent),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _loading ? null : _loadHome,
+                    child: const Text('Retry'),
+                  ),
+                ],
               ),
             ],
             const SizedBox(height: 14),
@@ -1674,6 +1684,7 @@ class MusicCollectionScreen extends StatefulWidget {
 class _MusicCollectionScreenState extends State<MusicCollectionScreen> {
   MusicBrowseResult? _result;
   bool _loading = true;
+  bool _error = false;
 
   @override
   void initState() {
@@ -1693,6 +1704,12 @@ class _MusicCollectionScreenState extends State<MusicCollectionScreen> {
   }
 
   Future<void> _load() async {
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _error = false;
+      });
+    }
     try {
       final res = await widget.api.browse(widget.collection.browseId);
       if (!mounted) return;
@@ -1702,7 +1719,10 @@ class _MusicCollectionScreenState extends State<MusicCollectionScreen> {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        _error = true;
+      });
     }
   }
 
@@ -1715,6 +1735,22 @@ class _MusicCollectionScreenState extends State<MusicCollectionScreen> {
       appBar: settingsAppBar(widget.collection.title),
       body: _loading
           ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+          : _error && tracks.isEmpty
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Could not load this playlist. Check your connection.',
+                    style: AppText.body.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton(onPressed: _load, child: const Text('Retry')),
+                ],
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
               children: [

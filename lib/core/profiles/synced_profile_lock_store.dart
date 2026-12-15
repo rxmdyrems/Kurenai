@@ -204,8 +204,9 @@ class SyncedProfileLockStore extends ProfileLockStore {
   @override
   Future<int?> pinLength(String profileId) async {
     final owner = _checkOwner();
+    if (owner == null) return null;
     final version = _versions[profileId];
-    if (owner == null || version == null) return null;
+    if (version == null) return null;
     final length = await _offlinePins.pinLength(
       _key('offline_pin', profileId),
       version,
@@ -257,6 +258,9 @@ class SyncedProfileLockStore extends ProfileLockStore {
 
   @override
   Future<bool> isLocked(String profileId) async {
+    // No account: the PIN lives only in this phone's secure storage. Cached
+    // account lock data is isolated first (when an isolator is set), then the
+    // local device lock is read — no sign-in prompt and no cloud check.
     if (_checkOwner() == null) {
       final saved = await _secure.readAll();
       if (_checkOwner() != null) {
@@ -286,7 +290,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
           throw const ProfileLockException('session_changed');
         }
       }
-      return false;
+      return super.isLocked(profileId);
     }
     final status = await _entryStatus(profileId);
     return status['locked'] == true || await super.isLocked(profileId);
@@ -295,7 +299,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
   @override
   Future<Set<String>> lockedProfileIds(Iterable<String> ids) async {
     final owner = _checkOwner();
-    if (owner == null) return {};
+    if (owner == null) return super.lockedProfileIds(ids);
     final requested = ids.toSet();
     if (requested.isEmpty) return {};
     final saved = await _secure.readAll();
@@ -342,6 +346,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
 
   @override
   bool isUnlocked(String profileId) {
+    if (_checkOwner() == null) return super.isUnlocked(profileId);
     final online = grantHeaders.containsKey(profileId);
     return online ||
         (_offlineUnlocked.containsKey(profileId) &&
@@ -359,9 +364,11 @@ class SyncedProfileLockStore extends ProfileLockStore {
   }
 
   @override
-  Future<bool> needsLegacyPin(String profileId) async =>
-      await super.isLocked(profileId) &&
-      (await _entryStatus(profileId))['locked'] == true;
+  Future<bool> needsLegacyPin(String profileId) async {
+    if (_checkOwner() == null) return false;
+    return await super.isLocked(profileId) &&
+        (await _entryStatus(profileId))['locked'] == true;
+  }
 
   Future<void> _accept(String id, Map<String, dynamic> result) async {
     final owner = _checkOwner();
@@ -387,6 +394,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
 
   @override
   Future<bool> verify(String profileId, String pin, {String? localPin}) async {
+    if (_checkOwner() == null) return super.verify(profileId, pin);
     try {
       final owner = _checkOwner();
       final hasLegacy = await super.isLocked(profileId);
@@ -429,7 +437,11 @@ class SyncedProfileLockStore extends ProfileLockStore {
   }) async {
     if (!ProfileLockStore.isValidNewPin(pin)) return false;
     if (_checkOwner() == null) {
-      throw const ProfileLockException('sign_in_required');
+      if (await super.isLocked(profileId) &&
+          !await super.verify(profileId, currentPin ?? '')) {
+        return false;
+      }
+      return super.setPin(profileId, pin);
     }
     if (await super.isLocked(profileId) &&
         !await super.verify(profileId, currentPin ?? '')) {
@@ -451,7 +463,12 @@ class SyncedProfileLockStore extends ProfileLockStore {
   @override
   Future<void> clear(String profileId, {String? pin}) async {
     if (_checkOwner() == null) {
-      throw const ProfileLockException('sign_in_required');
+      _grants.remove(profileId);
+      _versions.remove(profileId);
+      _recoveryCodes.remove(profileId);
+      _offlineUnlocked.remove(profileId);
+      await super.clear(profileId);
+      return;
     }
     await _request('remove', profileId: profileId, pin: pin);
     _grants.remove(profileId);

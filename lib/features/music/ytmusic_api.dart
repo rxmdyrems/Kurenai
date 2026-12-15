@@ -171,7 +171,29 @@ class YtMusicApi {
 
   Future<List<MusicShelf>> home() async {
     final data = await _post('browse', {'browseId': 'FEmusic_home'});
-    return _shelves(data);
+    var shelves = _shelves(data);
+    if (shelves.any((s) => s.tracks.isNotEmpty)) return shelves;
+    // Home sometimes sends playlists only. Add a songs shelf from Charts so
+    // the page always has music that can be played right away.
+    try {
+      final charts = await _post('browse', {'browseId': 'FEmusic_charts'});
+      final extra = _shelves(charts)
+          .where((s) => s.tracks.isNotEmpty)
+          .toList();
+      if (extra.isNotEmpty) return [...shelves, ...extra];
+    } catch (_) {}
+    // Still no songs: add a plain song search row, so Home always has playable
+    // songs even when the playlist shelves fail to send tracks.
+    try {
+      final res = await search('Top hits');
+      if (res.tracks.isNotEmpty) {
+        shelves = [
+          ...shelves,
+          MusicShelf(title: 'Top songs', tracks: res.tracks),
+        ];
+      }
+    } catch (_) {}
+    return shelves;
   }
 
   Future<MusicBrowseResult> browse(String browseId) async {
@@ -196,19 +218,308 @@ class YtMusicApi {
 
   /// Resolves [videoId] to a direct audio stream URL. These URLs are
   /// short-lived, so resolve fresh for every play — never store them.
-  Future<String?> audioUrl(String videoId) async {
-    final yt = YoutubeExplode();
-    try {
-      final manifest = await yt.videos.streamsClient.getManifest(videoId);
-      final audio = manifest.audioOnly;
-      if (audio.isEmpty) return null;
-      return audio.withHighestBitrate().url.toString();
-    } catch (_) {
-      return null;
-    } finally {
-      yt.close();
+  ///
+  /// YouTube blocks one client at a time, so try the player API with several
+  /// clients (Vision Pro first, then Android), then the extractor with each
+  /// client, then a JioSaavn search by title + artist as a last resort.
+  Future<String?> audioUrl(
+    String videoId, {
+    String title = '',
+    String artist = '',
+  }) async {
+    final direct = await _directAudioUrl(videoId);
+    if (direct != null) return direct;
+    final clientSets = <List<YoutubeApiClient>>[
+      [YoutubeApiClient.androidSdkless],
+      [YoutubeApiClient.ios],
+      [YoutubeApiClient.androidVr],
+      [YoutubeApiClient.androidMusic],
+      [YoutubeApiClient.mweb],
+      [YoutubeApiClient.safari],
+      [YoutubeApiClient.tv],
+      [YoutubeApiClient.mediaConnect],
+    ];
+    for (final clients in clientSets) {
+      final yt = YoutubeExplode();
+      try {
+        final manifest = await yt.videos.streamsClient
+            .getManifest(videoId, ytClients: clients)
+            .timeout(const Duration(seconds: 12));
+        final audio = manifest.audioOnly;
+        if (audio.isNotEmpty) {
+          return audio.withHighestBitrate().url.toString();
+        }
+        final muxed = manifest.muxed;
+        if (muxed.isNotEmpty) {
+          return muxed.withHighestBitrate().url.toString();
+        }
+      } catch (_) {
+        // Try the next client.
+      } finally {
+        yt.close();
+      }
     }
+    if (title.trim().isEmpty) return null;
+    return _saavnAudioUrl(title, artist);
   }
+
+  /// InnerTube player request with clients that return direct stream URLs.
+  /// A fresh visitor id from the first answer is reused on the retry.
+  String? _visitorData;
+
+  Future<String?> _directAudioUrl(String videoId) async {
+    const clients = <_PlayerClient>[
+      _PlayerClient(
+        name: 'VISIONOS',
+        nameId: '101',
+        version: '1.02',
+        userAgent:
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) '
+            'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 '
+            'Safari/605.1.15',
+        extra: {
+          'deviceMake': 'Apple',
+          'deviceModel': 'RealityDevice17,1',
+          'osName': 'visionOS',
+          'osVersion': '26.5.23O471',
+        },
+        needsVisitor: true,
+      ),
+      _PlayerClient(
+        name: 'ANDROID',
+        nameId: '3',
+        version: '20.10.41',
+        userAgent:
+            'com.google.android.youtube/20.10.41 (Linux; U; Android 11) gzip',
+        apiKey: 'AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w',
+        platform: 'MOBILE',
+        extra: {
+          'deviceMake': 'Google',
+          'deviceModel': 'Pixel 5',
+          'osName': 'Android',
+          'osVersion': '11',
+          'androidSdkVersion': '30',
+        },
+      ),
+      _PlayerClient(
+        name: 'ANDROID',
+        nameId: '3',
+        version: '20.10.38',
+        userAgent:
+            'com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip',
+        extra: {'osName': 'Android', 'osVersion': '11'},
+      ),
+    ];
+    for (final client in clients) {
+      try {
+        final data = await _requestPlayer(videoId, client, _visitorData);
+        if (data == null) continue;
+        final context = _asMap(data['responseContext']);
+        final fresh = context?['visitorData'];
+        final sent = _visitorData;
+        final status = _asMap(data['playabilityStatus'])?['status'];
+        if (status != 'OK' &&
+            client.needsVisitor &&
+            fresh is String &&
+            fresh.isNotEmpty &&
+            fresh != sent) {
+          _visitorData = fresh;
+          final again = await _requestPlayer(videoId, client, fresh);
+          final url = again == null ? null : _audioFromPlayer(again);
+          if (url != null) return url;
+        }
+        final url = _audioFromPlayer(data);
+        if (url != null) return url;
+      } catch (_) {
+        // Try the next client.
+      }
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> _requestPlayer(
+    String videoId,
+    _PlayerClient client,
+    String? visitor,
+  ) async {
+    final key = client.apiKey == null ? '' : 'key=${client.apiKey}&';
+    final res = await _dio.post<Map<String, dynamic>>(
+      'https://www.youtube.com/youtubei/v1/player?${key}prettyPrint=false',
+      data: {
+        'videoId': videoId,
+        'context': {
+          'client': {
+            'clientName': client.name,
+            'clientVersion': client.version,
+            'hl': 'en',
+            'gl': 'US',
+            if (client.platform != null) 'platform': client.platform,
+            if (visitor != null) 'visitorData': visitor,
+            ...client.extra,
+          },
+        },
+        'contentCheckOk': true,
+        'racyCheckOk': true,
+      },
+      options: Options(
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': client.userAgent,
+          'Origin': 'https://www.youtube.com',
+          'Referer': 'https://www.youtube.com/',
+          'X-YouTube-Client-Name': client.nameId,
+          'X-YouTube-Client-Version': client.version,
+          if (visitor != null) 'X-Goog-Visitor-Id': visitor,
+        },
+        sendTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 12),
+      ),
+    );
+    return res.data;
+  }
+
+  static String? _audioFromPlayer(Map<String, dynamic> data) {
+    final status = _asMap(data['playabilityStatus'])?['status'];
+        if (status != null && status != 'OK') return null;
+    final streaming = _asMap(data['streamingData']);
+    if (streaming == null) return null;
+    String? bestUrl;
+    var bestBitrate = -1;
+    for (final key in const ['adaptiveFormats', 'formats']) {
+      for (final raw in _asList(streaming[key])) {
+        final f = _asMap(raw);
+        if (f == null) continue;
+        final url = f['url'];
+        final mime = '${f['mimeType'] ?? ''}';
+        if (url is! String || url.isEmpty) continue;
+        final isAudio = mime.startsWith('audio/');
+        if (key == 'formats' && !isAudio && !mime.contains('mp4')) continue;
+        final bitrate = (f['bitrate'] as num?)?.toInt() ?? 0;
+        // Audio-only first; muxed only when it beats nothing.
+        final score = bitrate + (isAudio ? 100000000 : 0);
+        if (score > bestBitrate) {
+          bestBitrate = score;
+          bestUrl = url;
+        }
+      }
+    }
+    return bestUrl;
+  }
+
+  /// Free full-song fallback when YouTube refuses the stream. No account is
+  /// needed. Matches the song by title and returns its best MP3/M4A link.
+  Future<String?> _saavnAudioUrl(String title, String artist) async {
+    final queries = _saavnQueries(title, artist);
+    if (queries.isEmpty) return null;
+    const hosts = [
+      'https://jiosaavn-api-privatecvc2.vercel.app',
+      'https://saavn.dev/api',
+    ];
+    final want = _normalize(title.split(RegExp(r'[|(\[]')).first);
+    for (final query in queries) {
+      for (final host in hosts) {
+        try {
+          final res = await _dio.get<dynamic>(
+            '$host/search/songs',
+            queryParameters: {'query': query, 'limit': 8},
+            options: Options(
+              sendTimeout: const Duration(seconds: 8),
+              receiveTimeout: const Duration(seconds: 10),
+            ),
+          );
+          final body = res.data;
+          if (body is! Map) continue;
+          final data = body['data'];
+          final results = data is Map
+              ? data['results']
+              : data is List
+              ? data
+              : body['results'];
+          if (results is! List || results.isEmpty) continue;
+          Map? best;
+          var bestScore = -1;
+          for (final raw in results) {
+            if (raw is! Map) continue;
+            final name = _normalize('${raw['name'] ?? raw['title'] ?? ''}');
+            var score = 0;
+            if (name == want) score = 3;
+            if (name.contains(want) || want.contains(name)) score = 2;
+            if (score > bestScore) {
+              bestScore = score;
+              best = raw;
+            }
+          }
+          final item = best ??
+              (results.first is Map ? results.first as Map : null);
+          if (item == null) continue;
+          final link = _bestSaavnLink(
+            item['downloadUrl'] ?? item['downloadUrls'],
+          );
+          if (link != null) return link;
+        } catch (_) {
+          // Try the next host or query.
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Search queries from a YouTube title: full title + artist first, then
+  /// shorter forms (YouTube titles often add lyrics, HD, channel names).
+  static List<String> _saavnQueries(String title, String artist) {
+    final raw = title.trim();
+    if (raw.isEmpty) return const [];
+    final cleaned = raw
+        .replaceAll(RegExp(r'\([^)]*\)|\[[^\]]*\]'), ' ')
+        .replaceAll(RegExp(r'[|#].*$'), ' ')
+        .replaceAll(RegExp(r'\b(official|lyrics?|audio|video|hd|full|mv|visualizer|performance)\b', caseSensitive: false), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final beforeDash = cleaned.split(RegExp(r'\s+-\s+|\s+–\s+')).first.trim();
+    final beforeFt = cleaned.split(RegExp(r'\s+(?:ft\.?|feat\.?|featuring)\s+', caseSensitive: false)).first.trim();
+    final words = beforeFt.split(' ').where((w) => w.isNotEmpty).take(5).join(' ');
+    final a = artist.trim();
+    final out = <String>[
+      if (a.isNotEmpty && beforeFt.isNotEmpty) '$beforeFt $a',
+      beforeFt,
+      if (beforeDash.isNotEmpty && beforeDash != beforeFt) beforeDash,
+      if (a.isNotEmpty) '$words $a',
+      words,
+    ];
+    final seen = <String>{};
+    return [
+      for (final q in out)
+        if (q.trim().isNotEmpty && seen.add(q.trim().toLowerCase())) q.trim(),
+    ];
+  }
+
+  static String? _bestSaavnLink(dynamic raw) {
+    if (raw is String && raw.isNotEmpty) return raw;
+    if (raw is! List) return null;
+    String? best;
+    var bestScore = -1;
+    for (final entry in raw) {
+      if (entry is Map) {
+        final link = entry['link'] ?? entry['url'];
+        if (link is! String || link.isEmpty) continue;
+        final quality = '${entry['quality'] ?? ''}'.toLowerCase();
+        final score = int.tryParse(quality.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+        if (score > bestScore) {
+          bestScore = score;
+          best = link;
+        }
+      } else if (entry is String && entry.isNotEmpty && best == null) {
+        best = entry;
+      }
+    }
+    return best;
+  }
+
+  static String _normalize(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'\([^)]*\)|\[[^\]]*\]'), ' ')
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .trim();
 
   // ── Parsing ──────────────────────────────────────────────────────────────
 
@@ -259,6 +570,13 @@ class YtMusicApi {
           ) ??
           '';
       addShelf(title, _asList(shelf['contents']));
+    }
+
+    // 2b) Playlist shelves: musicPlaylistShelfRenderer wraps track items.
+    for (final shelf in _findAll(data, 'musicPlaylistShelfRenderer')) {
+      final sm = _asMap(shelf);
+      if (sm == null) continue;
+      addShelf('', _asList(sm['contents']));
     }
 
     // 3) Section list: each section's contents may itself be a shelf or a
@@ -463,4 +781,26 @@ class YtMusicApi {
   }
 
   static List<dynamic> _asList(dynamic v) => v is List ? v : const [];
+}
+
+class _PlayerClient {
+  const _PlayerClient({
+    required this.name,
+    required this.nameId,
+    required this.version,
+    required this.userAgent,
+    this.apiKey,
+    this.platform,
+    this.extra = const {},
+    this.needsVisitor = false,
+  });
+
+  final String name;
+  final String nameId;
+  final String version;
+  final String userAgent;
+  final String? apiKey;
+  final String? platform;
+  final Map<String, Object?> extra;
+  final bool needsVisitor;
 }

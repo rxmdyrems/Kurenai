@@ -126,7 +126,7 @@ void main() {
     );
   });
 
-  testWidgets('signed-out users cannot open avatar or cover image pickers', (
+  testWidgets('signed-out users can open the avatar picker without login', (
     tester,
   ) async {
     await tester.pumpWidget(_profileEditorHost((_) {}, signedIn: false));
@@ -135,13 +135,8 @@ void main() {
 
     await tester.tap(find.text('Choose avatar'));
     await tester.pumpAndSettle();
-    expect(find.text('Photo from gallery'), findsNothing);
-    expect(find.byType(SnackBar), findsOneWidget);
-
-    await _scrollTo(tester, find.text('Add cover'));
-    await tester.tap(find.text('Add cover'));
-    await tester.pumpAndSettle();
-    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text('Photo from gallery'), findsOneWidget);
+    expect(find.text('Sign in'), findsNothing);
   });
 
   testWidgets('editor is a full page and returns the saved values', (

@@ -9,7 +9,6 @@ import '../../core/profiles/profile_lock_remote.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/l10n.dart';
 import 'viewer_profiles_screen.dart';
-import '../auth/auth_screens.dart' show LoginScreen;
 import '../auth/auth_cubit.dart';
 
 class ProfileLaunchGate extends StatefulWidget {
@@ -205,20 +204,6 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
                           : context.l10n.somethingWentWrong,
                     ),
                     const SizedBox(height: 12),
-                    if (_lockError is ProfileLockException &&
-                        (_lockError as ProfileLockException).code ==
-                            'sign_in_required')
-                      FilledButton(
-                        onPressed: () async {
-                          await Navigator.of(context).push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => const LoginScreen(),
-                            ),
-                          );
-                          if (mounted) _ensureGate();
-                        },
-                        child: const Text('Sign in'),
-                      ),
                     FilledButton(
                       onPressed: _ensureGate,
                       child: Text(context.l10n.retry),

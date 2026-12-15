@@ -1,11 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:dio/dio.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/profiles/profile_avatar_uploader.dart';
@@ -15,12 +15,10 @@ import 'profile_lock_gate.dart';
 import '../../core/profiles/klipy_gif_service.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/profiles/viewer_profile_avatar.dart';
-import '../../core/supabase/supabase_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../auth/auth_cubit.dart';
-import '../auth/auth_screens.dart' show requireLogin;
 import 'klipy_gif_picker.dart';
 
 /// Move [profileId] on or off the main profile's source list. Leaving it gives
@@ -63,20 +61,6 @@ Future<void> openViewerProfileEditor(
     );
     if (created != null && !result.usesPrimarySources) {
       await _applySourceMode(created.id, usesPrimary: false);
-    }
-    if (created == null &&
-        (result.photoUrl != null || result.coverUrl != null)) {
-      final token =
-          sl<SupabaseService>().client.auth.currentSession?.accessToken;
-      if (token != null) {
-        final uploader = ProfileAvatarUploader(sl<Dio>());
-        for (final url in {
-          result.photoUrl,
-          result.coverUrl,
-        }.whereType<String>()) {
-          await uploader.delete(url: url, token: token);
-        }
-      }
     }
   } else {
     final auth = sl.isRegistered<AuthCubit>() ? sl<AuthCubit>() : null;
@@ -134,38 +118,6 @@ Future<void> openViewerProfileEditor(
           content: Text('Saved on this device; cloud sync will retry.'),
         ),
       );
-    }
-    if (synced &&
-        profile.photoUrl != null &&
-        profile.photoUrl != result.photoUrl &&
-        !profiles.profiles.any(
-          (other) =>
-              other.id != profile.id && other.photoUrl == profile.photoUrl,
-        )) {
-      final token =
-          sl<SupabaseService>().client.auth.currentSession?.accessToken;
-      if (token != null) {
-        await ProfileAvatarUploader(
-          sl<Dio>(),
-        ).delete(url: profile.photoUrl!, token: token);
-      }
-    }
-    if (synced &&
-        profile.coverUrl != null &&
-        profile.coverUrl != result.coverUrl &&
-        !profiles.profiles.any(
-          (other) =>
-              other.id != profile.id &&
-              (other.coverUrl == profile.coverUrl ||
-                  other.photoUrl == profile.coverUrl),
-        )) {
-      final token =
-          sl<SupabaseService>().client.auth.currentSession?.accessToken;
-      if (token != null) {
-        await ProfileAvatarUploader(
-          sl<Dio>(),
-        ).delete(url: profile.coverUrl!, token: token);
-      }
     }
   }
 }
@@ -232,9 +184,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
   bool _locked = false;
   String? _photoError;
   String? _coverError;
-  final _uploadedUrls = <String>{};
-  String? _uploadToken;
-  bool _saved = false;
+
 
   ProfileLockStore? get _locks =>
       sl.isRegistered<ProfileLockStore>() ? sl<ProfileLockStore>() : null;
@@ -278,22 +228,31 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
 
   @override
   void dispose() {
-    final token = _uploadToken;
-    if (token != null) {
-      for (final url in _uploadedUrls) {
-        if (_saved && (url == _photoUrl || url == _coverUrl)) continue;
-        unawaited(
-          ProfileAvatarUploader(sl<Dio>()).delete(url: url, token: token),
-        );
-      }
-    }
     _name.dispose();
     _bio.dispose();
     super.dispose();
   }
 
+  /// Copies image bytes into this app's private folder. Every avatar and cover
+  /// stays on this phone; nothing is uploaded and no account is needed.
+  Future<String> _saveLocalMedia(Uint8List bytes, String extension) async {
+    final dir = await getApplicationSupportDirectory();
+    final media = Directory('${dir.path}/profile_media');
+    if (!await media.exists()) await media.create(recursive: true);
+    final id = (widget.profile?.id ?? 'new')
+        .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    final name =
+        '${id}_${DateTime.now().microsecondsSinceEpoch}.$extension';
+    final file = File('${media.path}/$name');
+    await file.writeAsBytes(bytes, flush: true);
+    return file.path;
+  }
+
+  bool _isLocalMedia(String url) =>
+      url.startsWith('file://') ||
+      (!url.startsWith('http://') && !url.startsWith('https://'));
+
   Future<void> _pickPhoto() async {
-    if (!requireLogin(context, action: 'change a profile avatar')) return;
     final source = await showModalBottomSheet<_PhotoSource>(
       context: context,
       isScrollControlled: true,
@@ -385,7 +344,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
     if (x == null || !mounted) return;
     final bytes = await x.readAsBytes();
     if (!mounted) return;
-    await _uploadAvatarBytes(bytes);
+    await _savePhotoBytes(bytes, extension: 'jpg');
   }
 
   Future<void> _pickGif() async {
@@ -400,16 +359,16 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
       if (size > ProfileAvatarUploader.maxGifSourceBytes) {
         setState(
           () => _photoError =
-              'This GIF is too large to optimize safely. Try a smaller file.',
+              'This GIF is too large. Try a smaller file.',
         );
         return;
       }
       final bytes = await file.readAsBytes();
       if (!mounted) return;
-      await _uploadAvatarBytes(
+      await _savePhotoBytes(
         bytes,
-        failureMessage:
-            'Couldn’t process or upload this GIF. Try a smaller file or check your connection.',
+        extension: 'gif',
+        failureMessage: "Couldn't save this GIF. Try a smaller file.",
       );
     } catch (_) {
       if (mounted) {
@@ -418,41 +377,25 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
     }
   }
 
-  Future<void> _uploadAvatarBytes(
+  Future<void> _savePhotoBytes(
     Uint8List bytes, {
-    String failureMessage = "Couldn't upload photo",
+    String extension = 'jpg',
+    String failureMessage = "Couldn't save photo",
   }) async {
-    if (!requireLogin(context, action: 'upload a profile avatar')) return;
-    final token = sl<SupabaseService>().client.auth.currentSession?.accessToken;
-    if (token == null) {
-      setState(() => _photoError = failureMessage);
-      return;
-    }
     setState(() {
       _uploading = true;
       _photoError = null;
     });
     String? url;
     try {
-      url = await ProfileAvatarUploader(
-        sl<Dio>(),
-      ).upload(bytes: bytes, token: token);
+      url = await _saveLocalMedia(bytes, extension);
     } catch (_) {
       url = null;
     }
-    if (!mounted) {
-      if (url != null) {
-        unawaited(
-          ProfileAvatarUploader(sl<Dio>()).delete(url: url, token: token),
-        );
-      }
-      return;
-    }
+    if (!mounted) return;
     setState(() {
       _uploading = false;
       if (url != null) {
-        _uploadToken = token;
-        _uploadedUrls.add(url);
         _photoUrl = url;
       } else {
         _photoError = failureMessage;
@@ -461,7 +404,6 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
   }
 
   Future<void> _pickCover() async {
-    if (!requireLogin(context, action: 'upload a profile cover')) return;
     final picked = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       maxWidth: 1600,
@@ -471,43 +413,41 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
     if (picked == null || !mounted) return;
     final bytes = await picked.readAsBytes();
     if (!mounted) return;
-    if (!requireLogin(context, action: 'upload a profile cover')) return;
-    final token = sl<SupabaseService>().client.auth.currentSession?.accessToken;
-    if (token == null) {
-      setState(() => _coverError = 'Sign in to upload a cover');
-      return;
-    }
     setState(() {
       _uploading = true;
       _coverError = null;
     });
-    final url = await ProfileAvatarUploader(
-      sl<Dio>(),
-    ).uploadCover(bytes: bytes, token: token);
-    if (!mounted) {
-      if (url != null) {
-        unawaited(
-          ProfileAvatarUploader(sl<Dio>()).delete(url: url, token: token),
-        );
-      }
-      return;
+    String? url;
+    try {
+      url = await _saveLocalMedia(bytes, 'jpg');
+    } catch (_) {
+      url = null;
     }
+    if (!mounted) return;
     setState(() {
       _uploading = false;
       if (url != null) {
-        _uploadToken = token;
-        _uploadedUrls.add(url);
         _coverUrl = url;
       } else {
-        _coverError = "Couldn't upload cover. Try another image.";
+        _coverError = "Couldn't save cover. Try another image.";
       }
+    });
+  }
+
+  /// Clears the local bio, avatar photo and cover. The user taps Save after.
+  void _clearDetails() {
+    _bio.clear();
+    setState(() {
+      _photoUrl = null;
+      _coverUrl = null;
+      _photoError = null;
+      _coverError = null;
     });
   }
 
   void _save() {
     final name = _name.text.trim();
     if (name.isEmpty || _uploading) return;
-    _saved = true;
     Navigator.of(context).pop(
       ProfileEditorResult(
         name: name,
@@ -777,12 +717,23 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                         borderRadius: BorderRadius.circular(18),
                         child: AspectRatio(
                           aspectRatio: 2.7,
-                          child: CachedNetworkImage(
-                            imageUrl: _coverUrl!,
-                            fit: BoxFit.cover,
-                            errorWidget: (_, _, _) =>
-                                ColoredBox(color: AppColors.accentSoft),
-                          ),
+                          child: _isLocalMedia(_coverUrl!)
+                              ? Image.file(
+                                  File(
+                                    _coverUrl!.startsWith('file://')
+                                        ? _coverUrl!.substring(7)
+                                        : _coverUrl!,
+                                  ),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) =>
+                                      ColoredBox(color: AppColors.accentSoft),
+                                )
+                              : Image.network(
+                                  _coverUrl!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) =>
+                                      ColoredBox(color: AppColors.accentSoft),
+                                ),
                         ),
                       ),
                     ],
@@ -896,6 +847,21 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                   ),
                 ),
               ),
+              if (widget.profile != null) ...[
+                const SizedBox(height: 8),
+                SettingsCard(
+                  key: const ValueKey('profile-editor-clear-card'),
+                  margin: EdgeInsets.zero,
+                  children: [
+                    SettingsTile(
+                      icon: Icons.delete_sweep_outlined,
+                      title: 'Clear profile info',
+                      subtitle: 'Remove photo, cover and bio from this phone',
+                      onTap: _uploading || _deleting ? null : _clearDetails,
+                    ),
+                  ],
+                ),
+              ],
               if (widget.onDelete != null)
                 Align(
                   alignment: AlignmentDirectional.centerStart,

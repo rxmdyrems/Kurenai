@@ -316,20 +316,22 @@ void main() {
     });
   });
 
-  testWidgets('signed-out profile asks the user to log in', (tester) async {
+  testWidgets('signed-out profile shows the local profile with edit, no sign-in', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app(auth));
     expect(find.text('Home'), findsWidgets);
 
     auth.signOut();
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in'), findsOneWidget);
-    expect(find.text('Home'), findsNothing);
-    expect(find.byTooltip('Edit profile'), findsNothing);
+    expect(find.text('Sign in'), findsNothing);
+    expect(find.text('Home'), findsWidgets);
+    expect(find.byTooltip('Edit profile'), findsOneWidget);
 
-    await tester.tap(find.text('Sign in'));
+    await tester.tap(find.byTooltip('Edit profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Edit profile'), findsOneWidget);
   });
 }
 

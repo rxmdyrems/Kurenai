@@ -134,7 +134,11 @@ class MusicPlayerController extends ChangeNotifier {
             ? track.localPath
             : Uri.file(track.localPath).toString();
       } else {
-        uri = await _api.audioUrl(track.videoId);
+        uri = await _api.audioUrl(
+          track.videoId,
+          title: track.title,
+          artist: track.artist,
+        );
       }
       if (uri == null || uri.isEmpty) {
         loading = false;

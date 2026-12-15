@@ -1,5 +1,6 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../core/cache/app_image_cache.dart';
@@ -12,7 +13,6 @@ import '../../core/profiles/viewer_profile_avatar.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../auth/auth_cubit.dart';
-import '../auth/auth_screens.dart' show ProfileAccountSection;
 import '../companion/companion_settings_screen.dart';
 import '../settings/settings_route.dart';
 import '../settings/settings_screen.dart';
@@ -32,7 +32,43 @@ class ViewerProfileHomeScreen extends StatelessWidget {
   ViewerProfileStore get _profiles => sl<ViewerProfileStore>();
 
   String? _accountPhoto() =>
-      sl.isRegistered<AuthCubit>() ? sl<AuthCubit>().state.avatarUrl : null;
+      sl.isRegistered<AuthCubit>() && sl<AuthCubit>().state.isLoggedIn
+      ? sl<AuthCubit>().state.avatarUrl
+      : null;
+
+  /// Delete a profile stored on this device, after a confirm dialog.
+  Future<bool> _deleteProfile(
+    BuildContext dialogContext,
+    ViewerProfile profile,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: dialogContext,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete profile?'),
+        content: Text(
+          'Delete ${profile.name} and its saved lists and progress from this phone?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return false;
+    final deleted = await _profiles.delete(profile.id);
+    if (!deleted && dialogContext.mounted) {
+      ScaffoldMessenger.maybeOf(dialogContext)?.showSnackBar(
+        const SnackBar(content: Text('Could not delete this profile.')),
+      );
+    }
+    return deleted;
+  }
 
   void _openSettings(BuildContext context) => pushSettingsRoute<void>(
     context,
@@ -64,17 +100,8 @@ class ViewerProfileHomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.select<AuthCubit, AuthState>((cubit) => cubit.state);
-    if (auth.status == AuthStatus.unknown) {
-      return Scaffold(
-        backgroundColor: AppColors.bg,
-        body: Center(child: CircularProgressIndicator(color: AppColors.accent)),
-      );
-    }
-    if (!auth.isLoggedIn) {
-      return Scaffold(backgroundColor: AppColors.bg, body: _signedOut(context));
-    }
-
+    // Local profile: always shown, signed in or not. No account is needed to
+    // edit the local name, picture, cover or to delete profile details.
     final myList = sl.isRegistered<MyListStore>() ? sl<MyListStore>() : null;
     final statuses = sl.isRegistered<ListStatusStore>()
         ? sl<ListStatusStore>()
@@ -152,6 +179,13 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                                       context,
                                       _profiles,
                                       profile: profile,
+                                      onDelete: profile.isDefault
+                                          ? null
+                                          : (dialogContext) =>
+                                                _deleteProfile(
+                                                  dialogContext,
+                                                  profile,
+                                                ),
                                     ),
                                     icon: const Icon(
                                       Icons.edit_outlined,
@@ -201,45 +235,6 @@ class ViewerProfileHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _signedOut(BuildContext context) => SafeArea(
-    child: Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
-          child: Row(
-            children: [
-              Text('Profile', style: AppText.title),
-              const Spacer(),
-              Builder(
-                builder: (btnContext) => IconButton(
-                  tooltip: 'Settings',
-                  onPressed: () => _openSettings(btnContext),
-                  style: IconButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
-                    backgroundColor: AppColors.surface,
-                    shape: const CircleBorder(),
-                  ),
-                  icon: const Icon(Icons.settings_outlined),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: const ProfileAccountSection(),
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
   Widget _cover(BuildContext context, ViewerProfile profile) {
     final photo = profilePhotoForFace(
       profile: profile,
@@ -270,14 +265,7 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                   ),
                 ),
                 if (profile.coverUrl != null)
-                  CachedNetworkImage(
-                    imageUrl: profile.coverUrl!,
-                    cacheManager: AppImageCache.cacheManagerOrDefault,
-                    fit: BoxFit.cover,
-                    memCacheWidth: imageWidth,
-                    fadeInDuration: const Duration(milliseconds: 240),
-                    errorWidget: (_, _, _) => const SizedBox.shrink(),
-                  ),
+                  _coverImage(profile.coverUrl!, imageWidth),
                 if (profile.coverUrl != null)
                   DecoratedBox(
                     decoration: BoxDecoration(
@@ -385,6 +373,29 @@ class ViewerProfileHomeScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  /// Cover art: a local file picked on this phone, or a remote URL.
+  Widget _coverImage(String url, int width) {
+    final isLocal =
+        url.startsWith('file://') ||
+        (!url.startsWith('http://') && !url.startsWith('https://'));
+    final path = url.startsWith('file://') ? url.substring(7) : url;
+    if (isLocal) {
+      return Image.file(
+        File(path),
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      );
+    }
+    return CachedNetworkImage(
+      imageUrl: url,
+      cacheManager: AppImageCache.cacheManagerOrDefault,
+      fit: BoxFit.cover,
+      memCacheWidth: width,
+      fadeInDuration: const Duration(milliseconds: 240),
+      errorWidget: (_, _, _) => const SizedBox.shrink(),
     );
   }
 

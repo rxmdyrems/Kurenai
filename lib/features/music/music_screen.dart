@@ -696,12 +696,14 @@ class _MusicScreenState extends State<MusicScreen> {
   }
 
   Widget _bannerBody(String art, String subtitle) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        SizedBox(
-          height: 190,
-          child: art.isEmpty
+    // Fixed height: this sits in a ListView, where StackFit.expand has no
+    // bounded height and would throw during layout.
+    return SizedBox(
+      height: 190,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          art.isEmpty
               ? Container(
                   color: AppColors.surface2,
                   child: const Icon(
@@ -711,48 +713,50 @@ class _MusicScreenState extends State<MusicScreen> {
                   ),
                 )
               : MusicArtwork(url: art, size: 400),
-        ),
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.transparent,
-                  AppColors.bg.withValues(alpha: 0.92),
-                ],
-                stops: const [0.35, 1],
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    AppColors.bg.withValues(alpha: 0.92),
+                  ],
+                  stops: const [0.35, 1],
+                ),
               ),
             ),
           ),
-        ),
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: 14,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Music',
-                style: AppText.headline.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 14,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Music',
+                  style: AppText.headline.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.caption.copyWith(color: AppColors.textSecondary),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.caption.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

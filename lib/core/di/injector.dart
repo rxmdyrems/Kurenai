@@ -44,6 +44,8 @@ import '../ui/home_rows_prefs.dart';
 import '../tracker/tracker_switch_prefs.dart';
 import '../ui/streaming_prefs.dart';
 import '../ui/nav_prefs.dart';
+import '../ui/circle_music_pref.dart';
+import '../default_repos.dart';
 import '../playback/search_source_prefs.dart';
 import '../playback/source_health_store.dart';
 import '../../features/player/mpv_player_pool.dart';
@@ -532,6 +534,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await SearchPrefs.init();
   sl.registerSingleton<SearchPrefs>(SearchPrefs());
   await NavPrefs.init();
+  await CircleMusicPref.init();
   sl.registerSingleton<NavPrefs>(NavPrefs());
   // Per-source reliability: orders search healthy-first, recoverably skips dead
   // sources, and backs the "Source health" test screen.
@@ -1313,4 +1316,31 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     }
   });
   refreshNuvioAfterBoot(nuvioManager);
+
+  // Default extension repos: seed the URL-only boxes now (no network), then
+  // fetch the JS / CloudStream / Mangayomi manifests off the boot path so
+  // startup never waits on them. Runs once (see DefaultRepos); a user who
+  // removes a repo can still remove it again in its Sources screen because
+  // each fetcher checks has() before adding.
+  try {
+    await DefaultRepos.seedUrlRepos(profileSources);
+  } catch (e) {
+    debugPrint('[default-repos] url seed failed (non-fatal): $e');
+  }
+  Future.microtask(() async {
+    try {
+      // CloudStream must have loaded its persisted repo list first.
+      await csManager.loadInstalled();
+    } catch (_) {
+      // addRepo below still works off the persisted box.
+    }
+    await DefaultRepos.seedFetchedRepos(
+      addJsRepo: (url) => repos.fetchAndCache(url).then((_) {}),
+      addCloudStreamRepo: (url) => csManager.addRepo(url).then((_) {}),
+      addMangayomiRepo: (url) => mangayomiManager.addRepository(url).then((_) {}),
+      hasJsRepo: repos.has,
+      hasCloudStreamRepo: (url) => csManager.hasRepo(url),
+      hasMangayomiRepo: (url) => mangayomiManager.repositories.contains(url),
+    );
+  });
 }

@@ -60,12 +60,11 @@ class NavPrefs extends ChangeNotifier {
 
   /// What the dock shipped with, and what a corrupt or empty value falls back
   /// to. Search lives in the Home header and Schedule on the Home card row,
-  /// so neither is here. Music is a first-class tab (not a Home header
-  /// shortcut), so the five names fill the dock.
+  /// so neither is here. Music is not a dock tab; it lives in the centre
+  /// circle menu above Anime (see CircleMusicPref).
   static const List<DockTab> defaultTabs = [
     DockTab.home,
     DockTab.myList,
-    DockTab.music,
     DockTab.sources,
     DockTab.profile,
   ];

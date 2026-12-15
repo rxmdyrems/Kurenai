@@ -6,6 +6,7 @@ import '../../core/ui/frosted_surface.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/zmode/zmode_prefs.dart';
+import '../../core/ui/circle_music_pref.dart';
 import '../../l10n/l10n.dart';
 
 typedef ModeChoice = ({
@@ -50,6 +51,11 @@ IconData iconForMode(ContentMode mode, StreamKind kind) => modeChoices
     )
     .icon;
 
+/// Music, first in the circle menu above Anime. Pushed as a page; it is not
+/// a content mode, so it never joins [modeChoices].
+const musicChoiceIcon = Icons.music_note_rounded;
+const musicChoiceLabel = 'Music';
+
 /// The floating bar above the dock. Hidden (and untappable) when [open] is
 /// false; slides up when true.
 class ModeBar extends StatelessWidget {
@@ -58,12 +64,16 @@ class ModeBar extends StatelessWidget {
     required this.open,
     required this.current,
     required this.onPicked,
+    this.onMusic,
   });
 
   final bool open;
   final (ContentMode, StreamKind) current;
 
   final void Function(ContentMode mode, StreamKind kind) onPicked;
+
+  /// Opens Music. Null hides the Music entry (Settings toggle off).
+  final VoidCallback? onMusic;
 
   @override
   Widget build(BuildContext context) {
@@ -90,8 +100,21 @@ class ModeBar extends StatelessWidget {
                 blur: true,
                 blurSigma: 14,
                 padding: const EdgeInsets.all(6),
-                child: Row(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: CircleMusicPref.revision,
+                  builder: (_, _, _) {
+                    final showMusic = onMusic != null && CircleMusicPref.shown;
+                    return Row(
                   children: [
+                    if (showMusic)
+                      Expanded(
+                        child: _Choice(
+                          label: musicChoiceLabel,
+                          icon: musicChoiceIcon,
+                          selected: false,
+                          onTap: () => onMusic?.call(),
+                        ),
+                      ),
                     for (final c in modeChoices)
                       Expanded(
                         child: _Choice(
@@ -105,6 +128,8 @@ class ModeBar extends StatelessWidget {
                         ),
                       ),
                   ],
+                    );
+                  },
                 ),
               ),
             ),

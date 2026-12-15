@@ -1,17 +1,18 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
-import '../../l10n/ui_strings.dart';
-import '../auth/auth_cubit.dart';
-import '../auth/auth_screens.dart' show SignupScreen, showForgotPasswordDialog;
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/profiles/viewer_profile_avatar.dart';
 
 /// Fades + lifts its child in once when [active] is true, staggered by
 /// [order].
@@ -325,9 +326,9 @@ class _LogoRow extends StatelessWidget {
     ),
   );
 }
-
-/// Sign in, sign up, or continue without an account. Without one, everything
-/// stays on this device.
+/// Local profile setup: what the app calls you, plus a picture or a
+/// preselected avatar. No sign-in, no database — everything stays on this
+/// device in the local viewer-profile store.
 class OnbAccountPage extends StatefulWidget {
   const OnbAccountPage({super.key, required this.active, required this.onNext});
   final bool active;
@@ -338,30 +339,26 @@ class OnbAccountPage extends StatefulWidget {
 }
 
 class _OnbAccountPageState extends State<OnbAccountPage> {
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  StreamSubscription<AuthState>? _auth;
+  final _name = TextEditingController();
+  int _avatar = 0;
+  String? _photoPath;
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    // Sign-in and sign-up (a separate screen) both end here: once someone is
-    // signed in, move on exactly once.
-    _auth = sl<AuthCubit>().stream.listen((st) {
-      if (st.isLoggedIn && mounted) widget.onNext();
-    });
+    final name = sl<ViewerProfileStore>().activeProfile.name;
+    if (name.isNotEmpty && name != 'Home') _name.text = name;
+    _avatar = sl<ViewerProfileStore>().activeProfile.avatar;
+    final photo = sl<ViewerProfileStore>().activeProfile.photoUrl;
+    if (photo != null && photo.isNotEmpty) _photoPath = photo;
   }
 
   @override
   void dispose() {
-    _auth?.cancel();
-    _email.dispose();
-    _password.dispose();
+    _name.dispose();
     super.dispose();
   }
-
-  Future<void> _login() =>
-      sl<AuthCubit>().login(_email.text.trim(), _password.text);
 
   InputDecoration _deco(String hint, IconData icon) => InputDecoration(
     hintText: hint,
@@ -382,54 +379,66 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
     ),
   );
 
+  Future<void> _pickPhoto() async {
+    final x = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 85,
+    );
+    if (x == null || !mounted) return;
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final target = File('${dir.path}/onboarding_profile_photo.jpg');
+      await File(x.path).copy(target.path);
+      if (!mounted) return;
+      setState(() => _photoPath = target.path);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _photoPath = x.path);
+    }
+  }
+
+  Future<void> _saveAndContinue() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      final store = sl<ViewerProfileStore>();
+      final id = store.activeId;
+      final name = _name.text.trim();
+      if (name.isNotEmpty && name != store.activeProfile.name) {
+        await store.rename(id, name);
+      }
+      if (_photoPath != null && _photoPath!.isNotEmpty) {
+        await store.update(id, photoUrl: _photoPath);
+      } else {
+        await store.update(id, avatar: _avatar);
+      }
+    } catch (_) {
+      // Local-only: a failed save must not block entering the app.
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+    if (mounted) widget.onNext();
+  }
+
   @override
   Widget build(BuildContext context) {
     final a = widget.active;
-    final auth = sl<AuthCubit>().state;
-    if (auth.isLoggedIn) {
-      // Only reachable when replaying from Settings.
-      return _PageScroll(
-        children: [
-          const _LogoRow(),
-          const SizedBox(height: 28),
-          Text('You are signed in', style: AppText.title),
-          const SizedBox(height: 8),
-          Text(
-            auth.displayName,
-            style: AppText.body.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 28),
-          SizedBox(
-            height: 52,
-            child: FilledButton(
-              onPressed: widget.onNext,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(26),
-                ),
-              ),
-              child: Text(context.l10n.continueLabel),
-            ),
-          ),
-        ],
-      );
-    }
     return _PageScroll(
       children: [
         const _LogoRow(),
         const SizedBox(height: 22),
         OnbReveal(
           active: a,
-          child: Text(context.l10n.welcomeBack, style: AppText.title),
+          child: Text('What should we call you?', style: AppText.title),
         ),
         const SizedBox(height: 8),
         OnbReveal(
           active: a,
           order: 1,
           child: Text(
-            context.l10n.signInToSyncYourListAcrossDevices,
+            'Your name and picture stay on this phone. No account needed.',
             style: AppText.body.copyWith(color: AppColors.textSecondary),
           ),
         ),
@@ -438,130 +447,136 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
           active: a,
           order: 2,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                decoration: _deco(context.l10n.email, Icons.mail_outline),
+              Center(
+                child: GestureDetector(
+                  onTap: _pickPhoto,
+                  child: CircleAvatar(
+                    radius: 44,
+                    backgroundColor: AppColors.surface,
+                    backgroundImage: (_photoPath != null &&
+                            _photoPath!.isNotEmpty)
+                        ? FileImage(
+                            File(
+                              _photoPath!.startsWith('file://')
+                                  ? _photoPath!.substring(7)
+                                  : _photoPath!,
+                            ),
+                          )
+                        : null,
+                    child: (_photoPath == null || _photoPath!.isEmpty)
+                        ? Icon(
+                            viewerProfileAvatarIcon(_avatar),
+                            size: 40,
+                            color: Colors.white,
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Center(
+                child: TextButton.icon(
+                  onPressed: _pickPhoto,
+                  icon: const Icon(Icons.photo_library_outlined, size: 18),
+                  label: const Text('Choose a picture'),
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
-                controller: _password,
-                obscureText: true,
-                autofillHints: const [AutofillHints.password],
-                decoration: _deco(context.l10n.password, Icons.lock_outline),
-                onSubmitted: (_) => _login(),
+                controller: _name,
+                textInputAction: TextInputAction.done,
+                decoration: _deco('Your name', Icons.person_outline),
+                onSubmitted: (_) => _saveAndContinue(),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Or pick a profile picture',
+                style: AppText.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (var i = 0; i < viewerProfileAvatarIcons.length; i++)
+                    GestureDetector(
+                      onTap: () => setState(() {
+                        _avatar = i;
+                        _photoPath = null;
+                      }),
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.surface,
+                          border: Border.all(
+                            color: _avatar == i && _photoPath == null
+                                ? AppColors.accent
+                                : AppColors.hairline,
+                            width: _avatar == i && _photoPath == null ? 2 : 1,
+                          ),
+                        ),
+                        child: Icon(
+                          viewerProfileAvatarIcons[i],
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 6),
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: TextButton(
-            onPressed: () =>
-                showForgotPasswordDialog(context, email: _email.text.trim()),
-            child: Text(context.l10n.forgotPassword),
-          ),
-        ),
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SignupScreen()),
-            ),
-            child: Text(
-              '${context.l10n.dontHaveAnAccount} ${context.l10n.signUp}',
-            ),
-          ),
-        ),
+        const SizedBox(height: 28),
         OnbReveal(
           active: a,
           order: 3,
-          child: BlocBuilder<AuthCubit, AuthState>(
-            bloc: sl<AuthCubit>(),
-            builder: (context, state) {
-              final error = localizeAuthError(context.l10n, state.error);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (error != null) ...[
-                    Text(
-                      error,
-                      style: AppText.caption.copyWith(color: AppColors.accent),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  SizedBox(
-                    height: 52,
-                    child: FilledButton(
-                      onPressed: state.busy ? null : _login,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.accent,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(26),
-                        ),
+          child: SizedBox(
+            height: 52,
+            child: FilledButton(
+              onPressed: _saving ? null : _saveAndContinue,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.accent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(26),
+                ),
+              ),
+              child: _saving
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: Colors.white,
                       ),
-                      child: state.busy
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.4,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(
-                              context.l10n.logIn,
-                              style: AppText.button.copyWith(
-                                color: Colors.white,
-                              ),
-                            ),
+                    )
+                  : Text(
+                      context.l10n.continueLabel,
+                      style: AppText.button.copyWith(color: Colors.white),
                     ),
-                  ),
-                ],
-              );
-            },
+            ),
           ),
         ),
         const SizedBox(height: 14),
-        OnbReveal(
-          active: a,
-          order: 4,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                height: 52,
-                child: OutlinedButton(
-                  onPressed: widget.onNext,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: BorderSide(color: AppColors.hairline),
-                    backgroundColor: AppColors.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26),
-                    ),
-                  ),
-                  child: const Text('Continue without account'),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Your data will only be stored on this phone. An account '
-                'syncs My List and history across devices.',
-                textAlign: TextAlign.center,
-                style: AppText.caption.copyWith(color: AppColors.textTertiary),
-              ),
-            ],
-          ),
+        Text(
+          'Stored only on this phone. You can log in later inside Music '
+          'with Google or Spotify if you want.',
+          textAlign: TextAlign.center,
+          style: AppText.caption.copyWith(color: AppColors.textTertiary),
         ),
       ],
     );
   }
 }
+
+
 
 /// Trending anime covers for the onboarding backdrop. Best-effort: any failure
 /// returns an empty list and the wall stays as faint dark cards.

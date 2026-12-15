@@ -235,14 +235,12 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () => _submit(context),
           ),
         ),
-        const _OAuthButtons(),
         const SizedBox(height: 14),
-        _SwitchLink(
-          prompt: context.l10n.dontHaveAnAccount,
-          action: context.l10n.signUp,
-          onTap: () => Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const SignupScreen()),
-          ),
+        Text(
+          'New here? No account is needed. You can log in with Google or '
+          'Spotify inside Music if you want.',
+          textAlign: TextAlign.center,
+          style: AppText.caption.copyWith(color: AppColors.textTertiary),
         ),
       ],
     );
@@ -448,7 +446,6 @@ class _SignupScreenState extends State<SignupScreen> {
             onPressed: () => _submit(context),
           ),
         ),
-        const _OAuthButtons(),
         const SizedBox(height: 14),
         _SwitchLink(
           prompt: 'Already have an account?',
@@ -1113,8 +1110,8 @@ class _SwitchLink extends StatelessWidget {
 /// it. The provider must be enabled in the Supabase dashboard with its
 /// client id/secret first — until then this button surfaces that error
 /// instead of signing in.
-class _OAuthButtons extends StatelessWidget {
-  const _OAuthButtons();
+class OAuthButtons extends StatelessWidget {
+  const OAuthButtons();
 
   Future<void> _go(BuildContext context, OAuthProvider provider) async {
     final msg = await context.read<AuthCubit>().signInWithOAuth(provider);

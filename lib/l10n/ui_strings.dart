@@ -14,6 +14,7 @@ extension DockTabL10n on DockTab {
   String localizedLabel(BuildContext context) => switch (this) {
         DockTab.home => context.l10n.home,
         DockTab.myList => context.l10n.myList,
+        DockTab.music => 'Music',
         DockTab.downloads => context.l10n.downloads,
         DockTab.history => context.l10n.history,
         DockTab.sources => context.l10n.sources,

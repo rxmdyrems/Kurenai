@@ -59,26 +59,22 @@ void main() {
       expect(sanitized(NavPrefs.defaultTabs), NavPrefs.defaultTabs);
     });
 
-    // Music is a first-class dock tab now (not a Home header shortcut), so
-    // the default dock is the five slots: Home, My List, Music, Sources,
+    // Music is not a dock tab: it lives in the centre circle menu above
+    // Anime (Settings toggle). The default dock is Home, My List, Sources,
     // Profile. Search stays opt-in (header icon while it's off the bar).
-    test('the default dock has Music but neither Search nor Schedule', () {
+    test('the default dock has no Music, Search or Schedule', () {
       expect(NavPrefs.defaultTabs, [
         DockTab.home,
         DockTab.myList,
-        DockTab.music,
         DockTab.sources,
         DockTab.profile,
       ]);
     });
 
-    // The bar fits five icons. Z Mode used to need a centre slot, but the
-    // liquid dock puts its mode menu beside the bar and the classic dock's
-    // centre button now sits between five tabs without squeezing them, so
-    // the cap is five and five tabs fill it.
-    test('the cap is five and the default dock fills it', () {
+    // Users may still add up to five tabs in Settings; the default is four.
+    test('the cap is five and the default dock has four', () {
       expect(NavPrefs.maxTabs, 5);
-      expect(NavPrefs.defaultTabs.length, NavPrefs.maxTabs);
+      expect(NavPrefs.defaultTabs.length, 4);
     });
   });
 

@@ -11,7 +11,6 @@ import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/state/active_source_cubit.dart';
 import '../../core/theme/app_colors.dart';
-import '../auth/auth_cubit.dart';
 import 'onboarding_pages.dart';
 import 'onboarding_screen_tv.dart';
 
@@ -185,11 +184,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Timer? _introTimer;
   List<String> _posters = const [];
 
-  /// The account screen only appears when sign-in exists and nobody is signed
-  /// in already (or when replaying from Settings).
-  bool get _needsAccount =>
-      sl.isRegistered<AuthCubit>() &&
-      (widget.replay || !sl<AuthCubit>().state.isLoggedIn);
+  /// The local profile page always shows (first run and replay): the app is
+  /// sign-in-free first. Google/Spotify login lives inside Music only.
+  bool get _needsAccount => true;
 
   @override
   void initState() {

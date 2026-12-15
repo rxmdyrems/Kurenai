@@ -30,6 +30,7 @@ import '../../core/zmode/zmode_prefs.dart';
 import '../../l10n/ui_strings.dart';
 import '../../l10n/l10n.dart';
 import '../../core/ui/nav_prefs.dart';
+import '../../core/ui/circle_music_pref.dart';
 import '../../core/ui/adaptive_layout.dart';
 import '../../core/ui/frosted_surface.dart';
 import '../downloads/downloads_screen.dart';
@@ -409,13 +410,13 @@ class _RootShellState extends State<RootShell>
                     deferInactiveTabs ? _deferredHomePage : _homePage,
                   DockTab.search => _searchPage,
                   DockTab.myList => const MyListScreen(),
-                  DockTab.music => const MusicScreen(),
                   DockTab.profile => _profilePage,
                   // Both normally get pushed with a back button; as tabs they own the
                   // whole screen, so their own back affordance is suppressed.
                   DockTab.downloads => const DownloadsScreen(showBack: false),
                   DockTab.history => const HistoryScreen(showBack: false),
                   DockTab.sources => const BrowseSourcesScreen(),
+                  DockTab.music => const SizedBox.shrink(),
                 },
         ),
     ];
@@ -524,7 +525,7 @@ class _RootShellState extends State<RootShell>
                   // tab while a song is loaded. Tap or swipe up → full player,
                   // swipe left/right → prev/next. Hidden on the Music tab
                   // itself, which has the track in front of it already.
-                  if (_tab != DockTab.music) const MusicMiniPlayer(),
+                  const MusicMiniPlayer(),
                   if (modesEnabled && _navPrefs.style == NavBarStyle.dock)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -533,6 +534,14 @@ class _RootShellState extends State<RootShell>
                         builder: (_, mode) => ModeBar(
                           open: _modeBarOpen,
                           current: (mode, ZModePrefs.streamKind),
+                          onMusic: () {
+                            setState(() => _modeBarOpen = false);
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const MusicScreen(showBack: true),
+                              ),
+                            );
+                          },
                           onPicked: (m, k) async {
                             setState(() => _modeBarOpen = false);
                             await ZModePrefs.setStreamKind(k);
@@ -811,6 +820,23 @@ class _LiquidNavDock extends StatelessWidget {
                       isStationary: true,
                     ),
                     items: [
+                      if (CircleMusicPref.shown)
+                        GlassMenuItem(
+                          title: musicChoiceLabel,
+                          icon: const Icon(musicChoiceIcon),
+                          isSelected: false,
+                          iconColor: AppColors.textPrimary,
+                          titleStyle: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          height: 48,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const MusicScreen(showBack: true),
+                            ),
+                          ),
+                        ),
                       for (final choice in modeChoices)
                         if (ZModePrefs.enabled ||
                             choice.mode != ContentMode.anime ||
@@ -1139,7 +1165,6 @@ class _FloatingDock extends StatelessWidget {
   DockTab.downloads => (Icons.download_outlined, Icons.download_rounded),
   DockTab.history => (Icons.history_outlined, Icons.history_rounded),
   DockTab.sources => (Icons.extension_outlined, Icons.extension_rounded),
-  DockTab.music => (Icons.music_note_outlined, Icons.music_note_rounded),
   _ => null,
 };
 

@@ -7,6 +7,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/music_banner_style.dart';
 import '../../core/ui/settings_widgets.dart';
+import '../../core/ui/content_row.dart';
+import '../auth/auth_cubit.dart';
+import '../auth/auth_screens.dart' show OAuthButtons;
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'music_hub.dart';
 import 'music_player.dart';
 import 'music_player_ui.dart';
@@ -440,6 +444,8 @@ class _MusicScreenState extends State<MusicScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
             _searchField(),
+            const SizedBox(height: 12),
+            _accountCard(),
             if (_room.inRoom) ...[const SizedBox(height: 12), _roomBanner()],
             if (_error != null) ...[
               const SizedBox(height: 14),
@@ -897,38 +903,62 @@ class _MusicScreenState extends State<MusicScreen> {
       ];
     }
     return [
-      if (res.collections.isNotEmpty) ...[
-        _sectionLabel('Albums & playlists'),
-        SizedBox(
-          height: 196,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: res.collections.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (_, i) => _CollectionCard(
-              collection: res.collections[i],
-              onTap: () => _openCollection(res.collections[i]),
-            ),
+      if (res.collections.isNotEmpty)
+        ContentRow(
+          title: 'Albums & playlists',
+          itemCount: res.collections.length,
+          itemWidth: 148,
+          itemHeight: 196,
+          onSeeAll: () => _openSeeAll(
+            title: 'Albums & playlists',
+            collections: res.collections,
+          ),
+          itemBuilder: (_, i) => _CollectionCard(
+            collection: res.collections[i],
+            onTap: () => _openCollection(res.collections[i]),
           ),
         ),
-        const SizedBox(height: 20),
-      ],
-      if (res.tracks.isNotEmpty) ...[
-        _sectionLabel('Songs'),
-        for (var i = 0; i < res.tracks.length; i++)
-          _TrackTile(
+      if (res.tracks.isNotEmpty)
+        ContentRow(
+          title: 'Songs',
+          itemCount: res.tracks.length,
+          itemWidth: 148,
+          itemHeight: 196,
+          onSeeAll: () => _openSeeAll(title: 'Songs', tracks: res.tracks),
+          itemBuilder: (_, i) => _TrackCard(
             track: res.tracks[i],
-            store: _store,
             playing: _currentId == res.tracks[i].videoId && _player.playing,
-            onTap: () =>
-                _playTrack(res.tracks[i], queue: res.tracks, index: i),
+            onTap: () => _playTrack(res.tracks[i], queue: res.tracks, index: i),
             onLongPress: () => _showTrackActions(res.tracks[i]),
           ),
-      ],
+        ),
     ];
   }
 
   String? get _currentId => _player.current?.videoId;
+
+  void _openSeeAll({
+    required String title,
+    List<MusicTrack> tracks = const [],
+    List<MusicCollection> collections = const [],
+  }) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MusicSeeAllScreen(
+          title: title,
+          tracks: tracks,
+          collections: collections,
+          store: _store,
+          onPlayTrack: (track, queue, index) =>
+              _playTrack(track, queue: queue, index: index),
+          onLongPressTrack: _showTrackActions,
+          onOpenCollection: _openCollection,
+          currentId: () => _currentId,
+          isPlaying: () => _player.playing,
+        ),
+      ),
+    );
+  }
 
   List<Widget> _homeSections() {
     if (_home.isEmpty) {
@@ -945,60 +975,126 @@ class _MusicScreenState extends State<MusicScreen> {
     final out = <Widget>[];
     // "Music for you" first (history Quick Picks when there is history),
     // then every shelf YouTube Music sent, mixes/trending included.
+    // Rows are Novel-style cards (ContentRow + square cards), not lists.
     if (_store.history.isNotEmpty) {
       final picks = _store.history.take(8).toList();
-      out
-        ..add(_sectionLabel('Music for you'))
-        ..addAll([
-          for (var i = 0; i < picks.length; i++)
-            _TrackTile(
-              track: picks[i],
-              store: _store,
-              playing: _currentId == picks[i].videoId && _player.playing,
-              onTap: () => _playTrack(picks[i], queue: picks, index: i),
-              onLongPress: () => _showTrackActions(picks[i]),
-            ),
-        ])
-        ..add(const SizedBox(height: 20));
+      out.add(
+        ContentRow(
+          title: 'Music for you',
+          itemCount: picks.length,
+          itemWidth: 148,
+          itemHeight: 196,
+          onSeeAll: () => _openSeeAll(title: 'Music for you', tracks: picks),
+          itemBuilder: (_, i) => _TrackCard(
+            track: picks[i],
+            playing: _currentId == picks[i].videoId && _player.playing,
+            onTap: () => _playTrack(picks[i], queue: picks, index: i),
+            onLongPress: () => _showTrackActions(picks[i]),
+          ),
+        ),
+      );
     }
     for (final shelf in _home) {
+      final title = shelf.title.trim().isEmpty ? 'Listeners also liked' : shelf.title;
+      // A shelf can hold both kinds; show collections first, then tracks.
       if (shelf.collections.isNotEmpty) {
-        out
-          ..add(_sectionLabel(shelf.title))
-          ..add(
-            SizedBox(
-              height: 196,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: shelf.collections.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (_, i) => _CollectionCard(
-                  collection: shelf.collections[i],
-                  onTap: () => _openCollection(shelf.collections[i]),
-                ),
-              ),
+        final cols = shelf.collections;
+        out.add(
+          ContentRow(
+            title: title,
+            itemCount: cols.length,
+            itemWidth: 148,
+            itemHeight: 196,
+            onSeeAll: cols.length > 6
+                ? () => _openSeeAll(title: title, collections: cols)
+                : null,
+            itemBuilder: (_, i) => _CollectionCard(
+              collection: cols[i],
+              onTap: () => _openCollection(cols[i]),
             ),
-          )
-          ..add(const SizedBox(height: 20));
-      } else if (shelf.tracks.isNotEmpty) {
-        out
-          ..add(_sectionLabel(shelf.title))
-          ..addAll([
-            for (var i = 0; i < shelf.tracks.length; i++)
-              _TrackTile(
-                track: shelf.tracks[i],
-                store: _store,
-                playing:
-                    _currentId == shelf.tracks[i].videoId && _player.playing,
-                onTap: () =>
-                    _playTrack(shelf.tracks[i], queue: shelf.tracks, index: i),
-                onLongPress: () => _showTrackActions(shelf.tracks[i]),
-              ),
-          ])
-          ..add(const SizedBox(height: 20));
+          ),
+        );
+      }
+      if (shelf.tracks.isNotEmpty) {
+        final tracks = shelf.tracks;
+        out.add(
+          ContentRow(
+            title: shelf.collections.isNotEmpty ? '$title — Songs' : title,
+            itemCount: tracks.length,
+            itemWidth: 148,
+            itemHeight: 196,
+            onSeeAll: tracks.length > 6
+                ? () => _openSeeAll(title: title, tracks: tracks)
+                : null,
+            itemBuilder: (_, i) => _TrackCard(
+              track: tracks[i],
+              playing: _currentId == tracks[i].videoId && _player.playing,
+              onTap: () => _playTrack(tracks[i], queue: tracks, index: i),
+              onLongPress: () => _showTrackActions(tracks[i]),
+            ),
+          ),
+        );
       }
     }
     return out;
+  }
+
+  Widget _accountCard() {
+    return BlocBuilder<AuthCubit, AuthState>(
+      builder: (context, state) {
+        if (state.isLoggedIn) {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.hairline),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.check_circle_outline_rounded, color: AppColors.accent, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Signed in as ${state.displayName}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption.copyWith(color: AppColors.textPrimary),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.read<AuthCubit>().logout(),
+                  child: const Text('Sign out'),
+                ),
+              ],
+            ),
+          );
+        }
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.hairline),
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Log in to sync across devices',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+              ),
+              SizedBox(height: 4),
+              Text(
+                'Optional. The app works without an account.',
+                style: TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+              OAuthButtons(),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _sectionLabel(String text) => Padding(
@@ -1011,6 +1107,137 @@ class _MusicScreenState extends State<MusicScreen> {
       ),
     ),
   );
+}
+
+
+/// Square track card (Novel-style row cell). Tap plays the shelf queue;
+/// long-press opens the track actions sheet. Square art is not cropped.
+class _TrackCard extends StatelessWidget {
+  const _TrackCard({
+    required this.track,
+    required this.playing,
+    required this.onTap,
+    this.onLongPress,
+  });
+
+  final MusicTrack track;
+  final bool playing;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 148,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        borderRadius: BorderRadius.circular(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    MusicArtwork(url: track.thumbnail, size: 148),
+                    if (playing)
+                      Container(
+                        color: Colors.black38,
+                        child: const Icon(
+                          Icons.equalizer_rounded,
+                          color: Colors.white,
+                          size: 28,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              track.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.body.copyWith(
+                color: playing ? AppColors.accent : AppColors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              track.artist.isNotEmpty ? track.artist : track.album,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.caption.copyWith(color: AppColors.textTertiary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// See-All grid for a Music row: square cards in 3 columns.
+class MusicSeeAllScreen extends StatelessWidget {
+  const MusicSeeAllScreen({
+    super.key,
+    required this.title,
+    required this.tracks,
+    required this.collections,
+    required this.store,
+    required this.onPlayTrack,
+    required this.onLongPressTrack,
+    required this.onOpenCollection,
+    required this.currentId,
+    required this.isPlaying,
+  });
+
+  final String title;
+  final List<MusicTrack> tracks;
+  final List<MusicCollection> collections;
+  final MusicStore store;
+  final void Function(MusicTrack track, List<MusicTrack> queue, int index)
+      onPlayTrack;
+  final void Function(MusicTrack track) onLongPressTrack;
+  final void Function(MusicCollection collection) onOpenCollection;
+  final String? Function() currentId;
+  final bool Function() isPlaying;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: settingsAppBar(title, showBack: true),
+      body: GridView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          mainAxisSpacing: 14,
+          crossAxisSpacing: 12,
+          childAspectRatio: 0.78,
+        ),
+        itemCount: collections.length + tracks.length,
+        itemBuilder: (_, i) {
+          if (i < collections.length) {
+            return _CollectionCard(
+              collection: collections[i],
+              onTap: () => onOpenCollection(collections[i]),
+            );
+          }
+          final ti = i - collections.length;
+          return _TrackCard(
+            track: tracks[ti],
+            playing: currentId() == tracks[ti].videoId && isPlaying(),
+            onTap: () => onPlayTrack(tracks[ti], tracks, ti),
+            onLongPress: () => onLongPressTrack(tracks[ti]),
+          );
+        },
+      ),
+    );
+  }
 }
 
 /// One album / playlist / artist card.

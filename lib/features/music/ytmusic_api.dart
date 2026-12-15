@@ -214,16 +214,11 @@ class YtMusicApi {
 
   List<MusicShelf> _shelves(Map<String, dynamic> data) {
     final out = <MusicShelf>[];
-    for (final shelf in _findAll(data, 'musicCarouselShelfRenderer')) {
-      final header = shelf['header'];
-      final title =
-          _runsText(
-            _asMap(header)?['musicCarouselShelfBasicHeaderRenderer']?['title'],
-          ) ??
-          '';
+
+    void addShelf(String title, List<dynamic> contents) {
       final tracks = <MusicTrack>[];
       final collections = <MusicCollection>[];
-      for (final item in _asList(shelf['contents'])) {
+      for (final item in contents) {
         final m = _asMap(item);
         if (m == null) continue;
         final twoRow = _asMap(m['musicTwoRowItemRenderer']);
@@ -234,14 +229,86 @@ class YtMusicApi {
         }
         final responsive = _asMap(m['musicResponsiveListItemRenderer']);
         if (responsive != null) {
-          final t = _track(responsive);
-          if (t != null) tracks.add(t);
+          final tr = _track(responsive);
+          if (tr != null) tracks.add(tr);
         }
       }
-      if (tracks.isEmpty && collections.isEmpty) continue;
+      if (tracks.isEmpty && collections.isEmpty) return;
       out.add(
-        MusicShelf(title: title, tracks: tracks, collections: collections),
+        MusicShelf(title: title.trim(), tracks: tracks, collections: collections),
       );
+    }
+
+    // 1) Carousel shelves (mixed collections and tracks).
+    for (final shelf in _findAll(data, 'musicCarouselShelfRenderer')) {
+      final header = shelf['header'];
+      final title =
+          _runsText(
+            _asMap(header)?['musicCarouselShelfBasicHeaderRenderer']?['title'],
+          ) ??
+          '';
+      addShelf(title, _asList(shelf['contents']));
+    }
+
+    // 2) Classic list shelves: musicShelfRenderer inside a section.
+    for (final shelf in _findAll(data, 'musicShelfRenderer')) {
+      final title =
+          _runsText(_asMap(shelf['title'])) ??
+          _runsText(
+            _asMap(_asMap(shelf['header'])?['musicShelfHeaderBasicRenderer'])?['title'],
+          ) ??
+          '';
+      addShelf(title, _asList(shelf['contents']));
+    }
+
+    // 3) Section list: each section's contents may itself be a shelf or a
+    //    run of responsive items (common on playlist/album browse pages).
+    for (final section in _findAll(data, 'sectionListRenderer')) {
+      final sm = _asMap(section);
+      if (sm == null) continue;
+      for (final item in _asList(sm['contents'])) {
+        final m = _asMap(item);
+        if (m == null) continue;
+        final shelf = _asMap(m['musicShelfRenderer']);
+        if (shelf != null) continue; // handled above
+        final carousel = _asMap(m['musicCarouselShelfRenderer']);
+        if (carousel != null) continue;
+        final responsive = _asMap(m['musicResponsiveListItemRenderer']);
+        if (responsive != null) {
+          addShelf('', [item]);
+        }
+      }
+    }
+
+    // 4) Fallback: stray responsive items not inside any handled shelf.
+    //    Group them as one "Songs" shelf so a playlist page still shows.
+    if (out.isEmpty) {
+      final tracks = <MusicTrack>[];
+      for (final item in _findAll(data, 'musicResponsiveListItemRenderer')) {
+        final m = _asMap(item);
+        if (m == null) continue;
+        final tr = _track(m);
+        if (tr != null) tracks.add(tr);
+      }
+      if (tracks.isNotEmpty) {
+        out.add(MusicShelf(title: 'Songs', tracks: tracks, collections: const []));
+      }
+      final collections = <MusicCollection>[];
+      for (final item in _findAll(data, 'musicTwoRowItemRenderer')) {
+        final m = _asMap(item);
+        if (m == null) continue;
+        final c = _collection(m);
+        if (c != null) collections.add(c);
+      }
+      if (collections.isNotEmpty) {
+        out.add(
+          MusicShelf(
+            title: 'Albums and playlists',
+            tracks: const [],
+            collections: collections,
+          ),
+        );
+      }
     }
     return out;
   }

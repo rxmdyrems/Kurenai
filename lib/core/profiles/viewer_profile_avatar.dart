@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../cache/app_image_cache.dart';
@@ -94,13 +96,26 @@ class ProfileAvatarFace extends StatelessWidget {
     final decodeSize =
         (photoDiameter * (MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1))
             .round();
+    // A local file (onboarding photo, stored only on this device) is not a
+    // network URL; CachedNetworkImage would fail on it. Use FileImage.
+    final isLocal = url.startsWith('file://') ||
+        (!url.startsWith('http://') && !url.startsWith('https://'));
+    final path = url.startsWith('file://') ? url.substring(7) : url;
+    final ImageProvider provider = isLocal
+        ? ResizeImage(
+            FileImage(File(path)),
+            width: decodeSize,
+            height: decodeSize,
+            policy: ResizeImagePolicy.fit,
+          )
+        : ResizeImage(
+            AppImageCache.imageProvider(url),
+            width: decodeSize,
+            height: decodeSize,
+            policy: ResizeImagePolicy.fit,
+          );
     final image = Image(
-      image: ResizeImage(
-        AppImageCache.imageProvider(url),
-        width: decodeSize,
-        height: decodeSize,
-        policy: ResizeImagePolicy.fit,
-      ),
+      image: provider,
       fit: BoxFit.cover,
       filterQuality: FilterQuality.high,
       frameBuilder: imageFadeIn,

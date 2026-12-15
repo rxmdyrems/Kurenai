@@ -1,0 +1,42 @@
+{
+  "name": "Kurenai own providers",
+  "description": "Original Kurenai providers for manga, novels, anime and movies. MIT licensed; no third-party provider code is copied here. Remote repos are seeded by URL only.",
+  "sources": [
+    {
+      "id": "allanime",
+      "name": "Kurenai Anime (AllAnime)",
+      "version": "1.0.0",
+      "type": "anime",
+      "lang": "en",
+      "file": "kurenai-anime.js",
+      "nsfw": false
+    },
+    {
+      "id": "kurenai-movie",
+      "name": "Kurenai Movies (NetMirror)",
+      "version": "1.0.0",
+      "type": "movie",
+      "lang": "en",
+      "file": "kurenai-movie.js",
+      "nsfw": false
+    },
+    {
+      "id": "mangadex",
+      "name": "MangaDex",
+      "version": "1.0.0",
+      "type": "manga",
+      "lang": "en",
+      "file": "mangadex.js",
+      "nsfw": false
+    },
+    {
+      "id": "royalroad",
+      "name": "Royal Road",
+      "version": "1.0.0",
+      "type": "novel",
+      "lang": "en",
+      "file": "royalroad.js",
+      "nsfw": false
+    }
+  ]
+}

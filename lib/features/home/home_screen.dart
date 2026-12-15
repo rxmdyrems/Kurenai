@@ -100,7 +100,6 @@ import 'cubit/home_cubit.dart';
 import 'cubit/home_rows_composer.dart';
 import 'home_screen_tv.dart';
 import 'search_screen.dart';
-import '../music/music_screen.dart' show MusicHomeBanner;
 import 'cubit/tracker_home_rows.dart' show releasedCount;
 import 'see_all_screen.dart';
 
@@ -1679,12 +1678,6 @@ class _HomeViewState extends State<_HomeView> {
                                 return ValueListenableBuilder<DockTab>(
                                   valueListenable: activeDockTab,
                                   builder: (_, tab, _) {
-                                    // Music selected in the dock: the Home
-                                    // banner shows the music banner instead
-                                    // of anime/manga artwork.
-                                    if (tab == DockTab.music) {
-                                      return const MusicHomeBanner();
-                                    }
                                     return _featuredBanner(
                                       bannerId,
                                       heroItems,

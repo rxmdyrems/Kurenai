@@ -9,6 +9,7 @@ import '../../core/mode/content_mode_cubit.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/nav_prefs.dart';
+import '../../core/ui/circle_music_pref.dart';
 import '../../core/ui/liquid_nav_glass.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
@@ -34,16 +35,28 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
 
   late List<DockTab> _shown = List.of(_prefs.tabs);
 
+  @override
+  void initState() {
+    super.initState();
+    _musicInCircle = _readMusicInCircle();
+  }
+
   List<DockTab> get _hidden => [
     for (final t in DockTab.values)
-      if (!_shown.contains(t)) t,
+      // Music is not a dock tab; the circle-menu switch below owns it.
+      if (t != DockTab.music && !_shown.contains(t)) t,
   ];
+
+  late bool _musicInCircle;
+  static bool _readMusicInCircle() => CircleMusicPref.shown;
+
 
   bool get _canRemove => _shown.length > NavPrefs.minTabs;
   bool get _canAdd => _shown.length < NavPrefs.maxTabs;
 
   late DockTab _start = _prefs.startTab;
   late bool _keepDockExpanded = _prefs.keepDockExpanded;
+  // (initialised in initState below via _musicInCircle)
   late NavBarStyle _style = _prefs.style;
   late double _glassTint = _prefs.glassTint;
   late GlassQuality _glassQuality = _prefs.glassQuality;
@@ -262,6 +275,25 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
             _style == NavBarStyle.liquid
                 ? 'Navigation behaviour'
                 : l10n.navDockBehavior,
+          ),
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.music_note_rounded,
+                title: 'Music in the circle menu',
+                subtitle:
+                    'Show Music above Anime in the centre circle menu',
+                trailing: Switch.adaptive(
+                  key: const ValueKey('circle-music-switch'),
+                  value: _musicInCircle,
+                  activeThumbColor: AppColors.accent,
+                  onChanged: (v) async {
+                    setState(() => _musicInCircle = v);
+                    await CircleMusicPref.setShown(v);
+                  },
+                ),
+              ),
+            ],
           ),
           SettingsCard(
             children: [

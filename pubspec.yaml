@@ -208,6 +208,12 @@ flutter:
   uses-material-design: true
   assets:
     - assets/po_token.html
+    # yt-dlp EJS 0.9.0 modules (lib + core) for solving YouTube `n`/`sig`
+    # stream challenges in QuickJS (lib/features/music/yt_cipher.dart).
+    # sha256 lib e6fe4b2737342acc9d89fa5f92d396327f70e4eb440502559dd10698db4eeb92
+    # sha256 core 0d53402acfb7633a0cef0f7721a4c6afcaf535e69b9929b3735cd91d86b4d304
+    - assets/js/yt_ejs_lib.js
+    - assets/js/yt_ejs_core.js
     - assets/licenses/adaptive_palette.txt
     - assets/licenses/discord_social_sdk.txt
     - assets/icons/lucide/

@@ -107,8 +107,7 @@ class MusicPlayerController extends ChangeNotifier {
   }
 
   /// Play one track on its own (search result tap).
-  Future<void> playTrack(MusicTrack track) =>
-      playQueue([track], startAt: 0);
+  Future<void> playTrack(MusicTrack track) => playQueue([track], startAt: 0);
 
   /// Append to the queue without interrupting playback.
   void enqueue(List<MusicTrack> tracks) {
@@ -142,7 +141,15 @@ class MusicPlayerController extends ChangeNotifier {
         notifyListeners();
         return;
       }
-      await _player.open(Media(uri), play: true);
+      await _player.open(
+        Media(
+          uri,
+          // YouTube media URLs only play with browser-like headers from a
+          // YouTube origin; local files ignore this.
+          httpHeaders: YtMusicApi.streamHeaders,
+        ),
+        play: true,
+      );
       loading = false;
       notifyListeners();
       onTrackStarted?.call(track);

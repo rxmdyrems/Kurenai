@@ -5,6 +5,7 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 import 'music_lyrics.dart';
 import 'po_token.dart';
+import 'yt_cipher.dart';
 
 /// One playable song. [videoId] is a YouTube video id; [localPath] is set
 /// instead when the track came from a file on the device.
@@ -412,7 +413,9 @@ class YtMusicApi {
       [YoutubeApiClient.mweb],
     ];
     for (final clients in clientSets) {
-      final yt = YoutubeExplode();
+      // The solver solves the `n`/`sig` challenges this path needs; without
+      // it every URL it builds carries an unsolved `n` and 403s.
+      final yt = YoutubeExplode(jsSolver: YtCipherSolver.shared);
       try {
         final manifest = await yt.videos.streamsClient
             .getManifest(videoId, ytClients: clients)
@@ -454,7 +457,14 @@ class YtMusicApi {
         visitorData: _visitorData,
       );
     }
-    for (final client in _playerClients) {
+    // WEB_REMIX answers with `signatureCipher` formats only (no direct url)
+    // and refuses the request outright unless the client sends the current
+    // player `signatureTimestamp`. So: ask WEB_REMIX first, then solve the
+    // cipher with the player JS (one fetch, cached in memory) and rebuild
+    // the media URL. Other clients are tried after, as before.
+    final remix = await _webRemixAudioUrl(videoId, tokens);
+    if (remix != null) return _withPot(remix, tokens?.streamingDataToken);
+    for (final client in _playerClients.skip(1)) {
       try {
         final data = await _requestPlayer(
           videoId,
@@ -470,6 +480,176 @@ class YtMusicApi {
       }
     }
     return null;
+  }
+
+  /// Last fetched player JS, kept in memory for one player version at a
+  /// time. It is ~3 MB, so it is never written to disk.
+  String? _playerJs;
+  String? _playerJsUrl;
+  int? _signatureTimestamp;
+
+  /// WEB_REMIX with `signatureTimestamp` + cipher solving. Returns a
+  /// playable media URL, or null when this path cannot produce one.
+  Future<String?> _webRemixAudioUrl(
+    String videoId,
+    PoTokenResult? tokens,
+  ) async {
+    try {
+      final player = await _playerConfig(videoId);
+      if (player == null) return null;
+      final data = await _requestPlayer(
+        videoId,
+        _playerClients.first,
+        poToken: tokens?.playerRequestToken,
+        signatureTimestamp: player.signatureTimestamp,
+      );
+      final format = _bestCipherFormat(data);
+      if (format == null) return null;
+      final cipher = Uri.splitQueryString(format.signatureCipher);
+      if (format.signatureCipher.isEmpty && format.url.isNotEmpty) {
+        return format.url;
+      }
+      final mediaUrl = cipher['url'];
+      final sigParam = cipher['sp'] ?? 'sig';
+      final rawSig = cipher['s'];
+      if (mediaUrl == null || mediaUrl.isEmpty || rawSig == null) return null;
+      final uri = Uri.parse(mediaUrl);
+      final nChallenge = uri.queryParameters['n'];
+      final solved = await solveYouTubeChallenges(
+        player.js,
+        nChallenges: [
+          if (nChallenge != null && nChallenge.isNotEmpty) nChallenge,
+        ],
+        sigChallenges: [rawSig],
+      );
+      final solvedSig = solved[rawSig];
+      if (solvedSig == null || solvedSig.isEmpty) return null;
+      var out = uri;
+      final solvedN = nChallenge == null ? null : solved[nChallenge];
+      if (nChallenge != null && solvedN != null && solvedN.isNotEmpty) {
+        out = out.replace(
+          queryParameters: {...out.queryParameters, 'n': solvedN},
+        );
+      }
+      final params = {...out.queryParameters, sigParam: solvedSig};
+      out = out.replace(queryParameters: params);
+      return out.toString();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The current player JS and its `signatureTimestamp`, from the watch
+  /// page for [videoId]. The `ias` player file is the one whose solved URLs
+  /// are accepted (the `es6_tcl` variant 403s), so swap that segment in.
+  Future<({String js, int signatureTimestamp})?> _playerConfig(
+    String videoId,
+  ) async {
+    final page = await _dio.get<String>(
+      'https://www.youtube.com/watch?v=$videoId&bpctr=9999999999&has_verified=1',
+      options: Options(
+        headers: {'User-Agent': _userAgent},
+        responseType: ResponseType.plain,
+        sendTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 20),
+      ),
+    );
+    final html = page.data ?? '';
+    if (html.isEmpty) return null;
+    final visitor = RegExp(r'"VISITOR_DATA":"([^"]+)"').firstMatch(html);
+    if (visitor != null && visitor.group(1)!.isNotEmpty) {
+      _visitorData = visitor.group(1)!;
+    }
+    var jsPath = RegExp(
+      r'src="(/s/player/[^"]+\.js)"',
+    ).firstMatch(html)?.group(1);
+    jsPath ??= RegExp(r'(/s/player/[^"\\ ]+\.js)').firstMatch(html)?.group(1);
+    if (jsPath == null || jsPath.isEmpty) return null;
+    final jsUrl = _iasPlayerUrl(jsPath);
+    if (_playerJs != null &&
+        _playerJsUrl == jsUrl &&
+        _signatureTimestamp != null) {
+      return (js: _playerJs!, signatureTimestamp: _signatureTimestamp!);
+    }
+    final jsRes = await _dio.get<String>(
+      jsUrl,
+      options: Options(
+        headers: {'User-Agent': _userAgent},
+        responseType: ResponseType.plain,
+        sendTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 30),
+      ),
+    );
+    final js = jsRes.data ?? '';
+    if (js.isEmpty) return null;
+    var sts = _stsFrom(html);
+    sts ??= _stsFrom(js);
+    if (sts == null) return null;
+    _playerJs = js;
+    _playerJsUrl = jsUrl;
+    _signatureTimestamp = sts;
+    return (js: js, signatureTimestamp: sts);
+  }
+
+  static String _iasPlayerUrl(String path) {
+    if (path.contains('player_ias')) return path;
+    final swapped = path.replaceFirstMapped(
+      RegExp(r'player_[a-z0-9_]+\.vflset'),
+      (_) => 'player_ias.vflset',
+    );
+    return swapped.startsWith('http')
+        ? swapped
+        : 'https://www.youtube.com$swapped';
+  }
+
+  static int? _stsFrom(String text) {
+    final m = RegExp(
+      r'signatureTimestamp[^0-9]{1,12}(\d{4,6})',
+    ).firstMatch(text);
+    return m == null ? null : int.tryParse(m.group(1)!);
+  }
+
+  /// The best audio format from a player response, cipher or direct.
+  /// Returns its `signatureCipher` when present, else a record whose
+  /// signatureCipher holds a direct url marker via [url].
+  ({String signatureCipher, String url, int bitrate})? _bestCipherFormat(
+    Map<String, dynamic> data,
+  ) {
+    final status = _asMap(data['playabilityStatus'])?['status'];
+    if (status != null && status != 'OK') return null;
+    final streaming = _asMap(data['streamingData']);
+    if (streaming == null) return null;
+    ({String signatureCipher, String url, int bitrate})? best;
+    var bestScore = -1;
+    for (final key in const ['adaptiveFormats', 'formats']) {
+      for (final raw in _asList(streaming[key])) {
+        final f = _asMap(raw);
+        if (f == null) continue;
+        final mime = '${f['mimeType'] ?? ''}';
+        final cipher = f['signatureCipher'];
+        final url = f['url'];
+        final hasCipher = cipher is String && cipher.isNotEmpty;
+        final hasUrl = url is String && url.isNotEmpty;
+        if (!hasCipher && !hasUrl) continue;
+        final isAudio = mime.startsWith('audio/');
+        if (!isAudio && key == 'formats' && !mime.contains('mp4')) continue;
+        final bitrate = (f['bitrate'] as num?)?.toInt() ?? 0;
+        final score = bitrate + (isAudio ? 100000000 : 0);
+        if (score > bestScore) {
+          bestScore = score;
+          best = (
+            signatureCipher: hasCipher ? cipher : '',
+            url: hasUrl ? url : '',
+            bitrate: bitrate,
+          );
+        }
+      }
+    }
+    if (best != null && best.signatureCipher.isEmpty && best.url.isNotEmpty) {
+      // Direct URL format: treat it as already solved.
+      return best;
+    }
+    return best;
   }
 
   /// Appends the video-bound PO token to a media URL (`pot` query).
@@ -488,6 +668,7 @@ class YtMusicApi {
     String videoId,
     _PlayerClient client, {
     String? poToken,
+    int? signatureTimestamp,
   }) async {
     final host = client.musicEndpoint
         ? 'https://music.youtube.com'
@@ -514,6 +695,12 @@ class YtMusicApi {
         'contentCheckOk': true,
         'racyCheckOk': true,
         if (!client.musicEndpoint) 'videoCheckOk': true,
+        if (signatureTimestamp != null)
+          'playbackContext': {
+            'contentPlaybackContext': {
+              'signatureTimestamp': signatureTimestamp,
+            },
+          },
         if (poToken != null && poToken.isNotEmpty)
           'serviceIntegrityDimensions': {'poToken': poToken},
       },
@@ -654,6 +841,15 @@ class YtMusicApi {
       includeUserAgent: true,
     ),
   ];
+
+  /// The headers the googlevideo media request needs. The solved URL only
+  /// plays with a browser-like request from a YouTube origin, so the player
+  /// sends these with the media (mpv `http-header-fields`).
+  static const Map<String, String> streamHeaders = {
+    'User-Agent': _userAgent,
+    'Origin': 'https://music.youtube.com',
+    'Referer': 'https://music.youtube.com/',
+  };
 
   static String? _audioFromPlayer(Map<String, dynamic> data) {
     final status = _asMap(data['playabilityStatus'])?['status'];

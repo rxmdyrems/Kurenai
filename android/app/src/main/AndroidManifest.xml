@@ -127,6 +127,9 @@
                      observer reads the tokens from the link and opens the
                      new-password screen. -->
                 <data android:scheme="kurenai" android:host="reset-password"/>
+                <!-- Supabase OAuth (Google / Spotify) redirect back into the app. -->
+                <data android:scheme="kurenai" android:host="auth-callback"/>
+                <data android:scheme="kurenai" android:host="login-callback"/>
             </intent-filter>
             <!-- Legacy Zangetsu links remain accepted for existing shares and tracker callbacks. -->
             <intent-filter android:autoVerify="false">

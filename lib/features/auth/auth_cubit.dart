@@ -5,8 +5,10 @@ import 'dart:io';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive/hive.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthChangeEvent, AuthException, UserAttributes;
+// Full import (not `show`) so the OAuth launcher extension
+// (`signInWithOAuth` on GoTrueClient) is available; hide our own AuthUser
+// name clash with supabase's AuthUser class.
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
 import '../../core/environment.dart';
 import '../../core/supabase/auth_user.dart';
@@ -101,9 +103,15 @@ class AuthCubit extends Cubit<AuthState> {
   void _listenForRecovery() {
     if (!_cloudConfigured) return;
     try {
-      _authEvents = _sb.client.auth.onAuthStateChange.listen((data) {
-        if (data.event == AuthChangeEvent.passwordRecovery && !isClosed) {
+      _authEvents = _sb.client.auth.onAuthStateChange.listen((data) async {
+        if (isClosed) return;
+        if (data.event == AuthChangeEvent.passwordRecovery) {
           emit(state.copyWith(recoveryPending: true));
+        } else if (data.event == AuthChangeEvent.signedIn &&
+            !state.isLoggedIn) {
+          // OAuth (Google/Spotify) or any other deep-link session: adopt it
+          // so the app shows signed-in without a manual refresh.
+          await adoptCurrentSession();
         }
       });
     } catch (_) {
@@ -429,6 +437,35 @@ class AuthCubit extends Cubit<AuthState> {
   /// authenticated, exactly like a password login would.
   Future<bool> adoptCurrentSession() =>
       _cloudConfigured ? _emitFromCurrentUser() : Future.value(false);
+
+  /// Google / Spotify sign-in: opens the provider in the browser/app and
+  /// returns to Kurenai via [Environment.oauthRedirect], where Supabase's
+  /// deep-link handling establishes the session. The auth-state listener in
+  /// the constructor adopts the new session so the UI flips to signed-in
+  /// without a password ever entering the app — the same shape as the
+  /// password-recovery deep link. Fails with a plain message when cloud auth
+  /// is not configured in this build or the provider is disabled in the
+  /// Supabase dashboard (enable it there with its client id/secret first).
+  Future<String?> signInWithOAuth(OAuthProvider provider) async {
+    if (!_cloudConfigured) {
+      return 'Cloud account services are not configured for this build';
+    }
+    emit(state.copyWith(busy: true, error: () => null));
+    try {
+      await _sb.client.auth.signInWithOAuth(
+        provider,
+        redirectTo: Environment.oauthRedirect,
+      );
+      emit(state.copyWith(busy: false));
+      return null;
+    } on AuthException catch (e) {
+      emit(state.copyWith(busy: false, error: () => e.message));
+      return e.message;
+    } catch (_) {
+      emit(state.copyWith(busy: false, error: () => 'Could not start sign-in'));
+      return 'Could not start sign-in';
+    }
+  }
 
   /// Re-establish a live session for the ALREADY-signed-in user by re-entering
   /// their password. Unlike [logout] + [login], this never signs out and never

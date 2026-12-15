@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -29,6 +30,21 @@ class MusicPlayerController extends ChangeNotifier {
   /// Set by the listen-together room: called on every user-driven transport
   /// action so the host can broadcast it. Remote-applied changes do not fire.
   void Function()? onUserAction;
+
+  /// Set by the app-wide hub: called when a track starts, so history and
+  /// "recently played" stay in step no matter which screen started it.
+  void Function(MusicTrack track)? onTrackStarted;
+
+  /// Shuffle on/off. When on, next() picks a random other track.
+  bool shuffle = false;
+
+  /// Repeat modes: 0 off, 1 all, 2 one.
+  int repeatMode = 0;
+
+  /// Sleep timer deadline; when set, playback pauses when it passes.
+  DateTime? sleepUntil;
+
+  Timer? _sleepTimer;
 
   bool _applyingRemote = false;
   bool _disposed = false;
@@ -129,6 +145,7 @@ class MusicPlayerController extends ChangeNotifier {
       await _player.open(Media(uri), play: true);
       loading = false;
       notifyListeners();
+      onTrackStarted?.call(track);
     } catch (e) {
       loading = false;
       error = 'Could not play this track.';
@@ -148,8 +165,19 @@ class MusicPlayerController extends ChangeNotifier {
 
   Future<void> next({bool auto = false}) async {
     if (queue.isEmpty) return;
-    if (index + 1 >= queue.length) {
-      if (auto) {
+    if (auto && repeatMode == 2) {
+      await seek(Duration.zero);
+      if (!playing) await _player.play();
+      return;
+    }
+    if (shuffle && queue.length > 1) {
+      var pick = index;
+      while (pick == index) {
+        pick = math.Random().nextInt(queue.length);
+      }
+      index = pick;
+    } else if (index + 1 >= queue.length) {
+      if (auto && repeatMode == 0) {
         await _player.pause();
         return;
       }
@@ -159,6 +187,61 @@ class MusicPlayerController extends ChangeNotifier {
     }
     await _openCurrent();
     if (!auto) _userAction();
+  }
+
+  void toggleShuffle() {
+    shuffle = !shuffle;
+    notifyListeners();
+    _userAction();
+  }
+
+  void cycleRepeat() {
+    repeatMode = (repeatMode + 1) % 3;
+    notifyListeners();
+    _userAction();
+  }
+
+  /// Sleep timer: pauses playback after [after]. Null clears it.
+  void setSleepTimer(Duration? after) {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    sleepUntil = null;
+    if (after != null && after > Duration.zero) {
+      sleepUntil = DateTime.now().add(after);
+      _sleepTimer = Timer(after, () {
+        sleepUntil = null;
+        unawaited(_player.pause().catchError((_) {}));
+        notifyListeners();
+      });
+    }
+    notifyListeners();
+  }
+
+  /// Jump the queue to [i] (queue sheet tap).
+  Future<void> jumpTo(int i) async {
+    if (i < 0 || i >= queue.length || i == index) return;
+    index = i;
+    await _openCurrent();
+    _userAction();
+  }
+
+  void removeAt(int i) {
+    if (i < 0 || i >= queue.length) return;
+    final wasCurrent = i == index;
+    queue.removeAt(i);
+    if (queue.isEmpty) {
+      index = -1;
+      stop();
+      notifyListeners();
+      return;
+    }
+    if (wasCurrent) {
+      index = i.clamp(0, queue.length - 1);
+      _openCurrent();
+    } else if (i < index) {
+      index--;
+    }
+    notifyListeners();
   }
 
   Future<void> previous() async {
@@ -237,6 +320,7 @@ class MusicPlayerController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _sleepTimer?.cancel();
     for (final s in _subs) {
       unawaited(s.cancel());
     }

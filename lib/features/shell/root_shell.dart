@@ -43,6 +43,7 @@ import '../home/home_screen.dart';
 import '../home/my_list_screen.dart';
 import '../home/search_screen.dart';
 import '../music/music_screen.dart';
+import '../music/music_player_ui.dart';
 import '../settings/settings_route.dart';
 import '../settings/settings_screen.dart';
 import 'dock_icons.dart';
@@ -519,6 +520,11 @@ class _RootShellState extends State<RootShell>
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Floating music mini-player: sits above the dock on every
+                  // tab while a song is loaded. Tap or swipe up → full player,
+                  // swipe left/right → prev/next. Hidden on the Music tab
+                  // itself, which has the track in front of it already.
+                  if (_tab != DockTab.music) const MusicMiniPlayer(),
                   if (modesEnabled && _navPrefs.style == NavBarStyle.dock)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),

@@ -10,6 +10,8 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.storage.StorageManager
 import android.util.Log
 import android.util.Rational
@@ -114,14 +116,16 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         return "crescent"
     }
 
-    /// Enables [id]'s alias and disables the others.
+    /// Enables [id]'s alias, restarts into it, then disables the others.
     ///
-    /// Order matters: enable first, then disable. Disabling the live launcher
-    /// component before another exists can leave the app with no launcher entry
-    /// at all if the process is killed in between — which Android often does
-    /// right here, since removing the running component tears down the task.
-    /// DONT_KILL_APP asks it not to; launchers vary in whether they honour it,
-    /// so the UI warns that the app may close.
+    /// Disabling the alias the current task was launched from tears the task
+    /// down — that, not the switch itself, is what read as a crash. So the
+    /// order here is: enable the new alias first, start a fresh task on it,
+    /// and only then (a beat later, once the old task is going away) disable
+    /// the rest. If the process dies before the delayed disable runs, two
+    /// icons survive until the next launch, where [reconcileIconAliases]
+    /// keeps the one the user just tapped — never a missing icon, never a
+    /// crash.
     private fun applyIconAlias(id: String) {
         val pm = packageManager
         val target = ICON_ALIASES[id] ?: return
@@ -130,14 +134,22 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             PackageManager.DONT_KILL_APP,
         )
-        for ((other, cls) in ICON_ALIASES) {
-            if (other == id) continue
-            pm.setComponentEnabledSetting(
-                ComponentName(this, cls),
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP,
-            )
-        }
+        val relaunch = Intent()
+            .setComponent(ComponentName(this, target))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        runCatching { startActivity(relaunch) }
+        Handler(Looper.getMainLooper()).postDelayed({
+            for ((other, cls) in ICON_ALIASES) {
+                if (other == id) continue
+                runCatching {
+                    pm.setComponentEnabledSetting(
+                        ComponentName(this, cls),
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP,
+                    )
+                }
+            }
+        }, 400)
     }
 
     /// Collapses the home screen back to ONE icon after an update that adds an

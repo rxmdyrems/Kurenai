@@ -59,24 +59,25 @@ void main() {
       expect(sanitized(NavPrefs.defaultTabs), NavPrefs.defaultTabs);
     });
 
-    // Search is opt-in (header icon while it's off the bar); Schedule left
-    // for the card row on Home. Sources went the other way — it was a header
-    // icon and is now a destination, which is why Downloads is no longer a
-    // default.
-    test('the default dock has neither Search nor Schedule', () {
+    // Music is a first-class dock tab now (not a Home header shortcut), so
+    // the default dock is the five slots: Home, My List, Music, Sources,
+    // Profile. Search stays opt-in (header icon while it's off the bar).
+    test('the default dock has Music but neither Search nor Schedule', () {
       expect(NavPrefs.defaultTabs, [
         DockTab.home,
         DockTab.myList,
+        DockTab.music,
         DockTab.sources,
         DockTab.profile,
       ]);
     });
 
-    // The bar fits five icons and the mode switcher takes one of them
-    // without being a DockTab, so the tab cap has to be four. Picking five
-    // tabs used to draw a sixth icon and squeeze the row.
-    test('the cap leaves a slot for the centre button', () {
-      expect(NavPrefs.maxTabs, 4);
+    // The bar fits five icons. Z Mode used to need a centre slot, but the
+    // liquid dock puts its mode menu beside the bar and the classic dock's
+    // centre button now sits between five tabs without squeezing them, so
+    // the cap is five and five tabs fill it.
+    test('the cap is five and the default dock fills it', () {
+      expect(NavPrefs.maxTabs, 5);
       expect(NavPrefs.defaultTabs.length, NavPrefs.maxTabs);
     });
   });

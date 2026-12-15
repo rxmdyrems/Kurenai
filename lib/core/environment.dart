@@ -95,6 +95,13 @@ class Environment {
       ? passwordResetUrl.trim()
       : '$trackerRedirectScheme://reset-password';
 
+  /// Where Google / Spotify OAuth returns after sign-in. Must be listed in
+  /// the Supabase redirect allow-list (Authentication → URL Configuration)
+  /// alongside `passwordResetRedirect`, and the provider must be enabled in
+  /// the dashboard with its client id/secret before [OAuthProvider] sign-in
+  /// can succeed — the app only launches the flow.
+  static const String oauthRedirect = '$trackerRedirectScheme://auth-callback';
+
   /// Optional base of Kurenai's website (landing + reset + share pages).
   static const String siteBaseUrl = String.fromEnvironment(
     'KURENAI_SITE_BASE_URL',

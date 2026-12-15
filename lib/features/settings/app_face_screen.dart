@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/ui/banner_style.dart';
+import '../../core/ui/music_banner_style.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/ui/splash_style.dart';
 import '../../l10n/l10n.dart';
@@ -64,6 +65,12 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
             _blurb('How the featured title shows on Home.'),
             const SizedBox(height: 10),
             _bannerPicker(),
+
+            const SizedBox(height: 20),
+            SettingsSectionLabel('Music banner'),
+            _blurb('How the music artwork shows in the Music tab and on Home.'),
+            const SizedBox(height: 10),
+            _musicBannerPicker(),
           ],
         ],
       ),
@@ -180,6 +187,156 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
         },
       ),
     );
+  }
+
+  /// Row of Music banners, same shape as [_bannerPicker] but for the
+  /// Music tab (and the Home banner while Music is selected).
+  ///
+  /// No confirm dialog: nothing is torn down and the banner redraws on
+  /// the way back.
+  Widget _musicBannerPicker() {
+    final current = MusicBannerStyle.current.value;
+    return SizedBox(
+      height: _stripHeight(context, 124, growth: 44),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        clipBehavior: Clip.none,
+        itemCount: MusicBannerStyle.options.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (_, i) {
+          final o = MusicBannerStyle.options[i];
+          return GestureDetector(
+            onTap: o.id == current
+                ? null
+                : () async {
+                    await MusicBannerStyle.select(o.id);
+                    if (mounted) setState(() {});
+                  },
+            child: SizedBox(
+              width: 100,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 84,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      color: AppColors.bg,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: o.id == current
+                            ? AppColors.accent
+                            : AppColors.hairline,
+                        width: o.id == current ? 2 : 1,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Center(
+                      child: _musicBannerPreview(o.id),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    o.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption.copyWith(
+                      color: o.id == current
+                          ? AppColors.accent
+                          : AppColors.textSecondary,
+                      fontWeight: o.id == current
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    o.blurb,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AppText.caption.copyWith(
+                      fontSize: 9.5,
+                      color: AppColors.textTertiary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static const _musicArt = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF4A2A3A), Color(0xFF1E2030)],
+  );
+
+  Widget _musicPane() => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: _musicArt,
+      borderRadius: BorderRadius.circular(8),
+    ),
+  );
+
+  Widget _musicBannerPreview(String id) {
+    switch (id) {
+      case MusicBannerStyle.panelsId:
+        return SizedBox(
+          width: 58,
+          height: 46,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 17, child: _musicPane()),
+              const SizedBox(width: 3),
+              Expanded(
+                flex: 10,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _musicPane()),
+                    const SizedBox(height: 3),
+                    Expanded(child: _musicPane()),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      case MusicBannerStyle.cardId:
+        return Container(
+          width: 58,
+          height: 46,
+          decoration: BoxDecoration(
+            gradient: _musicArt,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.white24, width: 1),
+          ),
+        );
+      default:
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: _musicArt,
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+            const Center(
+              child: Icon(
+                Icons.music_note_rounded,
+                color: Colors.white70,
+                size: 26,
+              ),
+            ),
+          ],
+        );
+    }
   }
 
   Future<void> _pickIcon(AppIconOption o) async {

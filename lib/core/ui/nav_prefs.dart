@@ -52,21 +52,20 @@ class NavPrefs extends ChangeNotifier {
   /// The dock is a fixed-width capsule that fits five icons; below three it
   /// looks empty and above five the labels start colliding.
   ///
-  /// The cap is four, not five, because the mode switcher is drawn between
-  /// the tabs as the dock's centre button and is not a [DockTab] — so the
-  /// bar always renders one more icon than there are tabs.
+  /// The cap is five: the dock's five slots on a phone. The mode switcher
+  /// in the classic dock draws between the tabs but is small enough that
+  /// five tabs still fit; in the liquid dock it sits beside the bar.
   static const int minTabs = 3;
-  static const int maxTabs = 4;
+  static const int maxTabs = 5;
 
   /// What the dock shipped with, and what a corrupt or empty value falls back
   /// to. Search lives in the Home header and Schedule on the Home card row,
-  /// so neither is here. Sources moved down from the Home header, where a
-  /// small icon was doing the work of a destination; the mode switcher sits
-  /// between My List and Sources as the dock's centre button rather than a
-  /// tab, so these four names fill all five icon slots.
+  /// so neither is here. Music is a first-class tab (not a Home header
+  /// shortcut), so the five names fill the dock.
   static const List<DockTab> defaultTabs = [
     DockTab.home,
     DockTab.myList,
+    DockTab.music,
     DockTab.sources,
     DockTab.profile,
   ];

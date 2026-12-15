@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../core/ui/settings_widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show OAuthProvider;
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
@@ -234,6 +235,7 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () => _submit(context),
           ),
         ),
+        const _OAuthButtons(),
         const SizedBox(height: 14),
         _SwitchLink(
           prompt: context.l10n.dontHaveAnAccount,
@@ -446,6 +448,7 @@ class _SignupScreenState extends State<SignupScreen> {
             onPressed: () => _submit(context),
           ),
         ),
+        const _OAuthButtons(),
         const SizedBox(height: 14),
         _SwitchLink(
           prompt: 'Already have an account?',
@@ -1100,6 +1103,78 @@ class _SwitchLink extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Continue with Google" / "Continue with Spotify": launches the provider
+/// sign-in in the browser and returns via the `kurenai://auth-callback`
+/// deep link, where Supabase establishes the session and the cubit adopts
+/// it. The provider must be enabled in the Supabase dashboard with its
+/// client id/secret first — until then this button surfaces that error
+/// instead of signing in.
+class _OAuthButtons extends StatelessWidget {
+  const _OAuthButtons();
+
+  Future<void> _go(BuildContext context, OAuthProvider provider) async {
+    final msg = await context.read<AuthCubit>().signInWithOAuth(provider);
+    if (msg != null && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(msg)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<AuthCubit, AuthState>(
+      builder: (context, state) {
+        if (state.isLoggedIn) return const SizedBox.shrink();
+        return Column(
+          children: [
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Expanded(child: Divider(color: AppColors.hairline)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Text(
+                    'or continue with',
+                    style: AppText.caption.copyWith(
+                      color: AppColors.textTertiary,
+                    ),
+                  ),
+                ),
+                const Expanded(child: Divider(color: AppColors.hairline)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: state.busy
+                        ? null
+                        : () => _go(context, OAuthProvider.google),
+                    icon: const Icon(Icons.g_mobiledata_rounded, size: 20),
+                    label: const Text('Google'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: state.busy
+                        ? null
+                        : () => _go(context, OAuthProvider.spotify),
+                    icon: const Icon(Icons.music_note_rounded, size: 18),
+                    label: const Text('Spotify'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 }

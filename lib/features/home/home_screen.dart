@@ -16,6 +16,8 @@ import '../../core/platform/apple_tv.dart';
 import '../../core/mihon/mihon_extension_service.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/ui/nav_prefs.dart';
+import '../../core/ui/music_mode_pref.dart';
+import '../music/music_screen.dart';
 import '../../core/mode/content_mode_cubit.dart';
 import '../../core/models/watch_status.dart';
 import '../../core/tracker/tracker_hub.dart';
@@ -1557,6 +1559,17 @@ class _HomeViewState extends State<_HomeView> {
   @override
   Widget build(BuildContext context) {
     if (sl<AppMode>().isTv) return const HomeScreenTv();
+    return ValueListenableBuilder<int>(
+      valueListenable: MusicModePref.revision,
+      builder: (context, _, _) {
+        // Music mode: Home itself shows the music home, not a pushed page.
+        if (MusicModePref.enabled) return const MusicScreen(embedded: true);
+        return _buildCatalogueHome(context);
+      },
+    );
+  }
+
+  Widget _buildCatalogueHome(BuildContext context) {
     // Local Continue Watching/Reading stays visible signed out; cloud sync
     // still needs an account.
     final authState = context.watch<AuthCubit>().state;

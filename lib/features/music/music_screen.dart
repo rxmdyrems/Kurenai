@@ -25,11 +25,19 @@ import 'ytmusic_api.dart';
 /// continues across tabs and the floating mini-player above the dock
 /// always reflects the same player.
 class MusicScreen extends StatefulWidget {
-  const MusicScreen({super.key, this.showBack = false});
+  const MusicScreen({
+    super.key,
+    this.showBack = false,
+    this.embedded = false,
+  });
 
   /// True only when pushed as a route; false as a dock tab, where the dock
   /// itself is the way back.
   final bool showBack;
+
+  /// True when shown inside the Home tab as the Music home. Draws no Scaffold
+  /// or app bar of its own, so Home itself becomes the music page.
+  final bool embedded;
 
   @override
   State<MusicScreen> createState() => _MusicScreenState();
@@ -109,7 +117,7 @@ class _MusicScreenState extends State<MusicScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not reach YouTube Music. Check your connection.';
+        _error = 'Could not load music. Check your connection.';
       });
     }
   }
@@ -126,6 +134,7 @@ class _MusicScreenState extends State<MusicScreen> {
     setState(() {
       _searching = true;
       _error = null;
+      _activeMood = null;
     });
     try {
       final res = await _api.search(q);
@@ -144,12 +153,35 @@ class _MusicScreenState extends State<MusicScreen> {
   }
 
   void _pickMood(String label) {
-    setState(() => _activeMood = _activeMood == label ? null : label);
-    if (_activeMood != null) {
-      _search.text = '';
-      unawaited(_runSearch('$label music'));
-    } else {
-      setState(() => _results = null);
+    final next = _activeMood == label ? null : label;
+    setState(() {
+      _activeMood = next;
+      if (next == null) _results = null;
+    });
+    if (next != null) {
+      unawaited(_runGenre(next));
+    }
+  }
+
+  /// Genre chip: loads songs for the picked genre from JioSaavn first.
+  Future<void> _runGenre(String genre) async {
+    setState(() {
+      _searching = true;
+      _error = null;
+    });
+    try {
+      final tracks = await _api.genreTracks(genre);
+      if (!mounted || _activeMood != genre) return;
+      setState(() {
+        _results = MusicSearchResult(tracks: tracks);
+        _searching = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _searching = false;
+        _error = 'Could not load songs for $genre. Check your connection.';
+      });
     }
   }
 
@@ -199,7 +231,7 @@ class _MusicScreenState extends State<MusicScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => MusicTrackListScreen(
-          title: 'History',
+          title: 'Recently played',
           tracks: _store.history,
           store: _store,
           player: _player,
@@ -402,101 +434,140 @@ class _MusicScreenState extends State<MusicScreen> {
     );
   }
 
+  Widget _roomButton() => IconButton(
+    tooltip: 'Listen together',
+    onPressed: _openRoom,
+    icon: Icon(
+      _room.inRoom ? Icons.groups_rounded : Icons.groups_outlined,
+      color: _room.inRoom ? AppColors.accent : null,
+    ),
+  );
+
+  Widget _moreButton() => PopupMenuButton<String>(
+    tooltip: 'More',
+    onSelected: (v) {
+      if (v == 'local') _pickLocalFiles();
+      if (v == 'refresh') _loadHome();
+      if (v == 'new') _newPlaylist();
+    },
+    itemBuilder: (_) => const [
+      PopupMenuItem(value: 'new', child: Text('New playlist')),
+      PopupMenuItem(
+        value: 'local',
+        child: Text('Play files on this device'),
+      ),
+      PopupMenuItem(value: 'refresh', child: Text('Refresh')),
+    ],
+  );
+
+  Widget _embeddedHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 4, 4),
+      child: Row(
+        children: [
+          Text(
+            'Music',
+            style: AppText.headline.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const Spacer(),
+          _roomButton(),
+          _moreButton(),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final results = _results;
+    final bottomPad = widget.embedded
+        ? 28 + MediaQuery.paddingOf(context).bottom
+        : 28.0;
+    final body = RefreshIndicator(
+      color: AppColors.accent,
+      onRefresh: _loadHome,
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPad),
+        children: [
+          _searchField(),
+          if (_room.inRoom) ...[const SizedBox(height: 12), _roomBanner()],
+          if (_error != null) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _error!,
+                    style: AppText.caption.copyWith(color: AppColors.accent),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _loading ? null : _loadHome,
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 14),
+          _banner(),
+          const SizedBox(height: 18),
+          _quickAccess(),
+          const SizedBox(height: 18),
+          _moodChips(),
+          if (_store.playlists.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            _sectionLabel('Your playlists'),
+            _playlistsRow(),
+          ],
+          const SizedBox(height: 18),
+          if (_searching)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else if (results != null)
+            ..._searchResults(results)
+          else if (_loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else
+            ..._homeSections(),
+          const SizedBox(height: 18),
+          _accountCard(),
+        ],
+      ),
+    );
+    if (widget.embedded) {
+      return ColoredBox(
+        color: AppColors.bg,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _embeddedHeader(),
+              Expanded(child: body),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: settingsAppBar(
         'Music',
         showBack: widget.showBack,
-        actions: [
-          IconButton(
-            tooltip: 'Listen together',
-            onPressed: _openRoom,
-            icon: Icon(
-              _room.inRoom ? Icons.groups_rounded : Icons.groups_outlined,
-              color: _room.inRoom ? AppColors.accent : null,
-            ),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'More',
-            onSelected: (v) {
-              if (v == 'local') _pickLocalFiles();
-              if (v == 'refresh') _loadHome();
-              if (v == 'new') _newPlaylist();
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'new', child: Text('New playlist')),
-              PopupMenuItem(
-                value: 'local',
-                child: Text('Play files on this device'),
-              ),
-              PopupMenuItem(value: 'refresh', child: Text('Refresh')),
-            ],
-          ),
-        ],
+        actions: [_roomButton(), _moreButton()],
       ),
-      body: RefreshIndicator(
-        color: AppColors.accent,
-        onRefresh: _loadHome,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-          children: [
-            _searchField(),
-            if (_room.inRoom) ...[const SizedBox(height: 12), _roomBanner()],
-            if (_error != null) ...[
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _error!,
-                      style: AppText.caption.copyWith(color: AppColors.accent),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: _loading ? null : _loadHome,
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 14),
-            _banner(),
-            const SizedBox(height: 18),
-            _quickAccess(),
-            const SizedBox(height: 18),
-            _moodChips(),
-            if (_store.playlists.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              _sectionLabel('Your playlists'),
-              _playlistsRow(),
-            ],
-            const SizedBox(height: 18),
-            if (_searching)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            else if (results != null)
-              ..._searchResults(results)
-            else if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            else
-              ..._homeSections(),
-            const SizedBox(height: 18),
-            _accountCard(),
-          ],
-        ),
-      ),
+      body: body,
     );
   }
 
@@ -787,7 +858,7 @@ class _MusicScreenState extends State<MusicScreen> {
         const SizedBox(width: 10),
         tile(
           icon: Icons.history_rounded,
-          label: 'History',
+          label: 'Recent',
           sub: '${_store.history.length} played',
           onTap: _openHistoryPage,
         ),
@@ -806,7 +877,7 @@ class _MusicScreenState extends State<MusicScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionLabel('Moods & genres'),
+        _sectionLabel('Genres'),
         SizedBox(
           height: 38,
           child: ListView.separated(
@@ -990,11 +1061,11 @@ class _MusicScreenState extends State<MusicScreen> {
       final picks = _store.history.take(8).toList();
       out.add(
         ContentRow(
-          title: 'Music for you',
+          title: 'Recently played',
           itemCount: picks.length,
           itemWidth: 148,
           itemHeight: 196,
-          onSeeAll: () => _openSeeAll(title: 'Music for you', tracks: picks),
+          onSeeAll: () => _openSeeAll(title: 'Recently played', tracks: picks),
           itemBuilder: (_, i) => _TrackCard(
             track: picks[i],
             playing: _currentKey == picks[i].key && _player.playing,

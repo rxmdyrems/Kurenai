@@ -31,6 +31,7 @@ import '../../l10n/ui_strings.dart';
 import '../../l10n/l10n.dart';
 import '../../core/ui/nav_prefs.dart';
 import '../../core/ui/circle_music_pref.dart';
+import '../../core/ui/music_mode_pref.dart';
 import '../../core/ui/adaptive_layout.dart';
 import '../../core/ui/frosted_surface.dart';
 import '../downloads/downloads_screen.dart';
@@ -416,7 +417,7 @@ class _RootShellState extends State<RootShell>
                   DockTab.downloads => const DownloadsScreen(showBack: false),
                   DockTab.history => const HistoryScreen(showBack: false),
                   DockTab.sources => const BrowseSourcesScreen(),
-                  DockTab.music => const SizedBox.shrink(),
+                  DockTab.music => const MusicScreen(showBack: false),
                 },
         ),
     ];
@@ -534,16 +535,16 @@ class _RootShellState extends State<RootShell>
                         builder: (_, mode) => ModeBar(
                           open: _modeBarOpen,
                           current: (mode, ZModePrefs.streamKind),
-                          onMusic: () {
+                          onMusic: () async {
                             setState(() => _modeBarOpen = false);
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const MusicScreen(showBack: true),
-                              ),
-                            );
+                            await MusicModePref.setEnabled(true);
+                            if (mounted && _tab != DockTab.home) {
+                              _onTabSelected(DockTab.home);
+                            }
                           },
                           onPicked: (m, k) async {
                             setState(() => _modeBarOpen = false);
+                            await MusicModePref.setEnabled(false);
                             await ZModePrefs.setStreamKind(k);
                             await sl<ContentModeCubit>().setMode(m);
                             if (m != ContentMode.anime) {
@@ -615,6 +616,7 @@ class _RootShellState extends State<RootShell>
                                 onSelected: _onTabSelected,
                                 modesEnabled: modesEnabled,
                                 onModeSelected: (mode, kind) async {
+                                  await MusicModePref.setEnabled(false);
                                   await ZModePrefs.setStreamKind(kind);
                                   await sl<ContentModeCubit>().setMode(mode);
                                   if (mode != ContentMode.anime) {
@@ -831,11 +833,12 @@ class _LiquidNavDock extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                           ),
                           height: 48,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const MusicScreen(showBack: true),
-                            ),
-                          ),
+                          onTap: () async {
+                            await MusicModePref.setEnabled(true);
+                            if (active != DockTab.home) {
+                              onSelected(DockTab.home);
+                            }
+                          },
                         ),
                       for (final choice in modeChoices)
                         if (ZModePrefs.enabled ||

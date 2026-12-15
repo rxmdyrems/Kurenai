@@ -45,6 +45,7 @@ import '../tracker/tracker_switch_prefs.dart';
 import '../ui/streaming_prefs.dart';
 import '../ui/nav_prefs.dart';
 import '../ui/circle_music_pref.dart';
+import '../ui/music_mode_pref.dart';
 import '../default_repos.dart';
 import '../playback/search_source_prefs.dart';
 import '../playback/source_health_store.dart';
@@ -535,6 +536,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerSingleton<SearchPrefs>(SearchPrefs());
   await NavPrefs.init();
   await CircleMusicPref.init();
+  await MusicModePref.init();
   sl.registerSingleton<NavPrefs>(NavPrefs());
   // Per-source reliability: orders search healthy-first, recoverably skips dead
   // sources, and backs the "Source health" test screen.

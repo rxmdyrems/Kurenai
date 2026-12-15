@@ -1,8 +1,15 @@
 name: Publish Kurenai release
 
-# Push a tag like v2.3.8 to publish an APK. The in-app updater reads
+# Push a tag like v2.3.8 to publish a signed APK. The in-app updater reads
 # /releases/latest, compares the tag with the installed version and offers the
 # APK asset, so a tag is all it takes to notify every installed copy.
+#
+# Signing: the release keystore lives only in GitHub repository secrets
+# (KURENAI_KEYSTORE_BASE64, KURENAI_KEYSTORE_PASSWORD, KURENAI_KEY_PASSWORD,
+# and optionally KURENAI_KEY_ALIAS). This workflow decodes it, writes
+# android/key.properties, builds, and deletes both files again. If any secret
+# is missing the job FAILS instead of silently shipping a debug-signed APK —
+# a debug-signed first release can never be updated by a properly signed one.
 on:
   push:
     tags:
@@ -31,12 +38,67 @@ jobs:
           channel: stable
           cache: true
 
+      # The tag, the pubspec version and the in-app updater must all agree,
+      # or users get no update prompt (or a wrong one).
+      - name: Check tag matches pubspec version
+        run: |
+          set -eu
+          PUBSPEC_VERSION="$(awk '/^version:/ {print $2}' pubspec.yaml | cut -d+ -f1)"
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$PUBSPEC_VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::Tag $TAG_VERSION does not match pubspec version $PUBSPEC_VERSION"
+            exit 1
+          fi
+          echo "Version OK: $TAG_VERSION"
+
+      - name: Decode release keystore from secrets
+        env:
+          KURENAI_KEYSTORE_BASE64: ${{ secrets.KURENAI_KEYSTORE_BASE64 }}
+          KURENAI_KEYSTORE_PASSWORD: ${{ secrets.KURENAI_KEYSTORE_PASSWORD }}
+          KURENAI_KEY_PASSWORD: ${{ secrets.KURENAI_KEY_PASSWORD }}
+          KURENAI_KEY_ALIAS: ${{ secrets.KURENAI_KEY_ALIAS }}
+        run: |
+          set -eu
+          : "${KURENAI_KEYSTORE_BASE64:?KURENAI_KEYSTORE_BASE64 secret is missing}"
+          : "${KURENAI_KEYSTORE_PASSWORD:?KURENAI_KEYSTORE_PASSWORD secret is missing}"
+          : "${KURENAI_KEY_PASSWORD:?KURENAI_KEY_PASSWORD secret is missing}"
+
+          KEYSTORE="$PWD/android/app/kurenai-release.jks"
+          printf '%s' "$KURENAI_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+          if [ ! -s "$KEYSTORE" ]; then
+            echo "::error::Decoded keystore is empty — check KURENAI_KEYSTORE_BASE64"
+            exit 1
+          fi
+
+          # Alias: use the secret when set, else the conventional name, else
+          # the first private key entry found in the keystore.
+          ALIAS="${KURENAI_KEY_ALIAS:-kurenai}"
+          if ! keytool -list -keystore "$KEYSTORE" \
+                -storepass "$KURENAI_KEYSTORE_PASSWORD" \
+                -alias "$ALIAS" >/dev/null 2>&1; then
+            ALIAS="$(keytool -list -keystore "$KEYSTORE" \
+                      -storepass "$KURENAI_KEYSTORE_PASSWORD" \
+                    | grep -E '^[A-Za-z0-9_.-]+,' | head -n 1 | cut -d, -f1 || true)"
+          fi
+          if [ -z "${ALIAS:-}" ]; then
+            echo "::error::No signing alias found — set KURENAI_KEY_ALIAS or check KURENAI_KEYSTORE_PASSWORD"
+            exit 1
+          fi
+          echo "Signing alias: $ALIAS"
+
+          cat > android/key.properties <<EOF
+          storePassword=$KURENAI_KEYSTORE_PASSWORD
+          keyPassword=$KURENAI_KEY_PASSWORD
+          keyAlias=$ALIAS
+          storeFile=$KEYSTORE
+          EOF
+
       - name: Install dependencies
         run: flutter pub get
 
       # Cloud login/sync is compiled in only when the repository secrets exist.
       # Without them the APK still builds and runs local-only.
-      - name: Build release APK
+      - name: Build signed release APK
         env:
           KURENAI_ENABLE_DISCORD: "0"
           SUPABASE_URL: ${{ secrets.KURENAI_SUPABASE_URL }}
@@ -48,11 +110,23 @@ jobs:
             --dart-define=KURENAI_SUPABASE_ANON_KEY="$SUPABASE_KEY" \
             --dart-define=KURENAI_VPS_SYNC_URL="$VPS_SYNC_URL"
 
+      - name: Verify APK signature
+        run: |
+          set -eu
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          keytool -printcert -jarfile "$APK" | head -n 20
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          rm -f android/key.properties android/app/kurenai-release.jks
+
       - name: Name the asset after the tag
         run: |
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk \
             "dist/Kurenai-${GITHUB_REF_NAME}.apk"
+          ls -lh dist/
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2

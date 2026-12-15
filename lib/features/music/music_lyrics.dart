@@ -23,8 +23,9 @@ class MusicLyrics {
   bool get isEmpty => lines.isEmpty;
 }
 
-/// Fetches synced lyrics from LRCLIB (free, no key), falling back to a
-/// plain-text fetch. Best-effort: any failure returns empty lines.
+/// Fetches lyrics from YouTube Music (the same source Huni.app uses) when
+/// [fromYouTube] is given, then from LRCLIB (free, no key). Best-effort:
+/// any failure returns empty lines.
 class MusicLyricsApi {
   MusicLyricsApi({Dio? dio}) : _dio = dio ?? Dio();
 
@@ -35,9 +36,18 @@ class MusicLyricsApi {
   Future<MusicLyrics> fetch({
     required String title,
     required String artist,
+    Future<MusicLyrics?> Function()? fromYouTube,
   }) async {
     final cleanTitle = _clean(title);
     final cleanArtist = _clean(artist);
+    if (fromYouTube != null) {
+      try {
+        final yt = await fromYouTube();
+        if (yt != null && !yt.isEmpty) return yt;
+      } catch (_) {
+        // Fall through to LRCLIB.
+      }
+    }
     try {
       // Exact lookup first.
       final exact = await _get('/get', {
@@ -94,7 +104,8 @@ class MusicLyricsApi {
       return MusicLyrics(
         lines: [
           for (final line in plain.split('\n'))
-            if (line.trim().isNotEmpty) LyricLine(time: Duration.zero, text: line.trim()),
+            if (line.trim().isNotEmpty)
+              LyricLine(time: Duration.zero, text: line.trim()),
         ],
         source: 'LRCLIB',
         synced: false,
@@ -118,7 +129,11 @@ class MusicLyricsApi {
         final ms = int.parse(frac.padRight(3, '0'));
         out.add(
           LyricLine(
-            time: Duration(minutes: minutes, seconds: seconds, milliseconds: ms),
+            time: Duration(
+              minutes: minutes,
+              seconds: seconds,
+              milliseconds: ms,
+            ),
             text: text,
           ),
         );

@@ -308,9 +308,7 @@ class _MusicPlayerScreenState extends State<MusicPlayerScreen> {
             tooltip: 'Listen together',
             onPressed: widget.onOpenRoom,
             icon: Icon(
-              widget.room.inRoom
-                  ? Icons.groups_rounded
-                  : Icons.groups_outlined,
+              widget.room.inRoom ? Icons.groups_rounded : Icons.groups_outlined,
               color: widget.room.inRoom ? AppColors.accent : null,
             ),
           ),
@@ -379,10 +377,9 @@ class _MusicPlayerScreenState extends State<MusicPlayerScreen> {
                       track != null && store.isLiked(track)
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
-                      color:
-                          track != null && store.isLiked(track)
-                              ? AppColors.accent
-                              : null,
+                      color: track != null && store.isLiked(track)
+                          ? AppColors.accent
+                          : null,
                     ),
                   ),
                 ),
@@ -593,9 +590,7 @@ class _QueueSheet extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 '${player.queue.length} songs',
-                style: AppText.caption.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: AppText.caption.copyWith(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 10),
               Flexible(
@@ -715,9 +710,7 @@ class _SleepSheetState extends State<_SleepSheet> {
               const SizedBox(height: 6),
               Text(
                 'Stops at ${player.sleepUntil}',
-                style: AppText.caption.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: AppText.caption.copyWith(color: AppColors.textSecondary),
               ),
             ],
             const SizedBox(height: 8),
@@ -739,9 +732,9 @@ class _SleepSheetState extends State<_SleepSheet> {
   }
 }
 
-/// Timed lyrics view. Fetches LRCLIB lyrics for the current track, highlights
-/// the active line, tap-to-seek, with a Re-sync (refetch) button — the
-/// Huni/BetterLyrics shape.
+/// Timed lyrics view. Fetches YouTube Music lyrics for the current track
+/// (LRCLIB as fallback), highlights the active line, tap-to-seek, with a
+/// Re-sync (refetch) button — the Huni/BetterLyrics shape.
 class MusicLyricsScreen extends StatefulWidget {
   const MusicLyricsScreen({super.key, required this.player, required this.api});
 
@@ -784,7 +777,13 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
       return;
     }
     setState(() => _loading = true);
-        final res = await _lyricsApi.fetch(title: t.title, artist: t.artist);
+    final res = await _lyricsApi.fetch(
+      title: t.title,
+      artist: t.artist,
+      fromYouTube: t.videoId.isEmpty
+          ? null
+          : () => widget.api.lyrics(t.videoId),
+    );
     if (!mounted) return;
     setState(() {
       _lyrics = res;
@@ -797,7 +796,10 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
     if (lyrics == null || !lyrics.synced || !_scroll.hasClients) return;
     final active = _activeIndex(lyrics);
     if (active < 0) return;
-    final target = (active * 56.0 - 180).clamp(0.0, _scroll.position.maxScrollExtent);
+    final target = (active * 56.0 - 180).clamp(
+      0.0,
+      _scroll.position.maxScrollExtent,
+    );
     _scroll.animateTo(
       target,
       duration: const Duration(milliseconds: 350),
@@ -833,9 +835,7 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
-          lyrics == null
-              ? 'Lyrics'
-              : 'Lyrics from ${lyrics.source}',
+          lyrics == null ? 'Lyrics' : 'Lyrics from ${lyrics.source}',
           style: AppText.caption.copyWith(color: AppColors.textSecondary),
         ),
         centerTitle: true,
@@ -1086,9 +1086,7 @@ class _MusicRoomSheetState extends State<_MusicRoomSheet> {
               children: [
                 Icon(Icons.groups_rounded, color: AppColors.accent),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: Text('Listen together', style: AppText.title),
-                ),
+                Expanded(child: Text('Listen together', style: AppText.title)),
               ],
             ),
             const SizedBox(height: 12),
@@ -1136,9 +1134,7 @@ class _MusicRoomSheetState extends State<_MusicRoomSheet> {
             ] else ...[
               Text(
                 room.isHost ? 'You are the host' : 'You are listening in',
-                style: AppText.caption.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: AppText.caption.copyWith(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 6),
               SelectableText(

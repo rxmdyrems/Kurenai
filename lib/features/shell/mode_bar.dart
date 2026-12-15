@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/zmode/zmode_prefs.dart';
 import '../../core/ui/circle_music_pref.dart';
+import '../../core/ui/music_mode_pref.dart';
 import '../../l10n/l10n.dart';
 
 typedef ModeChoice = ({
@@ -104,30 +105,38 @@ class ModeBar extends StatelessWidget {
                   valueListenable: CircleMusicPref.revision,
                   builder: (_, _, _) {
                     final showMusic = onMusic != null && CircleMusicPref.shown;
-                    return Row(
-                  children: [
-                    if (showMusic)
-                      Expanded(
-                        child: _Choice(
-                          label: musicChoiceLabel,
-                          icon: musicChoiceIcon,
-                          selected: false,
-                          onTap: () => onMusic?.call(),
-                        ),
-                      ),
-                    for (final c in modeChoices)
-                      Expanded(
-                        child: _Choice(
-                          label: c.label(context),
-                          icon: c.icon,
-                          selected:
-                              c.mode == current.$1 &&
-                              (c.mode != ContentMode.anime ||
-                                  c.kind == current.$2),
-                          onTap: () => onPicked(c.mode, c.kind),
-                        ),
-                      ),
-                  ],
+                    return ValueListenableBuilder<int>(
+                      valueListenable: MusicModePref.revision,
+                      builder: (_, _, _) {
+                        final musicSelected =
+                            showMusic && MusicModePref.enabled;
+                        return Row(
+                          children: [
+                            if (showMusic)
+                              Expanded(
+                                child: _Choice(
+                                  label: musicChoiceLabel,
+                                  icon: musicChoiceIcon,
+                                  selected: musicSelected,
+                                  onTap: () => onMusic?.call(),
+                                ),
+                              ),
+                            for (final c in modeChoices)
+                              Expanded(
+                                child: _Choice(
+                                  label: c.label(context),
+                                  icon: c.icon,
+                                  selected:
+                                      !musicSelected &&
+                                      c.mode == current.$1 &&
+                                      (c.mode != ContentMode.anime ||
+                                          c.kind == current.$2),
+                                  onTap: () => onPicked(c.mode, c.kind),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     );
                   },
                 ),

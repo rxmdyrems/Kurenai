@@ -3,6 +3,9 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:dio/dio.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
+import 'music_lyrics.dart';
+import 'po_token.dart';
+
 /// One playable song. [videoId] is a YouTube video id; [localPath] is set
 /// instead when the track came from a file on the device.
 class MusicTrack {
@@ -27,9 +30,7 @@ class MusicTrack {
   bool get isLocal => localPath.isNotEmpty;
 
   /// Stable identity for liked songs, history, playlists and "now playing".
-  String get key => videoId.isNotEmpty
-      ? 'v:$videoId'
-      : 'l:$localPath:$title';
+  String get key => videoId.isNotEmpty ? 'v:$videoId' : 'l:$localPath:$title';
 
   String get subtitle {
     final parts = [artist, album].where((p) => p.trim().isNotEmpty);
@@ -88,7 +89,10 @@ class MusicShelf {
 }
 
 class MusicSearchResult {
-  const MusicSearchResult({this.tracks = const [], this.collections = const []});
+  const MusicSearchResult({
+    this.tracks = const [],
+    this.collections = const [],
+  });
 
   final List<MusicTrack> tracks;
   final List<MusicCollection> collections;
@@ -120,9 +124,10 @@ class MusicBrowseResult {
 /// asks YouTube Music directly. No account or API key of your own is needed.
 class YtMusicApi {
   YtMusicApi({Dio? dio, String? region}) : _dio = dio ?? Dio() {
-    final code = (region ?? PlatformDispatcher.instance.locale.countryCode ?? '')
-        .trim()
-        .toUpperCase();
+    final code =
+        (region ?? PlatformDispatcher.instance.locale.countryCode ?? '')
+            .trim()
+            .toUpperCase();
     _gl = code.length == 2 ? code : 'US';
   }
 
@@ -138,8 +143,7 @@ class YtMusicApi {
 
   /// YouTube Music search filters (song-only and playlist-only rows).
   static const String _songFilter = 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D';
-  static const String _playlistFilter =
-      'EgeKAQQoADgBagwQDhAKEAMQBRAJEAQ%3D';
+  static const String _playlistFilter = 'EgeKAQQoADgBagwQDhAKEAMQBRAJEAQ%3D';
 
   String _visitorData = '';
 
@@ -194,10 +198,7 @@ class YtMusicApi {
   }
 
   Future<Map<String, dynamic>> _searchRaw(String query, {String? params}) =>
-      _post('search', {
-        'query': query,
-        'params': ?params,
-      });
+      _post('search', {'query': query, 'params': ?params});
 
   Future<List<MusicTrack>> _searchTracks(String query, {int limit = 20}) async {
     final data = await _searchRaw(query, params: _songFilter);
@@ -436,20 +437,34 @@ class YtMusicApi {
   Future<String?> _directAudioUrl(String videoId) async {
     if (_visitorData.isEmpty) {
       try {
-        await _post(
-          'browse',
-          {'browseId': 'FEmusic_home'},
-          timeout: const Duration(seconds: 8),
-        );
+        await _post('browse', {
+          'browseId': 'FEmusic_home',
+        }, timeout: const Duration(seconds: 8));
       } catch (_) {
         // The player request below still tries without a visitor id.
       }
     }
+    // PO tokens from BotGuard (same step as Huni.app): the player request
+    // takes the visitor-bound token, and the media URL takes the video-bound
+    // token as `pot`. Without them YouTube returns 403 on the media URL.
+    PoTokenResult? tokens;
+    if (_visitorData.isNotEmpty) {
+      tokens = await PoTokenService.instance.tokens(
+        videoId: videoId,
+        visitorData: _visitorData,
+      );
+    }
     for (final client in _playerClients) {
       try {
-        final data = await _requestPlayer(videoId, client);
+        final data = await _requestPlayer(
+          videoId,
+          client,
+          poToken: tokens?.playerRequestToken,
+        );
         final url = _audioFromPlayer(data);
-        if (url != null) return url;
+        if (url != null) {
+          return _withPot(url, tokens?.streamingDataToken);
+        }
       } catch (_) {
         // Try the next client.
       }
@@ -457,10 +472,23 @@ class YtMusicApi {
     return null;
   }
 
+  /// Appends the video-bound PO token to a media URL (`pot` query).
+  static String _withPot(String url, String? poToken) {
+    if (poToken == null || poToken.isEmpty) return url;
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.queryParameters.containsKey('pot')) return url;
+    final hash = url.indexOf('#');
+    final base = hash >= 0 ? url.substring(0, hash) : url;
+    final frag = hash >= 0 ? url.substring(hash) : '';
+    final sep = base.contains('?') ? '&' : '?';
+    return '$base${sep}pot=${Uri.encodeQueryComponent(poToken)}$frag';
+  }
+
   Future<Map<String, dynamic>> _requestPlayer(
     String videoId,
-    _PlayerClient client,
-  ) async {
+    _PlayerClient client, {
+    String? poToken,
+  }) async {
     final host = client.musicEndpoint
         ? 'https://music.youtube.com'
         : 'https://www.youtube.com';
@@ -486,6 +514,8 @@ class YtMusicApi {
         'contentCheckOk': true,
         'racyCheckOk': true,
         if (!client.musicEndpoint) 'videoCheckOk': true,
+        if (poToken != null && poToken.isNotEmpty)
+          'serviceIntegrityDimensions': {'poToken': poToken},
       },
       options: Options(
         headers: {
@@ -653,6 +683,134 @@ class YtMusicApi {
     return bestUrl;
   }
 
+  /// YouTube Music lyrics for [videoId]: timed lines when the mobile music
+  /// client serves them, else the plain lyrics block. Null when the song has
+  /// no lyrics or the request fails.
+  Future<MusicLyrics?> lyrics(String videoId) async {
+    if (videoId.isEmpty) return null;
+    String? browseId;
+    try {
+      final data = await _post('next', {'videoId': videoId});
+      for (final raw in _findAll(data, 'tabRenderer')) {
+        final tab = _asMap(raw);
+        if (tab == null || tab['unselectable'] == true) continue;
+        final endpoint = _asMap(tab['endpoint']);
+        final browse = _asMap(endpoint?['browseEndpoint']);
+        final id = browse?['browseId'];
+        if (id is String && id.startsWith('MPLY')) {
+          browseId = id;
+          break;
+        }
+      }
+    } catch (_) {
+      browseId = null;
+    }
+    if (browseId == null || browseId.isEmpty) return null;
+
+    // Line-timed lyrics: the Android Music client gets cue ranges.
+    try {
+      final data = await _postAndroidMusic('browse', {'browseId': browseId});
+      final model = _asMap(_findAll(data, 'timedLyricsModel').firstOrNull);
+      final lyricsData = _asMap(model?['lyricsData']);
+      final rawLines = _asList(lyricsData?['timedLyricsData']);
+      final lines = <LyricLine>[];
+      for (final raw in rawLines) {
+        final m = _asMap(raw);
+        if (m == null) continue;
+        final text = m['lyricLine'];
+        if (text is! String || text.isEmpty) continue;
+        final cue = _asMap(m['cueRange']);
+        final start = int.tryParse('${cue?['startTimeMilliseconds'] ?? ''}');
+        lines.add(
+          LyricLine(
+            time: Duration(milliseconds: start ?? 0),
+            text: text,
+          ),
+        );
+      }
+      if (lines.isNotEmpty) {
+        return MusicLyrics(lines: lines, source: 'YouTube Music', synced: true);
+      }
+    } catch (_) {
+      // Fall back to the plain lyrics block below.
+    }
+
+    // Plain lyrics: the Web Remix client returns one text block.
+    try {
+      final data = await _post('browse', {'browseId': browseId});
+      final shelf = _asMap(
+        _findAll(data, 'musicDescriptionShelfRenderer').firstOrNull,
+      );
+      final text = _runsText(shelf?['description']);
+      if (text != null && text.trim().isNotEmpty) {
+        final lines = <LyricLine>[];
+        for (final line in text.split('\n')) {
+          if (line.trim().isNotEmpty) {
+            lines.add(LyricLine(time: Duration.zero, text: line.trim()));
+          }
+        }
+        if (lines.isNotEmpty) {
+          return MusicLyrics(
+            lines: lines,
+            source: 'YouTube Music',
+            synced: false,
+          );
+        }
+      }
+    } catch (_) {
+      // No lyrics from YouTube Music.
+    }
+    return null;
+  }
+
+  /// A browse/search call as the Android Music client. Only the lyrics page
+  /// needs it: it is the client that receives timed lyrics lines.
+  Future<Map<String, dynamic>> _postAndroidMusic(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
+    const version = '5.34.51';
+    const ua =
+        'com.google.android.apps.youtube.music/5.34.51 (Linux; U; Android 11) gzip';
+    final res = await _dio.post<Map<String, dynamic>>(
+      'https://www.youtube.com/youtubei/v1/$endpoint',
+      queryParameters: const {'prettyPrint': 'false'},
+      data: {
+        'context': {
+          'client': {
+            'clientName': 'ANDROID_MUSIC',
+            'clientVersion': version,
+            'hl': 'en',
+            'gl': _gl,
+            'osName': 'Android',
+            'osVersion': '11',
+            'androidSdkVersion': '30',
+            'userAgent': ua,
+            if (_visitorData.isNotEmpty) 'visitorData': _visitorData,
+          },
+        },
+        ...body,
+      },
+      options: Options(
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': ua,
+          'X-Goog-Api-Format-Version': '1',
+          'X-YouTube-Client-Name': '21',
+          'X-YouTube-Client-Version': version,
+          'Origin': 'https://www.youtube.com',
+          'Referer': 'https://www.youtube.com/',
+          if (_visitorData.isNotEmpty) 'X-Goog-Visitor-Id': _visitorData,
+        },
+        sendTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 15),
+      ),
+    );
+    final data = res.data ?? const <String, dynamic>{};
+    _rememberVisitor(data);
+    return data;
+  }
+
   // ── Parsing ──────────────────────────────────────────────────────────────
 
   List<MusicShelf> _shelves(Map<String, dynamic> data) {
@@ -683,7 +841,11 @@ class YtMusicApi {
       }
       if (tracks.isEmpty && collections.isEmpty) return;
       out.add(
-        MusicShelf(title: title.trim(), tracks: tracks, collections: collections),
+        MusicShelf(
+          title: title.trim(),
+          tracks: tracks,
+          collections: collections,
+        ),
       );
     }
 
@@ -707,7 +869,9 @@ class YtMusicApi {
       final title =
           _runsText(mapper['title']) ??
           _runsText(
-            _asMap(_asMap(mapper['header'])?['musicShelfHeaderBasicRenderer'])?['title'],
+            _asMap(
+              _asMap(mapper['header'])?['musicShelfHeaderBasicRenderer'],
+            )?['title'],
           ) ??
           '';
       addShelf(title, _asList(mapper['contents']));
@@ -750,7 +914,9 @@ class YtMusicApi {
         if (tr != null) tracks.add(tr);
       }
       if (tracks.isNotEmpty) {
-        out.add(MusicShelf(title: 'Songs', tracks: tracks, collections: const []));
+        out.add(
+          MusicShelf(title: 'Songs', tracks: tracks, collections: const []),
+        );
       }
       final collections = <MusicCollection>[];
       for (final item in _findAll(data, 'musicTwoRowItemRenderer')) {
@@ -776,12 +942,16 @@ class YtMusicApi {
     final columns = _asList(item['flexColumns']);
     if (columns.isEmpty) return null;
     final title = _runsText(
-      _asMap(columns.first)?['musicResponsiveListItemFlexColumnRenderer']?['text'],
+      _asMap(
+        columns.first,
+      )?['musicResponsiveListItemFlexColumnRenderer']?['text'],
     );
     if (title == null || title.trim().isEmpty) return null;
     final subtitle = columns.length > 1
         ? _runsText(
-                _asMap(columns[1])?['musicResponsiveListItemFlexColumnRenderer']?['text'],
+                _asMap(
+                  columns[1],
+                )?['musicResponsiveListItemFlexColumnRenderer']?['text'],
               ) ??
               ''
         : '';
@@ -826,12 +996,16 @@ class YtMusicApi {
     final columns = _asList(item['flexColumns']);
     if (columns.isEmpty) return null;
     final title = _runsText(
-      _asMap(columns.first)?['musicResponsiveListItemFlexColumnRenderer']?['text'],
+      _asMap(
+        columns.first,
+      )?['musicResponsiveListItemFlexColumnRenderer']?['text'],
     );
     if (title == null || title.trim().isEmpty) return null;
     final subtitle = columns.length > 1
         ? _runsText(
-                _asMap(columns[1])?['musicResponsiveListItemFlexColumnRenderer']?['text'],
+                _asMap(
+                  columns[1],
+                )?['musicResponsiveListItemFlexColumnRenderer']?['text'],
               ) ??
               ''
         : '';

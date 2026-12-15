@@ -8,9 +8,6 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/music_banner_style.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/ui/content_row.dart';
-import '../auth/auth_cubit.dart';
-import '../auth/auth_screens.dart' show OAuthButtons;
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'music_hub.dart';
 import 'music_player.dart';
 import 'music_player_ui.dart';
@@ -25,11 +22,7 @@ import 'ytmusic_api.dart';
 /// continues across tabs and the floating mini-player above the dock
 /// always reflects the same player.
 class MusicScreen extends StatefulWidget {
-  const MusicScreen({
-    super.key,
-    this.showBack = false,
-    this.embedded = false,
-  });
+  const MusicScreen({super.key, this.showBack = false, this.embedded = false});
 
   /// True only when pushed as a route; false as a dock tab, where the dock
   /// itself is the way back.
@@ -412,10 +405,8 @@ class _MusicScreenState extends State<MusicScreen> {
                 Navigator.of(context).pop();
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => MusicLyricsScreen(
-                      player: _player,
-                      api: _api,
-                    ),
+                    builder: (_) =>
+                        MusicLyricsScreen(player: _player, api: _api),
                   ),
                 );
               },
@@ -452,10 +443,7 @@ class _MusicScreenState extends State<MusicScreen> {
     },
     itemBuilder: (_) => const [
       PopupMenuItem(value: 'new', child: Text('New playlist')),
-      PopupMenuItem(
-        value: 'local',
-        child: Text('Play files on this device'),
-      ),
+      PopupMenuItem(value: 'local', child: Text('Play files on this device')),
       PopupMenuItem(value: 'refresh', child: Text('Refresh')),
     ],
   );
@@ -526,23 +514,18 @@ class _MusicScreenState extends State<MusicScreen> {
           if (_searching)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
             )
           else if (results != null)
             ..._searchResults(results)
           else if (_loading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
             )
           else
             ..._homeSections(),
           const SizedBox(height: 18),
-          _accountCard(),
         ],
       ),
     );
@@ -674,10 +657,7 @@ class _MusicScreenState extends State<MusicScreen> {
             margin: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: AppColors.hairline,
-                width: 0.5,
-              ),
+              border: Border.all(color: AppColors.hairline, width: 0.5),
             ),
             clipBehavior: Clip.antiAlias,
             child: _bannerBody(art, subtitle),
@@ -904,9 +884,7 @@ class _MusicScreenState extends State<MusicScreen> {
                 onSelected: (_) => _pickMood(label),
                 selectedColor: AppColors.accentSoft,
                 labelStyle: AppText.caption.copyWith(
-                  color: active
-                      ? AppColors.accent
-                      : AppColors.textPrimary,
+                  color: active ? AppColors.accent : AppColors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
                 side: BorderSide(
@@ -1080,7 +1058,9 @@ class _MusicScreenState extends State<MusicScreen> {
       );
     }
     for (final shelf in _home) {
-      final title = shelf.title.trim().isEmpty ? 'Listeners also liked' : shelf.title;
+      final title = shelf.title.trim().isEmpty
+          ? 'Listeners also liked'
+          : shelf.title;
       // A shelf can hold both kinds; show collections first, then tracks.
       if (shelf.collections.isNotEmpty) {
         final cols = shelf.collections;
@@ -1124,64 +1104,6 @@ class _MusicScreenState extends State<MusicScreen> {
     return out;
   }
 
-  Widget _accountCard() {
-    return BlocBuilder<AuthCubit, AuthState>(
-      builder: (context, state) {
-        if (state.isLoggedIn) {
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.hairline),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.check_circle_outline_rounded, color: AppColors.accent, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Signed in as ${state.displayName}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.caption.copyWith(color: AppColors.textPrimary),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => context.read<AuthCubit>().logout(),
-                  child: const Text('Sign out'),
-                ),
-              ],
-            ),
-          );
-        }
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.hairline),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Log in to sync across devices',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-              ),
-              SizedBox(height: 4),
-              Text(
-                'Optional. The app works without an account.',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
-              ),
-              OAuthButtons(),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   Widget _sectionLabel(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Text(
@@ -1193,7 +1115,6 @@ class _MusicScreenState extends State<MusicScreen> {
     ),
   );
 }
-
 
 /// Square track card (Novel-style row cell). Tap plays the shelf queue;
 /// long-press opens the track actions sheet. Square art is not cropped.
@@ -1285,7 +1206,7 @@ class MusicSeeAllScreen extends StatelessWidget {
   final List<MusicCollection> collections;
   final MusicStore store;
   final void Function(MusicTrack track, List<MusicTrack> queue, int index)
-      onPlayTrack;
+  onPlayTrack;
   final void Function(MusicTrack track) onLongPressTrack;
   final void Function(MusicCollection collection) onOpenCollection;
   final String? Function() currentId;
@@ -1364,9 +1285,7 @@ class _CollectionCard extends StatelessWidget {
                 collection.subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.caption.copyWith(
-                  color: AppColors.textTertiary,
-                ),
+                style: AppText.caption.copyWith(color: AppColors.textTertiary),
               ),
           ],
         ),
@@ -1417,9 +1336,7 @@ class _TrackTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppText.body.copyWith(
-                      color: playing
-                          ? AppColors.accent
-                          : AppColors.textPrimary,
+                      color: playing ? AppColors.accent : AppColors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1685,7 +1602,11 @@ Future<void> showMusicPlaylistPicker(
                       size: 40,
                     ),
                   ),
-                  title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  title: Text(
+                    p.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   subtitle: Text('${p.tracks.length} songs'),
                   onTap: () => Navigator.of(context).pop(p.id),
                 ),
@@ -1705,9 +1626,9 @@ Future<void> showMusicPlaylistPicker(
     await store.addToPlaylist(picked, track);
   }
   if (context.mounted) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      const SnackBar(content: Text('Added to playlist')),
-    );
+    ScaffoldMessenger.maybeOf(
+      context,
+    )?.showSnackBar(const SnackBar(content: Text('Added to playlist')));
   }
 }
 
@@ -1864,8 +1785,7 @@ class _MusicCollectionScreenState extends State<MusicCollectionScreen> {
                           const SizedBox(height: 12),
                           if (tracks.isNotEmpty)
                             FilledButton.icon(
-                              onPressed: () =>
-                                  widget.player.playQueue(tracks),
+                              onPressed: () => widget.player.playQueue(tracks),
                               style: FilledButton.styleFrom(
                                 backgroundColor: AppColors.accent,
                                 foregroundColor: Colors.white,
@@ -1886,8 +1806,7 @@ class _MusicCollectionScreenState extends State<MusicCollectionScreen> {
                     playing:
                         widget.player.current?.key == tracks[i].key &&
                         widget.player.playing,
-                    onTap: () =>
-                        widget.player.playQueue(tracks, startAt: i),
+                    onTap: () => widget.player.playQueue(tracks, startAt: i),
                     onLongPress: () => _trackActions(context, tracks[i]),
                   ),
                 if (tracks.isEmpty)
@@ -2123,7 +2042,10 @@ class _MusicHomeBannerState extends State<MusicHomeBanner> {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, AppColors.bg.withValues(alpha: 0.92)],
+                colors: [
+                  Colors.transparent,
+                  AppColors.bg.withValues(alpha: 0.92),
+                ],
                 stops: const [0.35, 1],
               ),
             ),
@@ -2151,9 +2073,7 @@ class _MusicHomeBannerState extends State<MusicHomeBanner> {
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.caption.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: AppText.caption.copyWith(color: AppColors.textSecondary),
               ),
             ],
           ),

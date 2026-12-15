@@ -632,18 +632,28 @@ class _RootShellState extends State<RootShell>
                               onSelected: _onTabSelected,
                               profileTabKey: _profileDockKey,
                               centre: modesEnabled
-                                  ? BlocBuilder<ContentModeCubit, ContentMode>(
-                                      bloc: sl<ContentModeCubit>(),
-                                      builder: (_, mode) => ModeFab(
-                                        open: _modeBarOpen,
-                                        icon: iconForMode(
-                                          mode,
-                                          ZModePrefs.streamKind,
-                                        ),
-                                        onTap: () => setState(
-                                          () => _modeBarOpen = !_modeBarOpen,
-                                        ),
-                                      ),
+                                  ? ValueListenableBuilder<int>(
+                                      valueListenable: MusicModePref.revision,
+                                      builder: (context, _, _) =>
+                                          BlocBuilder<
+                                            ContentModeCubit,
+                                            ContentMode
+                                          >(
+                                            bloc: sl<ContentModeCubit>(),
+                                            builder: (_, mode) => ModeFab(
+                                              open: _modeBarOpen,
+                                              icon: MusicModePref.enabled
+                                                  ? musicChoiceIcon
+                                                  : iconForMode(
+                                                      mode,
+                                                      ZModePrefs.streamKind,
+                                                    ),
+                                              onTap: () => setState(
+                                                () => _modeBarOpen =
+                                                    !_modeBarOpen,
+                                              ),
+                                            ),
+                                          ),
                                     )
                                   : null,
                             );
@@ -799,77 +809,93 @@ class _LiquidNavDock extends StatelessWidget {
                 SizedBox(
                   width: 56,
                   height: 56,
-                  child: GlassMenu(
-                    menuAlignment: GlassMenuAlignment.bottomRight,
-                    autoAdjustToScreen: true,
-                    menuPadding: const EdgeInsets.all(12),
-                    menuWidth: 224,
-                    menuBorderRadius: 28,
-                    itemBorderRadius: 20,
-                    quality: glassQuality,
-                    settings: menuGlass,
-                    selectionColor: AppColors.accent.withValues(alpha: 0.14),
-                    enableInteractionGlow: false,
-                    semanticLabel: 'Change content mode',
-                    triggerBuilder: (context, toggleMenu) => GlassButton(
-                      icon: const Icon(Icons.menu_rounded),
-                      label: 'Change content mode',
-                      onTap: toggleMenu,
-                      width: 56,
-                      height: 56,
-                      quality: glassQuality,
-                      settings: glass,
-                      isStationary: true,
-                    ),
-                    items: [
-                      if (CircleMusicPref.shown)
-                        GlassMenuItem(
-                          title: musicChoiceLabel,
-                          icon: const Icon(musicChoiceIcon),
-                          isSelected: false,
-                          iconColor: AppColors.textPrimary,
-                          titleStyle: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          height: 48,
-                          onTap: () async {
-                            await MusicModePref.setEnabled(true);
-                            if (active != DockTab.home) {
-                              onSelected(DockTab.home);
-                            }
-                          },
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: MusicModePref.revision,
+                    builder: (context, _, _) {
+                      final musicSelected = MusicModePref.enabled;
+                      final currentMode = sl<ContentModeCubit>().state;
+                      bool choiceSelected(ModeChoice choice) =>
+                          !musicSelected &&
+                          choice.mode == currentMode &&
+                          (choice.mode != ContentMode.anime ||
+                              choice.kind == ZModePrefs.streamKind);
+                      return GlassMenu(
+                        menuAlignment: GlassMenuAlignment.bottomRight,
+                        autoAdjustToScreen: true,
+                        menuPadding: const EdgeInsets.all(12),
+                        menuWidth: 224,
+                        menuBorderRadius: 28,
+                        itemBorderRadius: 20,
+                        quality: glassQuality,
+                        settings: menuGlass,
+                        selectionColor: AppColors.accent.withValues(
+                          alpha: 0.14,
                         ),
-                      for (final choice in modeChoices)
-                        if (ZModePrefs.enabled ||
-                            choice.mode != ContentMode.anime ||
-                            choice.kind == StreamKind.anime)
-                          GlassMenuItem(
-                            title: choice.label(context),
-                            icon: Icon(choice.icon),
-                            trailing:
-                                choice.mode == sl<ContentModeCubit>().state &&
-                                    (choice.mode != ContentMode.anime ||
-                                        choice.kind == ZModePrefs.streamKind)
-                                ? Icon(
-                                    Icons.check_rounded,
-                                    color: AppColors.accent,
-                                  )
-                                : null,
-                            isSelected:
-                                choice.mode == sl<ContentModeCubit>().state &&
-                                (choice.mode != ContentMode.anime ||
-                                    choice.kind == ZModePrefs.streamKind),
-                            iconColor: AppColors.textPrimary,
-                            titleStyle: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
+                        enableInteractionGlow: false,
+                        semanticLabel: 'Change content mode',
+                        triggerBuilder: (context, toggleMenu) => GlassButton(
+                          icon: const Icon(Icons.menu_rounded),
+                          label: 'Change content mode',
+                          onTap: toggleMenu,
+                          width: 56,
+                          height: 56,
+                          quality: glassQuality,
+                          settings: glass,
+                          isStationary: true,
+                        ),
+                        items: [
+                          if (CircleMusicPref.shown)
+                            GlassMenuItem(
+                              title: musicChoiceLabel,
+                              icon: const Icon(musicChoiceIcon),
+                              isSelected: musicSelected,
+                              trailing: musicSelected
+                                  ? Icon(
+                                      Icons.check_rounded,
+                                      color: AppColors.accent,
+                                    )
+                                  : null,
+                              iconColor: musicSelected
+                                  ? AppColors.accent
+                                  : AppColors.textPrimary,
+                              titleStyle: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              height: 48,
+                              onTap: () async {
+                                await MusicModePref.setEnabled(true);
+                                if (active != DockTab.home) {
+                                  onSelected(DockTab.home);
+                                }
+                              },
                             ),
-                            height: 48,
-                            onTap: () =>
-                                onModeSelected(choice.mode, choice.kind),
-                          ),
-                    ],
+                          for (final choice in modeChoices)
+                            if (ZModePrefs.enabled ||
+                                choice.mode != ContentMode.anime ||
+                                choice.kind == StreamKind.anime)
+                              GlassMenuItem(
+                                title: choice.label(context),
+                                icon: Icon(choice.icon),
+                                trailing: choiceSelected(choice)
+                                    ? Icon(
+                                        Icons.check_rounded,
+                                        color: AppColors.accent,
+                                      )
+                                    : null,
+                                isSelected: choiceSelected(choice),
+                                iconColor: AppColors.textPrimary,
+                                titleStyle: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                height: 48,
+                                onTap: () =>
+                                    onModeSelected(choice.mode, choice.kind),
+                              ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ],

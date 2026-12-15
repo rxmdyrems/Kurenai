@@ -163,7 +163,7 @@ class _MusicScreenState extends State<MusicScreen> {
     }
   }
 
-  /// Genre chip: loads songs for the picked genre from JioSaavn first.
+  /// Genre chip: loads songs for the picked genre from YouTube Music.
   Future<void> _runGenre(String genre) async {
     setState(() {
       _searching = true;

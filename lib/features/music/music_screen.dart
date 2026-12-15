@@ -444,8 +444,6 @@ class _MusicScreenState extends State<MusicScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
             _searchField(),
-            const SizedBox(height: 12),
-            _accountCard(),
             if (_room.inRoom) ...[const SizedBox(height: 12), _roomBanner()],
             if (_error != null) ...[
               const SizedBox(height: 14),
@@ -494,6 +492,8 @@ class _MusicScreenState extends State<MusicScreen> {
               )
             else
               ..._homeSections(),
+            const SizedBox(height: 18),
+            _accountCard(),
           ],
         ),
       ),
@@ -937,7 +937,7 @@ class _MusicScreenState extends State<MusicScreen> {
           onSeeAll: () => _openSeeAll(title: 'Songs', tracks: res.tracks),
           itemBuilder: (_, i) => _TrackCard(
             track: res.tracks[i],
-            playing: _currentId == res.tracks[i].videoId && _player.playing,
+            playing: _currentKey == res.tracks[i].key && _player.playing,
             onTap: () => _playTrack(res.tracks[i], queue: res.tracks, index: i),
             onLongPress: () => _showTrackActions(res.tracks[i]),
           ),
@@ -945,7 +945,7 @@ class _MusicScreenState extends State<MusicScreen> {
     ];
   }
 
-  String? get _currentId => _player.current?.videoId;
+  String? get _currentKey => _player.current?.key;
 
   void _openSeeAll({
     required String title,
@@ -963,7 +963,7 @@ class _MusicScreenState extends State<MusicScreen> {
               _playTrack(track, queue: queue, index: index),
           onLongPressTrack: _showTrackActions,
           onOpenCollection: _openCollection,
-          currentId: () => _currentId,
+          currentId: () => _currentKey,
           isPlaying: () => _player.playing,
         ),
       ),
@@ -997,7 +997,7 @@ class _MusicScreenState extends State<MusicScreen> {
           onSeeAll: () => _openSeeAll(title: 'Music for you', tracks: picks),
           itemBuilder: (_, i) => _TrackCard(
             track: picks[i],
-            playing: _currentId == picks[i].videoId && _player.playing,
+            playing: _currentKey == picks[i].key && _player.playing,
             onTap: () => _playTrack(picks[i], queue: picks, index: i),
             onLongPress: () => _showTrackActions(picks[i]),
           ),
@@ -1038,7 +1038,7 @@ class _MusicScreenState extends State<MusicScreen> {
                 : null,
             itemBuilder: (_, i) => _TrackCard(
               track: tracks[i],
-              playing: _currentId == tracks[i].videoId && _player.playing,
+              playing: _currentKey == tracks[i].key && _player.playing,
               onTap: () => _playTrack(tracks[i], queue: tracks, index: i),
               onLongPress: () => _showTrackActions(tracks[i]),
             ),
@@ -1240,7 +1240,7 @@ class MusicSeeAllScreen extends StatelessWidget {
           final ti = i - collections.length;
           return _TrackCard(
             track: tracks[ti],
-            playing: currentId() == tracks[ti].videoId && isPlaying(),
+            playing: currentId() == tracks[ti].key && isPlaying(),
             onTap: () => onPlayTrack(tracks[ti], tracks, ti),
             onLongPress: () => onLongPressTrack(tracks[ti]),
           );
@@ -1537,7 +1537,7 @@ class _MusicTrackListScreenState extends State<MusicTrackListScreen> {
                 track: tracks[i],
                 store: widget.store,
                 playing:
-                    widget.player.current?.videoId == tracks[i].videoId &&
+                    widget.player.current?.key == tracks[i].key &&
                     widget.player.playing,
                 onTap: () => _playAt(i),
                 onLongPress: () => _actions(context, tracks[i]),
@@ -1809,7 +1809,7 @@ class _MusicCollectionScreenState extends State<MusicCollectionScreen> {
                     track: tracks[i],
                     store: MusicHub.instance.store,
                     playing:
-                        widget.player.current?.videoId == tracks[i].videoId &&
+                        widget.player.current?.key == tracks[i].key &&
                         widget.player.playing,
                     onTap: () =>
                         widget.player.playQueue(tracks, startAt: i),

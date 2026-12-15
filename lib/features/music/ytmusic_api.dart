@@ -7,6 +7,7 @@ class MusicTrack {
   const MusicTrack({
     required this.title,
     this.videoId = '',
+    this.saavnId = '',
     this.localPath = '',
     this.artist = '',
     this.album = '',
@@ -16,6 +17,9 @@ class MusicTrack {
 
   final String title;
   final String videoId;
+
+  /// JioSaavn song id, when the track came from the JioSaavn source.
+  final String saavnId;
   final String localPath;
   final String artist;
   final String album;
@@ -23,6 +27,13 @@ class MusicTrack {
   final String thumbnail;
 
   bool get isLocal => localPath.isNotEmpty;
+
+  /// Stable identity for liked songs, history, playlists and "now playing".
+  String get key => videoId.isNotEmpty
+      ? 'v:$videoId'
+      : saavnId.isNotEmpty
+      ? 's:$saavnId'
+      : 'l:$localPath:$title';
 
   String get subtitle {
     final parts = [artist, album].where((p) => p.trim().isNotEmpty);
@@ -32,6 +43,7 @@ class MusicTrack {
   Map<String, dynamic> toMap() => {
     'title': title,
     'videoId': videoId,
+    'saavnId': saavnId,
     'localPath': localPath,
     'artist': artist,
     'album': album,
@@ -42,6 +54,7 @@ class MusicTrack {
   static MusicTrack fromMap(Map m) => MusicTrack(
     title: '${m['title'] ?? ''}',
     videoId: '${m['videoId'] ?? ''}',
+    saavnId: '${m['saavnId'] ?? ''}',
     localPath: '${m['localPath'] ?? ''}',
     artist: '${m['artist'] ?? ''}',
     album: '${m['album'] ?? ''}',
@@ -118,6 +131,10 @@ class YtMusicApi {
   static const String _host = 'https://music.youtube.com/youtubei/v1';
   static const String _key = 'AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8';
   static const String _clientVersion = '1.20241201.01.00';
+  static const List<String> _saavnHosts = [
+    'https://jiosaavn-api-privatecvc2.vercel.app',
+    'https://saavn.dev/api',
+  ];
   static const String _userAgent =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/120.0 Safari/537.36';
@@ -155,9 +172,14 @@ class YtMusicApi {
   }
 
   Future<MusicSearchResult> search(String query) async {
-    final data = await _post('search', {'query': query});
     final tracks = <MusicTrack>[];
     final collections = <MusicCollection>[];
+    Map<String, dynamic> data = const {};
+    try {
+      data = await _post('search', {'query': query});
+    } catch (_) {
+      // YouTube Music failed: JioSaavn results below still fill the page.
+    }
     for (final item in _findAll(data, 'musicResponsiveListItemRenderer')) {
       final track = _track(item);
       if (track != null) tracks.add(track);
@@ -166,12 +188,34 @@ class YtMusicApi {
       final c = _collection(item);
       if (c != null) collections.add(c);
     }
+    if (tracks.isEmpty) {
+      tracks.addAll(await _saavnSearchTracks(query));
+    }
     return MusicSearchResult(tracks: tracks, collections: collections);
   }
 
   Future<List<MusicShelf>> home() async {
-    final data = await _post('browse', {'browseId': 'FEmusic_home'});
-    var shelves = _shelves(data);
+    // JioSaavn trending songs load next to the YouTube Music home, so Home
+    // always opens with playable songs even when YouTube Music sends only
+    // playlists (or fails).
+    final saavnFuture = _saavnTrendingShelf();
+    var shelves = <MusicShelf>[];
+    try {
+      final data = await _post(
+        'browse',
+        {'browseId': 'FEmusic_home'},
+      ).timeout(const Duration(seconds: 8));
+      shelves = _shelves(data);
+    } catch (_) {
+      // YouTube Music home failed or timed out; JioSaavn fills the page.
+    }
+    MusicShelf? saavnShelf;
+    try {
+      saavnShelf = await saavnFuture;
+    } catch (_) {}
+    if (saavnShelf != null) {
+      return [saavnShelf, ...shelves];
+    }
     if (shelves.any((s) => s.tracks.isNotEmpty)) return shelves;
     // Home sometimes sends playlists only. Add a songs shelf from Charts so
     // the page always has music that can be played right away.
@@ -226,25 +270,36 @@ class YtMusicApi {
     String videoId, {
     String title = '',
     String artist = '',
+    String saavnId = '',
   }) async {
-    final direct = await _directAudioUrl(videoId);
-    if (direct != null) return direct;
+    // JioSaavn tracks resolve with one fast request and a direct CDN link.
+    if (saavnId.isNotEmpty) {
+      final url = await _saavnSongUrl(saavnId);
+      if (url != null) return url;
+    }
+    if (videoId.isNotEmpty) {
+      final direct = await _directAudioUrl(videoId);
+      if (direct != null) return direct;
+    }
+    // Try JioSaavn by title before the slow YouTube client retries, so a
+    // refused YouTube stream does not keep the player loading for a minute.
+    if (title.trim().isNotEmpty) {
+      final saavn = await _saavnAudioUrl(title, artist);
+      if (saavn != null) return saavn;
+    }
+    if (videoId.isEmpty) return null;
     final clientSets = <List<YoutubeApiClient>>[
       [YoutubeApiClient.androidSdkless],
       [YoutubeApiClient.ios],
-      [YoutubeApiClient.androidVr],
       [YoutubeApiClient.androidMusic],
       [YoutubeApiClient.mweb],
-      [YoutubeApiClient.safari],
-      [YoutubeApiClient.tv],
-      [YoutubeApiClient.mediaConnect],
     ];
     for (final clients in clientSets) {
       final yt = YoutubeExplode();
       try {
         final manifest = await yt.videos.streamsClient
             .getManifest(videoId, ytClients: clients)
-            .timeout(const Duration(seconds: 12));
+            .timeout(const Duration(seconds: 10));
         final audio = manifest.audioOnly;
         if (audio.isNotEmpty) {
           return audio.withHighestBitrate().url.toString();
@@ -259,9 +314,176 @@ class YtMusicApi {
         yt.close();
       }
     }
-    if (title.trim().isEmpty) return null;
-    return _saavnAudioUrl(title, artist);
+    return null;
   }
+
+  /// Trending JioSaavn songs as the first Home shelf. Works without any
+  /// account and gives clean title, artist and cover data.
+  Future<MusicShelf?> _saavnTrendingShelf() async {
+    for (final lang in const ['english,hindi', 'english', 'hindi']) {
+      for (final host in _saavnHosts) {
+        try {
+          final res = await _dio.get<dynamic>(
+            '$host/modules',
+            queryParameters: {'language': lang},
+            options: Options(
+              sendTimeout: const Duration(seconds: 8),
+              receiveTimeout: const Duration(seconds: 10),
+            ),
+          );
+          final body = res.data;
+          if (body is! Map) continue;
+          final data = body['data'];
+          final trending = data is Map ? data['trending'] : null;
+          final rawSongs = trending is Map ? trending['songs'] : null;
+          if (rawSongs is! List) continue;
+          final tracks = <MusicTrack>[];
+          for (final raw in rawSongs) {
+            final t = _saavnTrack(raw);
+            if (t != null) tracks.add(t);
+          }
+          if (tracks.isNotEmpty) {
+            return MusicShelf(title: 'Trending songs', tracks: tracks);
+          }
+        } catch (_) {
+          // Try the next language or host.
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Direct CDN link for one JioSaavn song id.
+  Future<String?> _saavnSongUrl(String id) async {
+    for (final host in _saavnHosts) {
+      try {
+        final res = await _dio.get<dynamic>(
+          '$host/songs',
+          queryParameters: {'id': id},
+          options: Options(
+            sendTimeout: const Duration(seconds: 8),
+            receiveTimeout: const Duration(seconds: 10),
+          ),
+        );
+        final body = res.data;
+        if (body is! Map) continue;
+        final data = body['data'];
+        final item = data is List ? (data.isNotEmpty ? data.first : null) : data;
+        if (item is! Map) continue;
+        final link = _bestSaavnLink(item['downloadUrl'] ?? item['downloadUrls']);
+        if (link != null) return link;
+      } catch (_) {
+        // Try the next host.
+      }
+    }
+    return null;
+  }
+
+  /// JioSaavn song search used by search fallback and Home when YouTube Music
+  /// sends no songs.
+  Future<List<MusicTrack>> _saavnSearchTracks(String query, {int limit = 12}) async {
+    for (final host in _saavnHosts) {
+      try {
+        final res = await _dio.get<dynamic>(
+          '$host/search/songs',
+          queryParameters: {'query': query, 'limit': limit},
+          options: Options(
+            sendTimeout: const Duration(seconds: 8),
+            receiveTimeout: const Duration(seconds: 10),
+          ),
+        );
+        final body = res.data;
+        if (body is! Map) continue;
+        final data = body['data'];
+        final results = data is Map
+            ? data['results']
+            : data is List
+            ? data
+            : body['results'];
+        if (results is! List) continue;
+        final tracks = <MusicTrack>[];
+        for (final raw in results) {
+          final t = _saavnTrack(raw);
+          if (t != null) tracks.add(t);
+        }
+        if (tracks.isNotEmpty) return tracks;
+      } catch (_) {
+        // Try the next host.
+      }
+    }
+    return const [];
+  }
+
+  static MusicTrack? _saavnTrack(dynamic raw) {
+    if (raw is! Map) return null;
+    final id = '${raw['id'] ?? raw['saavnId'] ?? ''}';
+    final title = _saavnText('${raw['name'] ?? raw['title'] ?? ''}');
+    if (title.isEmpty) return null;
+    final albumRaw = raw['album'];
+    final album = albumRaw is Map
+        ? _saavnText('${albumRaw['name'] ?? ''}')
+        : _saavnText('${albumRaw ?? raw['albumName'] ?? ''}');
+    final seconds = int.tryParse('${raw['duration'] ?? ''}') ?? 0;
+    return MusicTrack(
+      title: title,
+      saavnId: id,
+      artist: _saavnText(
+        _saavnArtist(raw['primaryArtists'] ?? raw['artists'] ?? raw['artist']),
+      ),
+      album: album,
+      duration: Duration(seconds: seconds),
+      thumbnail: _saavnImage(raw['image'] ?? raw['thumbnail']),
+    );
+  }
+
+  static String _saavnArtist(dynamic v) {
+    if (v is String) return v;
+    if (v is Map) {
+      final primary = v['primary'] ?? v['all'];
+      if (primary is List) {
+        return primary
+            .map((e) => _saavnArtist(e))
+            .where((s) => s.isNotEmpty)
+            .join(', ');
+      }
+      return '${v['name'] ?? ''}';
+    }
+    if (v is List) {
+      return v
+          .map((e) => _saavnArtist(e))
+          .where((s) => s.isNotEmpty)
+          .join(', ');
+    }
+    return '';
+  }
+
+  static String _saavnImage(dynamic v) {
+    if (v is String) return v;
+    if (v is! List) return '';
+    var best = '';
+    var bestScore = -1;
+    for (final e in v) {
+      if (e is! Map) continue;
+      final link = '${e['link'] ?? e['url'] ?? ''}';
+      if (link.isEmpty) continue;
+      final q = '${e['quality'] ?? ''}';
+      final n = int.tryParse(RegExp(r'\d+').firstMatch(q)?.group(0) ?? '') ?? 0;
+      if (n > bestScore) {
+        bestScore = n;
+        best = link;
+      }
+    }
+    return best;
+  }
+
+  static String _saavnText(String value) => value
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&apos;', "'")
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&amp;', '&')
+      .trim();
 
   /// InnerTube player request with clients that return direct stream URLs.
   /// A fresh visitor id from the first answer is reused on the retry.
@@ -411,13 +633,9 @@ class YtMusicApi {
   Future<String?> _saavnAudioUrl(String title, String artist) async {
     final queries = _saavnQueries(title, artist);
     if (queries.isEmpty) return null;
-    const hosts = [
-      'https://jiosaavn-api-privatecvc2.vercel.app',
-      'https://saavn.dev/api',
-    ];
     final want = _normalize(title.split(RegExp(r'[|(\[]')).first);
     for (final query in queries) {
-      for (final host in hosts) {
+      for (final host in _saavnHosts) {
         try {
           final res = await _dio.get<dynamic>(
             '$host/search/songs',

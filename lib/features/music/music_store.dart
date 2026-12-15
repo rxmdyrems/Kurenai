@@ -43,8 +43,7 @@ class MusicStore extends ChangeNotifier {
   final List<MusicPlaylist> playlists = [];
   bool _loaded = false;
 
-  static String keyOf(MusicTrack t) =>
-      t.videoId.isNotEmpty ? 'v:${t.videoId}' : 'l:${t.localPath}:${t.title}';
+  static String keyOf(MusicTrack t) => t.key;
 
   Future<void> ensureLoaded() async {
     if (_loaded) return;

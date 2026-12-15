@@ -138,6 +138,7 @@ class MusicPlayerController extends ChangeNotifier {
           track.videoId,
           title: track.title,
           artist: track.artist,
+          saavnId: track.saavnId,
         );
       }
       if (uri == null || uri.isEmpty) {
@@ -308,7 +309,7 @@ class MusicPlayerController extends ChangeNotifier {
   Future<void> loadRemote(MusicTrack track, {required bool shouldPlay}) async {
     _applyingRemote = true;
     try {
-      if (current?.videoId != track.videoId || !hasTrack) {
+      if (current?.key != track.key || !hasTrack) {
         queue
           ..clear()
           ..add(track);

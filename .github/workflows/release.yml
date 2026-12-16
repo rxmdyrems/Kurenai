@@ -86,9 +86,27 @@ jobs:
           fi
           echo "Signing alias: $ALIAS"
 
+          # PKCS12 keystores use the store password for the key too. Verify the
+          # key password here so a mismatch fails fast instead of after the full
+          # APK build; fall back to the store password when that opens the key.
+          KEY_PASSWORD="$KURENAI_KEY_PASSWORD"
+          if ! keytool -certreq -alias "$ALIAS" -keystore "$KEYSTORE" \
+                -storepass "$KURENAI_KEYSTORE_PASSWORD" \
+                -keypass "$KEY_PASSWORD" >/dev/null 2>&1; then
+            if keytool -certreq -alias "$ALIAS" -keystore "$KEYSTORE" \
+                  -storepass "$KURENAI_KEYSTORE_PASSWORD" \
+                  -keypass "$KURENAI_KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+              echo "::warning::KURENAI_KEY_PASSWORD cannot open key $ALIAS; using KURENAI_KEYSTORE_PASSWORD instead"
+              KEY_PASSWORD="$KURENAI_KEYSTORE_PASSWORD"
+            else
+              echo "::error::Cannot open key $ALIAS — check KURENAI_KEYSTORE_PASSWORD and KURENAI_KEY_PASSWORD"
+              exit 1
+            fi
+          fi
+
           cat > android/key.properties <<EOF
           storePassword=$KURENAI_KEYSTORE_PASSWORD
-          keyPassword=$KURENAI_KEY_PASSWORD
+          keyPassword=$KEY_PASSWORD
           keyAlias=$ALIAS
           storeFile=$KEYSTORE
           EOF

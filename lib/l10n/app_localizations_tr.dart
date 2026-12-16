@@ -4140,8 +4140,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bulut yedeği başarısız. Çevrimiçi olduğunu denetle — hâlâ başarısızsa bulut yedeği deposu henüz kurulmamış olabilir.';
 
   @override
-  String get savedToDownloadsKurenai =>
-      'İndirilenler › Kurenai\'ya kaydedildi';
+  String get savedToDownloadsKurenai => 'İndirilenler › Kurenai\'ya kaydedildi';
 
   @override
   String restoreFailed(String error) {

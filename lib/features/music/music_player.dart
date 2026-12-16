@@ -125,6 +125,10 @@ class MusicPlayerController extends ChangeNotifier {
           if (_disposed || message.isEmpty) return;
           error = message;
           loading = false;
+          // The mpv engine is no longer on this track. Clearing the opened
+          // key makes the next Play resolve a fresh stream URL instead of
+          // calling play() on the failed one.
+          _openedKey = '';
           notifyListeners();
         }),
       );
@@ -350,7 +354,10 @@ class MusicPlayerController extends ChangeNotifier {
       }
       if (uri == null || uri.isEmpty) {
         loading = false;
-        error = 'Could not get an audio stream for this track.';
+        final why = _api.lastStreamError;
+        error = why.isNotEmpty
+            ? why
+            : 'Could not get an audio stream for this track.';
         notifyListeners();
         return;
       }
@@ -374,7 +381,7 @@ class MusicPlayerController extends ChangeNotifier {
       onTrackStarted?.call(track);
     } catch (e) {
       loading = false;
-      error = 'Could not play this track.';
+      error = 'Could not play this track: $e';
       notifyListeners();
     }
   }

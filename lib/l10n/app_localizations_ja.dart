@@ -2289,8 +2289,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get haveTheApp => 'アプリをお持ちですか？';
 
   @override
-  String get openKurenaiOnYourNphoneAndScan =>
-      'スマホで Kurenai を開き、\\nスキャンしてください';
+  String get openKurenaiOnYourNphoneAndScan => 'スマホで Kurenai を開き、\\nスキャンしてください';
 
   @override
   String get noApp => 'アプリがありませんか？';

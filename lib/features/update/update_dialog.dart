@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/app_mode.dart';
+import '../../core/notify/notification_service.dart';
 import '../../core/di/injector.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -35,7 +38,25 @@ Future<void> maybeShowUpdateDialog(
     }
     return;
   }
+  unawaited(_notifyUpdate(service, info));
   await showUpdateDialog(context, info: info, service: service);
+}
+
+/// Post one system notification per release, so users see an update even when
+/// they are not looking at Home when the check runs.
+Future<void> _notifyUpdate(UpdateService service, UpdateInfo info) async {
+  try {
+    if (await service.notifiedVersion() == info.version) return;
+    await NotificationService.instance.requestPermission();
+    await NotificationService.instance.showUpdateNotification(
+      version: info.version,
+      body:
+          'A new version of Kurenai is ready. Open the app to update now or later.',
+    );
+    await service.markUpdateNotified(info.version);
+  } catch (_) {
+    /* best-effort: the in-app dialog still shows */
+  }
 }
 
 bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
@@ -81,7 +102,11 @@ Future<bool> confirmJoinBeta(BuildContext context) async {
             children: [
               Row(
                 children: [
-                  Icon(Icons.science_outlined, color: AppColors.accent, size: 26),
+                  Icon(
+                    Icons.science_outlined,
+                    color: AppColors.accent,
+                    size: 26,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(ctx.l10n.joinBetaUpdates, style: AppText.title),
@@ -229,11 +254,6 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   bool _busy = false; // downloading or installing
   String? _error;
 
-  Future<void> _skip() async {
-    await widget.service.skipVersion(widget.info.version);
-    if (mounted) Navigator.of(context).pop();
-  }
-
   void _later() => Navigator.of(context).pop();
 
   Future<void> _startUpdate() async {
@@ -317,17 +337,22 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               style: AppText.caption.copyWith(color: AppColors.accent),
             ),
             const SizedBox(height: 14),
-            if (notes.isNotEmpty) ...[
-              Text(context.l10n.whatSNew, style: AppText.caption),
-              const SizedBox(height: 6),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 220),
-                child: SingleChildScrollView(
-                  child: _ReleaseNotes(notes),
-                ),
+            Text(
+              'A new version of Kurenai is ready. Update now to get the latest '
+              'fixes and new features. You can also update later.',
+              style: AppText.body.copyWith(
+                color: AppColors.textSecondary,
+                height: 1.4,
               ),
-              const SizedBox(height: 14),
+            ),
+            if (notes.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Version ${widget.info.version} is ready to install.',
+                style: AppText.caption.copyWith(color: AppColors.textTertiary),
+              ),
             ],
+            const SizedBox(height: 14),
             if (_progress != null) ...[
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
@@ -342,7 +367,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               Text(
                 _progress! >= 1
                     ? context.l10n.startingInstaller
-                    : context.l10n.downloadingPercent((_progress! * 100).round()),
+                    : context.l10n.downloadingPercent(
+                        (_progress! * 100).round(),
+                      ),
                 style: AppText.caption,
               ),
               const SizedBox(height: 8),
@@ -360,21 +387,6 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                 spacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (!_busy)
-                    _tvButton(
-                      tv: tv,
-                      node: nodes.tertiary,
-                      onTap: _skip,
-                      child: TextButton(
-                        onPressed: _skip,
-                        child: Text(
-                          context.l10n.skip,
-                          style: AppText.button.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                        ),
-                      ),
-                    ),
                   if (!_busy)
                     _tvButton(
                       tv: tv,
@@ -405,9 +417,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                       ),
                       onPressed: _busy ? null : _startUpdate,
                       child: Text(
-                        _error != null
-                            ? context.l10n.retry
-                            : context.l10n.update,
+                        _error != null ? context.l10n.retry : 'Update now',
                         style: AppText.button.copyWith(color: Colors.white),
                       ),
                     ),
@@ -429,6 +439,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
 /// blank-line spacing. Soft-wrapped lines inside a paragraph/bullet are merged
 /// first, so an inline span (e.g. `**bold**`) that wraps across a source newline
 /// still renders. Anything it doesn't recognise falls through as plain text.
+// ignore: unused_element
 class _ReleaseNotes extends StatelessWidget {
   const _ReleaseNotes(this.source);
 
@@ -446,41 +457,51 @@ class _ReleaseNotes extends StatelessWidget {
         case 'blank':
           widgets.add(const SizedBox(height: 8));
         case 'hr':
-          widgets.add(Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Divider(
-              color: AppColors.textTertiary.withValues(alpha: 0.3),
-              height: 1,
-            ),
-          ));
-        case 'header':
-          widgets.add(Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 2),
-            child: Text.rich(_inline(
-              b.text,
-              base.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: b.level <= 1 ? 16 : (b.level == 2 ? 15 : 14),
+          widgets.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Divider(
+                color: AppColors.textTertiary.withValues(alpha: 0.3),
+                height: 1,
               ),
-            )),
-          ));
-        case 'bullet':
-          widgets.add(Padding(
-            padding: const EdgeInsets.only(bottom: 3),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('•  ', style: base),
-                Expanded(child: Text.rich(_inline(b.text, base))),
-              ],
             ),
-          ));
+          );
+        case 'header':
+          widgets.add(
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 2),
+              child: Text.rich(
+                _inline(
+                  b.text,
+                  base.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: b.level <= 1 ? 16 : (b.level == 2 ? 15 : 14),
+                  ),
+                ),
+              ),
+            ),
+          );
+        case 'bullet':
+          widgets.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('•  ', style: base),
+                  Expanded(child: Text.rich(_inline(b.text, base))),
+                ],
+              ),
+            ),
+          );
         default:
-          widgets.add(Padding(
-            padding: const EdgeInsets.only(bottom: 3),
-            child: Text.rich(_inline(b.text, base)),
-          ));
+          widgets.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Text.rich(_inline(b.text, base)),
+            ),
+          );
       }
     }
     return Column(
@@ -530,23 +551,29 @@ class _ReleaseNotes extends StatelessWidget {
         spans.add(TextSpan(text: delinked.substring(i, m.start), style: style));
       }
       if (m.group(2) != null) {
-        spans.add(TextSpan(
-          text: m.group(2),
-          style: style.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
+        spans.add(
+          TextSpan(
+            text: m.group(2),
+            style: style.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ));
+        );
       } else if (m.group(4) != null) {
-        spans.add(TextSpan(
-          text: m.group(4),
-          style: style.copyWith(fontStyle: FontStyle.italic),
-        ));
+        spans.add(
+          TextSpan(
+            text: m.group(4),
+            style: style.copyWith(fontStyle: FontStyle.italic),
+          ),
+        );
       } else if (m.group(5) != null) {
-        spans.add(TextSpan(
-          text: m.group(5),
-          style: style.copyWith(fontFamily: 'monospace', color: Colors.white),
-        ));
+        spans.add(
+          TextSpan(
+            text: m.group(5),
+            style: style.copyWith(fontFamily: 'monospace', color: Colors.white),
+          ),
+        );
       }
       i = m.end;
     }

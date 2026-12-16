@@ -58,6 +58,51 @@ class NotificationService {
     _inited = true;
   }
 
+  /// Ask for Android 13+ notification permission. Safe to call more than
+  /// once: the system only shows the prompt until the user answers.
+  Future<void> requestPermission() async {
+    if (!Platform.isAndroid) return;
+    if (!_inited) await init();
+    try {
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+    } catch (_) {}
+  }
+
+  /// Stable id for the "new app update" notification, so a later check
+  /// replaces the previous one instead of stacking.
+  static const int _appUpdateNotifId = 90002;
+
+  /// Tell the user a new GitHub release is ready to install.
+  Future<void> showUpdateNotification({
+    required String version,
+    String? body,
+  }) async {
+    if (!Platform.isAndroid) return;
+    if (!_inited) await init();
+    final text = (body == null || body.trim().isEmpty)
+        ? 'A new version of Kurenai is ready. Tap to update now.'
+        : body.trim();
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'app_updates',
+        'App updates',
+        channelDescription: 'New Kurenai updates from GitHub',
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+    );
+    await _plugin.show(
+      _appUpdateNotifId,
+      'Kurenai $version is available',
+      text,
+      details,
+    );
+  }
+
   /// Wire notification taps and open the show if the app was launched by one.
   /// Call once the navigator is ready. Handles both notification kinds:
   ///   • Flutter-plugin (JS): init callback for live taps, launch-details here.

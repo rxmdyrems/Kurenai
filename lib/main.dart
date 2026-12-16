@@ -834,6 +834,8 @@ class _WatchAppState extends State<WatchApp> with WidgetsBindingObserver {
       Future.delayed(const Duration(seconds: 6), () async {
         try {
           await NotificationService.instance.init();
+          // Ask for notification permission so update and episode alerts show.
+          await NotificationService.instance.requestPermission();
           // Mirror CS subs to native + (re)schedule the background worker, then
           // run the launch/resume sweep: JS sources here, CS via native worker.
           await _checkSubscriptions(syncCloudStream: true);

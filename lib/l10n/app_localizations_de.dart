@@ -4159,8 +4159,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Cloud-Sicherung ist fehlgeschlagen. Überprüfen Sie Ihre Internetverbindung. Sollte die Sicherung weiterhin fehlschlagen, ist der Cloud-Speicher möglicherweise noch nicht eingerichtet.';
 
   @override
-  String get savedToDownloadsKurenai =>
-      'Unter Downloads gespeichert › Kurenai';
+  String get savedToDownloadsKurenai => 'Unter Downloads gespeichert › Kurenai';
 
   @override
   String restoreFailed(String error) {

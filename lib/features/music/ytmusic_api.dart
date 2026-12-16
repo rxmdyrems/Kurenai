@@ -197,7 +197,9 @@ class YtMusicApi {
   /// Attach account cookies given as a [Set] of `name=value` strings.
   void setAuthCookieMap(Map<String, String> cookies, {String authUser = '0'}) {
     setAuth(
-      cookie: [for (final e in cookies.entries) '${e.key}=${e.value}'].join('; '),
+      cookie: [
+        for (final e in cookies.entries) '${e.key}=${e.value}',
+      ].join('; '),
       authUser: authUser,
     );
   }
@@ -217,7 +219,9 @@ class YtMusicApi {
     };
     if (_sapisid.isNotEmpty) {
       final ts = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      final hash = sha1.convert(utf8.encode('$ts $_sapisid $origin')).toString();
+      final hash = sha1
+          .convert(utf8.encode('$ts $_sapisid $origin'))
+          .toString();
       out['Authorization'] = 'SAPISIDHASH ${ts}_$hash';
       out['X-Origin'] = origin;
     }
@@ -518,9 +522,7 @@ class YtMusicApi {
         if (name != null) break;
       }
       final channelId =
-          _firstString(data, 'channelId') ??
-          _firstString(data, 'pageId') ??
-          '';
+          _firstString(data, 'channelId') ?? _firstString(data, 'pageId') ?? '';
       final photo = _thumbnail(_findFirst(data, 'avatar') ?? data);
       if (name == null && channelId.isEmpty) {
         // The call returned no account data: cookies are not valid.
@@ -539,9 +541,7 @@ class YtMusicApi {
 
   /// Playlists in the signed-in account's library.
   Future<List<MusicCollection>> libraryPlaylists() async {
-    final data = await _post('browse', {
-      'browseId': 'FEmusic_liked_playlists',
-    });
+    final data = await _post('browse', {'browseId': 'FEmusic_liked_playlists'});
     final out = <MusicCollection>[];
     final seen = <String>{};
     for (final raw in _findAll(data, 'musicTwoRowItemRenderer')) {
@@ -650,16 +650,93 @@ class YtMusicApi {
     return (tracks: out, playlistId: pid ?? playlistId);
   }
 
+  /// Last readable reason why [audioUrl] could not return a stream URL.
+  /// The player shows it in the error line so a failure can be diagnosed.
+  String lastStreamError = '';
+
   /// Resolves [videoId] to a direct audio stream URL. These URLs are
   /// short-lived, so resolve fresh for every play — never store them.
   ///
-  /// It asks YouTube's player API with the same clients Huni.app tries
-  /// (Web Remix, Android VR, visionOS, then iOS/Android/mWeb), then falls
-  /// back to the extractor used for trailers.
+  /// It asks YouTube's player API with the same clients Metrolist uses
+  /// (Web Remix first, then Android VR, visionOS, iOS/Android/mWeb), solves
+  /// the `n`/`sig` cipher with the player JS, and falls back to the extractor
+  /// used for trailers. Each failure is recorded in [lastStreamError].
   Future<String?> audioUrl(String videoId) async {
-    if (videoId.isEmpty) return null;
-    final direct = await _directAudioUrl(videoId);
-    if (direct != null) return direct;
+    lastStreamError = '';
+    if (videoId.isEmpty) {
+      lastStreamError = 'No video ID for this track.';
+      return null;
+    }
+    final notes = <String>[];
+    ({String js, int signatureTimestamp})? config;
+    try {
+      config = await _playerConfig(videoId);
+    } catch (e) {
+      notes.add('player config: ${_shortError(e)}');
+    }
+    if (_visitorData.isEmpty) {
+      try {
+        await _post('browse', {
+          'browseId': 'FEmusic_home',
+        }, timeout: const Duration(seconds: 8));
+      } catch (_) {
+        // The player requests below still try without a visitor id.
+      }
+    }
+    // PO tokens from BotGuard (the same step Metrolist uses): the player
+    // request takes the visitor-bound token, and the media URL takes the
+    // video-bound token as `pot`. Mint after the watch-page config so the
+    // token is bound to the same visitor data the request sends.
+    PoTokenResult? tokens;
+    if (_visitorData.isEmpty) {
+      notes.add('PO token skipped (no visitor data)');
+    } else {
+      tokens = await PoTokenService.instance.tokens(
+        videoId: videoId,
+        visitorData: _visitorData,
+      );
+      if (tokens == null) {
+        final why = PoTokenService.instance.lastError;
+        notes.add('PO token: ${why.isEmpty ? 'unavailable' : why}');
+      }
+    }
+    // WEB_REMIX answers with `signatureCipher` formats only (no direct url)
+    // and refuses the request unless the client sends the current player
+    // `signatureTimestamp`. Ask it first, solve the cipher with the player
+    // JS, and validate the rebuilt media URL before handing it to mpv.
+    if (config != null) {
+      try {
+        final remix = await _urlFromPlayerResponse(
+          label: 'WEB_REMIX',
+          videoId: videoId,
+          client: _playerClients.first,
+          config: config,
+          tokens: tokens,
+          notes: notes,
+        );
+        if (remix != null) return remix;
+      } catch (e) {
+        notes.add('WEB_REMIX: ${_shortError(e)}');
+      }
+    } else {
+      notes.add('WEB_REMIX skipped (no player config)');
+    }
+    for (final client in _playerClients.skip(1)) {
+      try {
+        final url = await _urlFromPlayerResponse(
+          label: client.name,
+          videoId: videoId,
+          client: client,
+          config: config,
+          tokens: tokens,
+          notes: notes,
+        );
+        if (url != null) return url;
+      } catch (e) {
+        notes.add('${client.name}: ${_shortError(e)}');
+      }
+    }
+    // Last resort: the extractor used for trailers.
     final clientSets = <List<YoutubeApiClient>>[
       [YoutubeApiClient.androidVr],
       [YoutubeApiClient.androidSdkless],
@@ -669,73 +746,172 @@ class YtMusicApi {
       [YoutubeApiClient.mweb],
     ];
     for (final clients in clientSets) {
-      // The solver solves the `n`/`sig` challenges this path needs; without
-      // it every URL it builds carries an unsolved `n` and 403s.
       final yt = YoutubeExplode(jsSolver: YtCipherSolver.shared);
       try {
         final manifest = await yt.videos.streamsClient
             .getManifest(videoId, ytClients: clients)
             .timeout(const Duration(seconds: 12));
         final audio = manifest.audioOnly;
-        if (audio.isNotEmpty) {
-          return audio.withHighestBitrate().url.toString();
+        final String? url = audio.isNotEmpty
+            ? audio.withHighestBitrate().url.toString()
+            : (manifest.muxed.isNotEmpty
+                  ? manifest.muxed.withHighestBitrate().url.toString()
+                  : null);
+        if (url != null && url.isNotEmpty) {
+          final code = await _probeUrl(url);
+          if (code == 200 || code == 206) return url;
+          notes.add('extractor media HTTP ${code ?? 'no response'}');
         }
-        final muxed = manifest.muxed;
-        if (muxed.isNotEmpty) {
-          return muxed.withHighestBitrate().url.toString();
-        }
-      } catch (_) {
-        // Try the next client.
+      } catch (e) {
+        notes.add('extractor: ${_shortError(e)}');
       } finally {
         yt.close();
       }
     }
+    lastStreamError = notes.isEmpty
+        ? 'Could not get an audio stream for this track.'
+        : 'Could not load audio: ${notes.join('; ')}';
     return null;
   }
 
-  Future<String?> _directAudioUrl(String videoId) async {
-    if (_visitorData.isEmpty) {
-      try {
-        await _post('browse', {
-          'browseId': 'FEmusic_home',
-        }, timeout: const Duration(seconds: 8));
-      } catch (_) {
-        // The player request below still tries without a visitor id.
+  /// Fetches one player response, turns its audio formats into playable URLs
+  /// (solving the cipher when needed), adds the PO token, and checks that the
+  /// media URL answers before returning it.
+  Future<String?> _urlFromPlayerResponse({
+    required String label,
+    required String videoId,
+    required _PlayerClient client,
+    required ({String js, int signatureTimestamp})? config,
+    required PoTokenResult? tokens,
+    required List<String> notes,
+  }) async {
+    final data = await _requestPlayer(
+      videoId,
+      client,
+      poToken: tokens?.playerRequestToken,
+      signatureTimestamp: client.name == 'WEB_REMIX'
+          ? config?.signatureTimestamp
+          : null,
+    );
+    final status = _asMap(data['playabilityStatus']);
+    final state = '${status?['status'] ?? ''}';
+    if (state.isNotEmpty && state != 'OK') {
+      final reason = '${status?['reason'] ?? ''}'.trim();
+      notes.add('$label $state${reason.isEmpty ? '' : ' ($reason)'}');
+      return null;
+    }
+    final formats = _audioFormats(data);
+    if (formats.isEmpty) {
+      notes.add('$label: no audio formats');
+      return null;
+    }
+    final parsed =
+        <
+          ({String url, String sigParam, String rawSig, String? n, String mime})
+        >[];
+    final sigChallenges = <String>{};
+    final nChallenges = <String>{};
+    for (final f in formats.take(6)) {
+      var url = f.url;
+      var rawSig = '';
+      var sigParam = 'sig';
+      if (f.cipher.isNotEmpty) {
+        final cipher = Uri.splitQueryString(f.cipher);
+        url = cipher['url'] ?? '';
+        rawSig = cipher['s'] ?? '';
+        sigParam = cipher['sp'] ?? 'sig';
+      }
+      if (url.isEmpty) continue;
+      final n = Uri.tryParse(url)?.queryParameters['n'];
+      parsed.add((
+        url: url,
+        sigParam: sigParam,
+        rawSig: rawSig,
+        n: n,
+        mime: f.mime,
+      ));
+      if (rawSig.isNotEmpty) sigChallenges.add(rawSig);
+      if (n != null && n.isNotEmpty) nChallenges.add(n);
+    }
+    if (parsed.isEmpty) {
+      notes.add('$label: no playable audio format');
+      return null;
+    }
+    Map<String, String?> solved = const {};
+    if (sigChallenges.isNotEmpty || nChallenges.isNotEmpty) {
+      if (config == null) {
+        notes.add('$label: cipher needs the player script');
+      } else {
+        try {
+          solved = await solveYouTubeChallenges(
+            config.js,
+            nChallenges: nChallenges.toList(),
+            sigChallenges: sigChallenges.toList(),
+          );
+        } catch (e) {
+          notes.add('$label cipher: ${_shortError(e)}');
+        }
       }
     }
-    // PO tokens from BotGuard (same step as Huni.app): the player request
-    // takes the visitor-bound token, and the media URL takes the video-bound
-    // token as `pot`. Without them YouTube returns 403 on the media URL.
-    PoTokenResult? tokens;
-    if (_visitorData.isNotEmpty) {
-      tokens = await PoTokenService.instance.tokens(
-        videoId: videoId,
-        visitorData: _visitorData,
+    for (final f in parsed) {
+      var out = Uri.tryParse(f.url);
+      if (out == null) continue;
+      if (f.n != null && f.n!.isNotEmpty) {
+        final solvedN = solved[f.n];
+        if (solvedN != null && solvedN.isNotEmpty) {
+          out = out.replace(
+            queryParameters: {...out.queryParameters, 'n': solvedN},
+          );
+        }
+      }
+      if (f.rawSig.isNotEmpty) {
+        final solvedSig = solved[f.rawSig];
+        if (solvedSig == null || solvedSig.isEmpty) continue;
+        out = out.replace(
+          queryParameters: {...out.queryParameters, f.sigParam: solvedSig},
+        );
+      }
+      final url = _withPot(out.toString(), tokens?.streamingDataToken);
+      final code = await _probeUrl(url);
+      if (code == 200 || code == 206) return url;
+      notes.add(
+        '$label ${f.mime.split(';').first} HTTP ${code ?? 'no response'}',
       );
     }
-    // WEB_REMIX answers with `signatureCipher` formats only (no direct url)
-    // and refuses the request outright unless the client sends the current
-    // player `signatureTimestamp`. So: ask WEB_REMIX first, then solve the
-    // cipher with the player JS (one fetch, cached in memory) and rebuild
-    // the media URL. Other clients are tried after, as before.
-    final remix = await _webRemixAudioUrl(videoId, tokens);
-    if (remix != null) return _withPot(remix, tokens?.streamingDataToken);
-    for (final client in _playerClients.skip(1)) {
-      try {
-        final data = await _requestPlayer(
-          videoId,
-          client,
-          poToken: tokens?.playerRequestToken,
-        );
-        final url = _audioFromPlayer(data);
-        if (url != null) {
-          return _withPot(url, tokens?.streamingDataToken);
-        }
-      } catch (_) {
-        // Try the next client.
-      }
-    }
     return null;
+  }
+
+  /// Checks that a media URL answers a small range request. Returns the HTTP
+  /// status, or null on a network error.
+  Future<int?> _probeUrl(String url) async {
+    try {
+      final res = await _dio.getUri<ResponseBody>(
+        Uri.parse(url),
+        options: Options(
+          headers: {...streamHeaders, 'Range': 'bytes=0-1023'},
+          responseType: ResponseType.stream,
+          validateStatus: (_) => true,
+          sendTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 8),
+        ),
+      );
+      final body = res.data;
+      if (body != null) {
+        try {
+          await body.stream.listen((_) {}).cancel();
+        } catch (_) {
+          // Close the probe connection; the status is already known.
+        }
+      }
+      return res.statusCode;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String _shortError(Object e) {
+    final s = '$e'.replaceAll('\n', ' ').trim();
+    return s.length <= 120 ? s : '${s.substring(0, 117)}...';
   }
 
   /// Last fetched player JS, kept in memory for one player version at a
@@ -744,61 +920,10 @@ class YtMusicApi {
   String? _playerJsUrl;
   int? _signatureTimestamp;
 
-  /// WEB_REMIX with `signatureTimestamp` + cipher solving. Returns a
-  /// playable media URL, or null when this path cannot produce one.
-  Future<String?> _webRemixAudioUrl(
-    String videoId,
-    PoTokenResult? tokens,
-  ) async {
-    try {
-      final player = await _playerConfig(videoId);
-      if (player == null) return null;
-      final data = await _requestPlayer(
-        videoId,
-        _playerClients.first,
-        poToken: tokens?.playerRequestToken,
-        signatureTimestamp: player.signatureTimestamp,
-      );
-      final format = _bestCipherFormat(data);
-      if (format == null) return null;
-      final cipher = Uri.splitQueryString(format.signatureCipher);
-      if (format.signatureCipher.isEmpty && format.url.isNotEmpty) {
-        return format.url;
-      }
-      final mediaUrl = cipher['url'];
-      final sigParam = cipher['sp'] ?? 'sig';
-      final rawSig = cipher['s'];
-      if (mediaUrl == null || mediaUrl.isEmpty || rawSig == null) return null;
-      final uri = Uri.parse(mediaUrl);
-      final nChallenge = uri.queryParameters['n'];
-      final solved = await solveYouTubeChallenges(
-        player.js,
-        nChallenges: [
-          if (nChallenge != null && nChallenge.isNotEmpty) nChallenge,
-        ],
-        sigChallenges: [rawSig],
-      );
-      final solvedSig = solved[rawSig];
-      if (solvedSig == null || solvedSig.isEmpty) return null;
-      var out = uri;
-      final solvedN = nChallenge == null ? null : solved[nChallenge];
-      if (nChallenge != null && solvedN != null && solvedN.isNotEmpty) {
-        out = out.replace(
-          queryParameters: {...out.queryParameters, 'n': solvedN},
-        );
-      }
-      final params = {...out.queryParameters, sigParam: solvedSig};
-      out = out.replace(queryParameters: params);
-      return out.toString();
-    } catch (_) {
-      return null;
-    }
-  }
-
   /// The current player JS and its `signatureTimestamp`, from the watch
   /// page for [videoId]. The `ias` player file is the one whose solved URLs
   /// are accepted (the `es6_tcl` variant 403s), so swap that segment in.
-  Future<({String js, int signatureTimestamp})?> _playerConfig(
+  Future<({String js, int signatureTimestamp})> _playerConfig(
     String videoId,
   ) async {
     final page = await _dio.get<String>(
@@ -811,16 +936,22 @@ class YtMusicApi {
       ),
     );
     final html = page.data ?? '';
-    if (html.isEmpty) return null;
+    if (html.isEmpty) throw StateError('empty watch page');
+    // Keep the visitor id from the music session when there is one, so the
+    // PO token minted for it stays valid across tracks.
     final visitor = RegExp(r'"VISITOR_DATA":"([^"]+)"').firstMatch(html);
-    if (visitor != null && visitor.group(1)!.isNotEmpty) {
+    if (_visitorData.isEmpty &&
+        visitor != null &&
+        visitor.group(1)!.isNotEmpty) {
       _visitorData = visitor.group(1)!;
     }
     var jsPath = RegExp(
       r'src="(/s/player/[^"]+\.js)"',
     ).firstMatch(html)?.group(1);
     jsPath ??= RegExp(r'(/s/player/[^"\\ ]+\.js)').firstMatch(html)?.group(1);
-    if (jsPath == null || jsPath.isEmpty) return null;
+    if (jsPath == null || jsPath.isEmpty) {
+      throw StateError('player URL not found on watch page');
+    }
     final jsUrl = _iasPlayerUrl(jsPath);
     if (_playerJs != null &&
         _playerJsUrl == jsUrl &&
@@ -837,10 +968,10 @@ class YtMusicApi {
       ),
     );
     final js = jsRes.data ?? '';
-    if (js.isEmpty) return null;
+    if (js.isEmpty) throw StateError('empty player script');
     var sts = _stsFrom(html);
     sts ??= _stsFrom(js);
-    if (sts == null) return null;
+    if (sts == null) throw StateError('signature timestamp not found');
     _playerJs = js;
     _playerJsUrl = jsUrl;
     _signatureTimestamp = sts;
@@ -865,18 +996,14 @@ class YtMusicApi {
     return m == null ? null : int.tryParse(m.group(1)!);
   }
 
-  /// The best audio format from a player response, cipher or direct.
-  /// Returns its `signatureCipher` when present, else a record whose
-  /// signatureCipher holds a direct url marker via [url].
-  ({String signatureCipher, String url, int bitrate})? _bestCipherFormat(
-    Map<String, dynamic> data,
-  ) {
-    final status = _asMap(data['playabilityStatus'])?['status'];
-    if (status != null && status != 'OK') return null;
+  /// Audio (and, if no audio-only exists, muxed) formats from a player
+  /// response, best first. Each entry carries either a direct [url] or a
+  /// `signatureCipher` to solve.
+  static List<({String mime, int score, String url, String cipher})>
+  _audioFormats(Map<String, dynamic> data) {
+    final out = <({String mime, int score, String url, String cipher})>[];
     final streaming = _asMap(data['streamingData']);
-    if (streaming == null) return null;
-    ({String signatureCipher, String url, int bitrate})? best;
-    var bestScore = -1;
+    if (streaming == null) return out;
     for (final key in const ['adaptiveFormats', 'formats']) {
       for (final raw in _asList(streaming[key])) {
         final f = _asMap(raw);
@@ -890,22 +1017,16 @@ class YtMusicApi {
         final isAudio = mime.startsWith('audio/');
         if (!isAudio && key == 'formats' && !mime.contains('mp4')) continue;
         final bitrate = (f['bitrate'] as num?)?.toInt() ?? 0;
-        final score = bitrate + (isAudio ? 100000000 : 0);
-        if (score > bestScore) {
-          bestScore = score;
-          best = (
-            signatureCipher: hasCipher ? cipher : '',
-            url: hasUrl ? url : '',
-            bitrate: bitrate,
-          );
-        }
+        out.add((
+          mime: mime,
+          score: bitrate + (isAudio ? 100000000 : 0),
+          url: hasUrl ? url : '',
+          cipher: hasCipher ? cipher : '',
+        ));
       }
     }
-    if (best != null && best.signatureCipher.isEmpty && best.url.isNotEmpty) {
-      // Direct URL format: treat it as already solved.
-      return best;
-    }
-    return best;
+    out.sort((a, b) => b.score.compareTo(a.score));
+    return out;
   }
 
   /// Appends the video-bound PO token to a media URL (`pot` query).
@@ -971,8 +1092,7 @@ class YtMusicApi {
           'X-Origin': origin,
           'Referer': '$origin/',
           if (_visitorData.isNotEmpty) 'X-Goog-Visitor-Id': _visitorData,
-          if (client.musicEndpoint && _cookie.isNotEmpty)
-            ..._authHeaders(),
+          if (client.musicEndpoint && _cookie.isNotEmpty) ..._authHeaders(),
         },
         sendTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 15),
@@ -1108,34 +1228,6 @@ class YtMusicApi {
     'Origin': 'https://music.youtube.com',
     'Referer': 'https://music.youtube.com/',
   };
-
-  static String? _audioFromPlayer(Map<String, dynamic> data) {
-    final status = _asMap(data['playabilityStatus'])?['status'];
-    if (status != null && status != 'OK') return null;
-    final streaming = _asMap(data['streamingData']);
-    if (streaming == null) return null;
-    String? bestUrl;
-    var bestBitrate = -1;
-    for (final key in const ['adaptiveFormats', 'formats']) {
-      for (final raw in _asList(streaming[key])) {
-        final f = _asMap(raw);
-        if (f == null) continue;
-        final url = f['url'];
-        final mime = '${f['mimeType'] ?? ''}';
-        if (url is! String || url.isEmpty) continue;
-        final isAudio = mime.startsWith('audio/');
-        if (key == 'formats' && !isAudio && !mime.contains('mp4')) continue;
-        final bitrate = (f['bitrate'] as num?)?.toInt() ?? 0;
-        // Audio-only first; muxed only when it beats nothing.
-        final score = bitrate + (isAudio ? 100000000 : 0);
-        if (score > bestBitrate) {
-          bestBitrate = score;
-          bestUrl = url;
-        }
-      }
-    }
-    return bestUrl;
-  }
 
   /// YouTube Music lyrics for [videoId]: timed lines when the mobile music
   /// client serves them, else the plain lyrics block. Null when the song has

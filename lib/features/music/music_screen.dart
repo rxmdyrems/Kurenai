@@ -547,102 +547,127 @@ class _MusicScreenState extends State<MusicScreen> {
     ],
   );
 
+  /// Same floating brand header as the other Home pages: wordmark on the
+  /// left, actions on the right, drawn over the banner.
   Widget _embeddedHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 4, 4),
-      child: Row(
-        children: [
-          Text(
-            'Music',
-            style: AppText.headline.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w800,
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
+        child: Row(
+          children: [
+            Image.asset(
+              'assets/icon/wordmark.png',
+              height: 22,
+              fit: BoxFit.contain,
             ),
-          ),
-          const Spacer(),
-          _accountButton(),
-          _roomButton(),
-          _moreButton(),
-        ],
+            const Spacer(),
+            _accountButton(),
+            _roomButton(),
+            _moreButton(),
+          ],
+        ),
       ),
     );
+  }
+
+  List<Widget> _contentSlivers({required MusicSearchResult? results}) {
+    return [
+      _searchField(),
+      if (_room.inRoom) ...[const SizedBox(height: 12), _roomBanner()],
+      if (_error != null) ...[
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _error!,
+                style: AppText.caption.copyWith(color: AppColors.accent),
+              ),
+            ),
+            TextButton(
+              onPressed: _loading ? null : _loadHome,
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 14),
+      _quickAccess(),
+      const SizedBox(height: 18),
+      _moodChips(),
+      if (_store.playlists.isNotEmpty) ...[
+        const SizedBox(height: 20),
+        _sectionLabel('Your playlists'),
+        _playlistsRow(),
+      ],
+      const SizedBox(height: 18),
+      if (_searching)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 40),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        )
+      else if (results != null)
+        ..._searchResults(results)
+      else if (_loading)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 40),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        )
+      else
+        ..._homeSections(),
+      const SizedBox(height: 18),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final results = _results;
+    final topInset = MediaQuery.paddingOf(context).top;
     final bottomPad = widget.embedded
         ? 28 + MediaQuery.paddingOf(context).bottom
         : 28.0;
+    if (widget.embedded) {
+      // Music on Home uses the same layout as the other Home modes: a
+      // full-bleed hero banner under a floating brand header, then rows.
+      return ColoredBox(
+        color: AppColors.bg,
+        child: Stack(
+          children: [
+            RefreshIndicator(
+              color: AppColors.accent,
+              onRefresh: _loadHome,
+              child: ListView(
+                padding: EdgeInsets.only(bottom: bottomPad),
+                children: [
+                  _banner(hero: true),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _contentSlivers(results: results),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(top: 0, left: 0, right: 0, child: _embeddedHeader()),
+          ],
+        ),
+      );
+    }
     final body = RefreshIndicator(
       color: AppColors.accent,
       onRefresh: _loadHome,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPad),
+        padding: EdgeInsets.fromLTRB(16, topInset > 0 ? 8 : 8, 16, bottomPad),
         children: [
-          _searchField(),
-          if (_room.inRoom) ...[const SizedBox(height: 12), _roomBanner()],
-          if (_error != null) ...[
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _error!,
-                    style: AppText.caption.copyWith(color: AppColors.accent),
-                  ),
-                ),
-                TextButton(
-                  onPressed: _loading ? null : _loadHome,
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 14),
           _banner(),
           const SizedBox(height: 18),
-          _quickAccess(),
-          const SizedBox(height: 18),
-          _moodChips(),
-          if (_store.playlists.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            _sectionLabel('Your playlists'),
-            _playlistsRow(),
-          ],
-          const SizedBox(height: 18),
-          if (_searching)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            )
-          else if (results != null)
-            ..._searchResults(results)
-          else if (_loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            )
-          else
-            ..._homeSections(),
-          const SizedBox(height: 18),
+          ..._contentSlivers(results: results),
         ],
       ),
     );
-    if (widget.embedded) {
-      return ColoredBox(
-        color: AppColors.bg,
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              _embeddedHeader(),
-              Expanded(child: body),
-            ],
-          ),
-        ),
-      );
-    }
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: settingsAppBar(
@@ -731,7 +756,7 @@ class _MusicScreenState extends State<MusicScreen> {
 
   /// The music banner. Shape follows [MusicBannerStyle] (Settings →
   /// Icon, splash & banner); the art is the first home shelf item / cover.
-  Widget _banner() {
+  Widget _banner({bool hero = false}) {
     MusicCollection? featured;
     MusicTrack? firstTrack;
     for (final shelf in _home) {
@@ -751,35 +776,37 @@ class _MusicScreenState extends State<MusicScreen> {
       valueListenable: MusicBannerStyle.current,
       builder: (context, id, _) => InkWell(
         onTap: _openPlayer,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(hero ? 0 : 18),
         child: switch (id) {
           MusicBannerStyle.cardId => Container(
-            margin: const EdgeInsets.symmetric(horizontal: 12),
+            margin: hero
+                ? const EdgeInsets.fromLTRB(16, 0, 16, 0)
+                : const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: AppColors.hairline, width: 0.5),
             ),
             clipBehavior: Clip.antiAlias,
-            child: _bannerBody(art, subtitle),
+            child: _bannerBody(art, subtitle, hero: hero),
           ),
           MusicBannerStyle.panelsId => ClipRRect(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(hero ? 0 : 18),
             child: _bannerPanels(art, subtitle),
           ),
           _ => ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: _bannerBody(art, subtitle),
+            borderRadius: BorderRadius.circular(hero ? 0 : 18),
+            child: _bannerBody(art, subtitle, hero: hero),
           ),
         },
       ),
     );
   }
 
-  Widget _bannerBody(String art, String subtitle) {
+  Widget _bannerBody(String art, String subtitle, {bool hero = false}) {
     // Fixed height: this sits in a ListView, where StackFit.expand has no
     // bounded height and would throw during layout.
     return SizedBox(
-      height: 190,
+      height: hero ? 240 : 190,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -800,10 +827,11 @@ class _MusicScreenState extends State<MusicScreen> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
+                    if (hero) Colors.black.withValues(alpha: 0.45),
                     Colors.transparent,
                     AppColors.bg.withValues(alpha: 0.92),
                   ],
-                  stops: const [0.35, 1],
+                  stops: hero ? const [0, 0.32, 1] : const [0.35, 1],
                 ),
               ),
             ),

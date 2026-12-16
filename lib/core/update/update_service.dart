@@ -55,6 +55,7 @@ class UpdateService {
   static const String _boxName = 'updates';
   static const String _skipKey = 'skippedVersion';
   static const String _betaKey = 'betaOptIn';
+  static const String _notifiedKey = 'notifiedUpdateVersion';
 
   UpdateService({Dio? dio}) : _dio = dio ?? Dio();
 
@@ -214,6 +215,14 @@ class UpdateService {
 
   Future<String?> _skippedVersion() async =>
       (await _box()).get(_skipKey) as String?;
+
+  /// Version we already posted a system notification for, so we do not ring
+  /// again on every launch for the same release.
+  Future<String?> notifiedVersion() async =>
+      (await _box()).get(_notifiedKey) as String?;
+
+  Future<void> markUpdateNotified(String version) async =>
+      (await _box()).put(_notifiedKey, version);
 
   /// Whether the user opted into pre-release (beta) updates. Defaults to false.
   Future<bool> betaOptIn() async =>

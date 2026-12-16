@@ -8,6 +8,10 @@ import './profiles/profile_sources.dart';
 /// have to find them. Every entry is a normal repo afterwards: the user can
 /// remove it from its Sources screen and it stays removed.
 abstract final class DefaultRepos {
+  /// How many default extension repos the app seeds (2 JS, 2 CloudStream,
+  /// 1 Aniyomi, 1 Mihon, 1 LNReader, 1 Mangayomi). Shown on the Profile page.
+  static const int defaultExtensionCount = 8;
+
   /// Zangetsu JS repos (anime + movie sources for the Kurenai JS engine).
   static const String zangetsuOfficial =
       'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json';
@@ -53,11 +57,7 @@ abstract final class DefaultRepos {
     final prefs = Hive.box<dynamic>(_prefsBox);
     if (prefs.get(_seededKey) == true) return false;
 
-    Future<void> seedStringBox(
-      String boxName,
-      String url,
-      String ns,
-    ) async {
+    Future<void> seedStringBox(String boxName, String url, String ns) async {
       if (!Hive.isBoxOpen(boxName)) {
         await openBoxSafely<String>(boxName);
       }
@@ -67,8 +67,16 @@ abstract final class DefaultRepos {
       await owners?.addOwner(ns, url, alreadyOnDevice: existed);
     }
 
-    await seedStringBox('aniyomi_repos', aniyomiYuzono, ProfileSources.nsAniRepo);
-    await seedStringBox('mihon_repos', mihonKeiyoushi, ProfileSources.nsMihonRepo);
+    await seedStringBox(
+      'aniyomi_repos',
+      aniyomiYuzono,
+      ProfileSources.nsAniRepo,
+    );
+    await seedStringBox(
+      'mihon_repos',
+      mihonKeiyoushi,
+      ProfileSources.nsMihonRepo,
+    );
     await seedStringBox('lnreader_repos', lnreader, ProfileSources.nsLnrRepo);
     await prefs.put(_seededKey, true);
     return true;

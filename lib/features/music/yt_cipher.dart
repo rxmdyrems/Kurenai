@@ -166,8 +166,10 @@ Future<Map<String, String?>> solveYouTubeChallenges(
     ],
     'output_preprocessed': true,
   };
+  // `_loadModules` aliases `jsc` to its exported function, so call `jsc(...)`
+  // directly; `jsc.default` does not exist after that alias.
   final resultJson = await YtCipherSolver.shared.executeJavaScript(
-    'JSON.stringify(jsc.default(${jsonEncode(input)}))',
+    'JSON.stringify(jsc(${jsonEncode(input)}))',
   );
   final data = jsonDecode(resultJson) as Map<String, dynamic>;
   if (data['type'] != 'result') {

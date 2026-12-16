@@ -14,6 +14,7 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../l10n/l10n.dart';
 import '../../core/ui/animation_prefs.dart';
 import '../../core/ui/detail_prefs.dart';
+import 'music_player_settings_screen.dart';
 
 /// Theme and colour: accent as preview cards (+ a Custom colour picker), the
 /// pure-black AMOLED toggle, the adaptive poster tint, the app font and how
@@ -510,6 +511,23 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 value: ThemeController.titleLogo,
                 onChanged: ThemeController.setTitleLogo,
                 subtitleMaxLines: null,
+              ),
+            ],
+          ),
+
+          // ── Player ────────────────────────────────────────────────────────
+          SettingsSectionLabel('Player'),
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.play_circle_outline_rounded,
+                title: 'Player style',
+                subtitle: 'Music player layout, background, buttons and slider',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const MusicPlayerSettingsScreen(),
+                  ),
+                ),
               ),
             ],
           ),

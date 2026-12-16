@@ -64,10 +64,24 @@ class KurenaiZPlayer implements ZPlayer {
   final _firstFrame = Completer<void>();
   Duration _lastPosEmit = Duration.zero;
 
+  /// mpv log file for this player, read only when a load fails so the error
+  /// line shows the real reason (HTTP 403, TLS, unsupported codec) instead of
+  /// mpv's generic "loading failed".
+  String? _logFile;
+
   Future<spyou.MpvPlayer> _create({
     required bool libass,
     required bool audioOnly,
   }) async {
+    String? logFile;
+    try {
+      final dir = await getTemporaryDirectory();
+      logFile =
+          '${dir.path}/kurenai_mpv_${DateTime.now().microsecondsSinceEpoch}.log';
+      _logFile = logFile;
+    } catch (_) {
+      // Without a log file errors still fall back to mpv's error string.
+    }
     final p = await spyou.MpvPlayer.create(
       options: {
         'vo': audioOnly ? 'null' : 'gpu-next',
@@ -77,6 +91,8 @@ class KurenaiZPlayer implements ZPlayer {
         'sub-ass': libass ? 'yes' : 'no',
         'sub-visibility': libass ? 'yes' : 'no',
         'secondary-sub-visibility': libass ? 'yes' : 'no',
+        if (logFile != null) 'log-file': logFile,
+        if (logFile != null) 'msg-level': 'all=info',
       },
     );
     _p = p;
@@ -109,7 +125,7 @@ class KurenaiZPlayer implements ZPlayer {
           _set(_state.copyWith(completed: true));
           _completed.add(true);
         } else if (m['reason'] == 'error') {
-          _error.add((m['error'] as String?) ?? 'playback error');
+          unawaited(_emitError((m['error'] as String?) ?? 'playback error'));
         }
       }
       return;
@@ -147,6 +163,7 @@ class KurenaiZPlayer implements ZPlayer {
         _width.add(p.videoWidth);
         if (p.videoWidth > 0 && !_firstFrame.isCompleted)
           _firstFrame.complete();
+
       case 'video-params/h':
         _set(_state.copyWith(height: p.videoHeight));
         _height.add(p.videoHeight);
@@ -158,6 +175,47 @@ class KurenaiZPlayer implements ZPlayer {
         _onTracks(p);
     }
   }
+
+  /// Emits the playback error with the last useful mpv log line appended.
+  ///
+  /// mpv's `end-file` error string is often only "loading failed", so the log
+  /// (HTTP status, TLS or codec message) is what makes a failure diagnosable.
+  Future<void> _emitError(String generic) async {
+    var message = generic.trim().isEmpty ? 'playback error' : generic.trim();
+    final path = _logFile;
+    if (path != null) {
+      try {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        final file = File(path);
+        if (await file.exists()) {
+          final lines = (await file.readAsString())
+              .split('\n')
+              .map((l) => l.trim())
+              .where((l) => l.isNotEmpty)
+              .where(_errorLine.hasMatch)
+              .map((l) => l.replaceFirst(RegExp(r'^\[[^\]]*\]\s*'), ''))
+              .toList();
+          if (lines.isNotEmpty) {
+            final detail = lines.last;
+            if (!detail.contains(message)) {
+              final short = detail.length > 220
+                  ? '${detail.substring(0, 217)}...'
+                  : detail;
+              message = '$message: $short';
+            }
+          }
+        }
+      } catch (_) {
+        // Keep mpv's error string when the log cannot be read.
+      }
+    }
+    if (!_disposed) _error.add(message);
+  }
+
+  static final RegExp _errorLine = RegExp(
+    r'error|fail|forbid|refus|timed out|timeout|unable|cannot|invalid|SSL|TLS|resolve|HTTP [45]\d\d',
+    caseSensitive: false,
+  );
 
   // The user-picked external subtitle. mpv lists it among the tracks once loaded,
   // but the app keys on the address it asked for.

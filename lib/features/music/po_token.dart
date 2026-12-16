@@ -51,6 +51,15 @@ class PoTokenService {
   Future<void>? _starting;
   int _counter = 0;
 
+  /// Last readable reason why a PO token was not returned. Shown in the
+  /// player's error line so a failure can be diagnosed.
+  String lastError = '';
+
+  void _fail(String message) {
+    lastError = message.replaceAll('\n', ' ').trim();
+    if (lastError.length > 140) lastError = '${lastError.substring(0, 137)}...';
+  }
+
   /// Returns a player token and a stream token for [videoId], or null when
   /// the WebView cannot mint them. [visitorData] must match the YouTube
   /// Music visitor id sent with the player request.
@@ -62,16 +71,24 @@ class PoTokenService {
     try {
       if (!await _ensureReady(visitorData)) return null;
       final player = _playerToken;
-      if (player == null || player.isEmpty) return null;
+      if (player == null || player.isEmpty) {
+        if (lastError.isEmpty) _fail('BotGuard gave no player token');
+        return null;
+      }
       var gvs = _videoTokens[videoId];
       if (gvs == null || gvs.isEmpty) {
         final minted = await _mint(videoId);
-        if (minted.isEmpty) return null;
+        if (minted.isEmpty) {
+          if (lastError.isEmpty) _fail('BotGuard gave no stream token');
+          return null;
+        }
         gvs = minted;
         _videoTokens[videoId] = minted;
       }
+      lastError = '';
       return PoTokenResult(playerRequestToken: player, streamingDataToken: gvs);
-    } catch (_) {
+    } catch (e) {
+      _fail('$e');
       _reset();
       _failedAt = DateTime.now();
       return null;
@@ -90,14 +107,17 @@ class PoTokenService {
     if (fresh) return true;
     final failed = _failedAt;
     if (failed != null && now.difference(failed) < const Duration(minutes: 2)) {
+      if (lastError.isEmpty) _fail('BotGuard failed recently');
       return false;
     }
     final pending = _starting;
     if (pending != null && _visitor == visitor) {
       try {
         await pending.timeout(_initTimeout);
+        if (!_ready && lastError.isEmpty) _fail('BotGuard init did not finish');
         return _ready;
-      } catch (_) {
+      } catch (e) {
+        _fail('BotGuard init: $e');
         return false;
       }
     }
@@ -107,9 +127,15 @@ class PoTokenService {
     _starting = start;
     try {
       await start.timeout(_initTimeout);
-      if (_ready) _failedAt = null;
+      if (_ready) {
+        _failedAt = null;
+        lastError = '';
+      } else if (lastError.isEmpty) {
+        _fail('BotGuard init did not finish');
+      }
       return _ready;
-    } catch (_) {
+    } catch (e) {
+      _fail('BotGuard init: $e');
       _reset();
       _failedAt = DateTime.now();
       return false;
@@ -160,6 +186,7 @@ class PoTokenService {
       case 'minterReady':
         unawaited(_onMinterReady(ready));
       case 'error':
+        _fail('${msg['message'] ?? 'PO token error'}');
         if (!ready.isCompleted) {
           ready.completeError(
             StateError('${msg['message'] ?? 'PO token error'}'),
@@ -169,6 +196,7 @@ class PoTokenService {
         final c = _pending.remove('${msg['key'] ?? ''}');
         if (c != null && !c.isCompleted) c.complete('${msg['value'] ?? ''}');
       case 'tokenError':
+        _fail('${msg['message'] ?? 'token error'}');
         final c = _pending.remove('${msg['key'] ?? ''}');
         if (c != null && !c.isCompleted) {
           c.completeError(StateError('${msg['message'] ?? 'token error'}'));
@@ -211,6 +239,7 @@ class PoTokenService {
   window.$_channel.postMessage(JSON.stringify({type: 'error', message: String(error)}));
 }''');
     } catch (e) {
+      _fail('BotGuard challenge: $e');
       if (!ready.isCompleted) ready.completeError(e);
     }
   }
@@ -249,6 +278,7 @@ class PoTokenService {
   window.$_channel.postMessage(JSON.stringify({type: 'error', message: String(error)}));
 }''');
     } catch (e) {
+      _fail('BotGuard integrity: $e');
       if (!ready.isCompleted) ready.completeError(e);
     }
   }
@@ -263,6 +293,7 @@ class PoTokenService {
       _ready = true;
       if (!ready.isCompleted) ready.complete();
     } catch (e) {
+      _fail('BotGuard minter: $e');
       if (!ready.isCompleted) ready.completeError(e);
     }
   }

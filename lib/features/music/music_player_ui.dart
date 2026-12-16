@@ -9,6 +9,7 @@ import '../../core/theme/app_text.dart';
 import 'music_hub.dart';
 import 'music_lyrics.dart';
 import 'music_player.dart';
+import 'music_player_expressive.dart';
 import 'music_room.dart';
 import 'ytmusic_api.dart';
 
@@ -49,16 +50,26 @@ String musicTime(Duration d) {
   return '$m:${s.toString().padLeft(2, '0')}';
 }
 
-/// Opens the full Huni-style player as a route above the shell.
+/// Opens the full player as a bottom sheet that expands to full screen.
+/// The layout comes from Settings → Appearance → Player style.
 void openMusicPlayer(BuildContext context) {
   final hub = MusicHub.instance;
   hub.ensureStarted();
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => MusicPlayerScreen(
-        player: hub.player,
-        room: hub.room,
-        onOpenRoom: () => openMusicRoom(context),
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: false,
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black54,
+    builder: (sheetContext) => SizedBox(
+      height: MediaQuery.sizeOf(sheetContext).height,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        child: MusicPlayerHost(
+          player: hub.player,
+          room: hub.room,
+          onOpenRoom: () => openMusicRoom(context),
+        ),
       ),
     ),
   );
@@ -112,90 +123,100 @@ class MusicMiniPlayer extends StatelessWidget {
             child: Material(
               color: AppColors.surface,
               elevation: 8,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
               child: InkWell(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(16),
                 onTap: () => openMusicPlayer(context),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
-                      child: Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: MusicArtwork(url: track.thumbnail, size: 46),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  track.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppText.body.copyWith(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                child: SizedBox(
+                  height: 64,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 0, 2, 0),
+                          child: Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(9),
+                                child: MusicArtwork(
+                                  url: track.thumbnail,
+                                  size: 48,
                                 ),
-                                Text(
-                                  player.loading
-                                      ? 'Loading…'
-                                      : player.error ??
-                                            (track.subtitle.isEmpty
-                                                ? 'YouTube Music'
-                                                : track.subtitle),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppText.caption.copyWith(
-                                    color: player.error != null
-                                        ? AppColors.accent
-                                        : AppColors.textSecondary,
-                                  ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      track.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppText.body.copyWith(
+                                        color: AppColors.textPrimary,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 14.5,
+                                      ),
+                                    ),
+                                    Text(
+                                      player.loading
+                                          ? 'Loading…'
+                                          : player.error ??
+                                                ((track.artist.isNotEmpty
+                                                            ? track.artist
+                                                            : track.subtitle)
+                                                        .isEmpty
+                                                    ? 'YouTube Music'
+                                                    : (track.artist.isNotEmpty
+                                                          ? track.artist
+                                                          : track.subtitle)),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppText.caption.copyWith(
+                                        color: player.error != null
+                                            ? AppColors.accent
+                                            : AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
+                              ),
+                              IconButton(
+                                tooltip: player.playing ? 'Pause' : 'Play',
+                                onPressed: player.toggle,
+                                visualDensity: VisualDensity.compact,
+                                icon: Icon(
+                                  player.playing
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                  color: AppColors.textPrimary,
+                                  size: 27,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Next',
+                                onPressed: () => player.next(),
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(
+                                  Icons.skip_next_rounded,
+                                  color: AppColors.textPrimary,
+                                  size: 25,
+                                ),
+                              ),
+                            ],
                           ),
-                          IconButton(
-                            tooltip: player.playing ? 'Pause' : 'Play',
-                            onPressed: player.toggle,
-                            icon: Icon(
-                              player.playing
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded,
-                              color: AppColors.textPrimary,
-                              size: 28,
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Next',
-                            onPressed: () => player.next(),
-                            icon: const Icon(
-                              Icons.skip_next_rounded,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          const Icon(
-                            Icons.keyboard_arrow_up_rounded,
-                            color: AppColors.textTertiary,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 2),
-                        ],
+                        ),
                       ),
-                    ),
-                    LinearProgressIndicator(
-                      value: frac,
-                      minHeight: 2.5,
-                      backgroundColor: AppColors.surface2,
-                      color: AppColors.accent,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ],
+                      LinearProgressIndicator(
+                        value: frac,
+                        minHeight: 2,
+                        backgroundColor: AppColors.surface2,
+                        color: AppColors.accent,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -248,7 +269,7 @@ class _MusicPlayerScreenState extends State<MusicPlayerScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _QueueSheet(player: widget.player),
+      builder: (_) => MusicQueueSheet(player: widget.player),
     );
   }
 
@@ -256,7 +277,7 @@ class _MusicPlayerScreenState extends State<MusicPlayerScreen> {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (_) => _SleepSheet(player: widget.player),
+      builder: (_) => MusicSleepSheet(player: widget.player),
     );
   }
 
@@ -382,7 +403,7 @@ class _MusicPlayerScreenState extends State<MusicPlayerScreen> {
                         tooltip: 'Share',
                         onPressed: track == null
                             ? null
-                            : () => _shareTrack(context, track),
+                            : () => shareMusicTrack(context, track),
                         icon: const Icon(Icons.share_outlined),
                       ),
                       AnimatedBuilder(
@@ -495,7 +516,7 @@ class _MusicPlayerScreenState extends State<MusicPlayerScreen> {
                         tooltip: 'Queue',
                         onPressed: _openQueue,
                       ),
-                      _DownloadButton(track: track),
+                      MusicDownloadButton(track: track),
                       _utilButton(
                         icon: Icons.radio_rounded,
                         tooltip: player.isRadio ? 'Radio is on' : 'Start radio',
@@ -571,7 +592,7 @@ class _MusicPlayerScreenState extends State<MusicPlayerScreen> {
   );
 }
 
-Future<void> _shareTrack(BuildContext context, MusicTrack track) async {
+Future<void> shareMusicTrack(BuildContext context, MusicTrack track) async {
   try {
     await SharePlus.instance.share(
       ShareParams(
@@ -588,8 +609,8 @@ Future<void> _shareTrack(BuildContext context, MusicTrack track) async {
 }
 
 /// Queue sheet: reorder by tapping a row to jump, remove, shuffle/repeat.
-class _QueueSheet extends StatelessWidget {
-  const _QueueSheet({required this.player});
+class MusicQueueSheet extends StatelessWidget {
+  const MusicQueueSheet({super.key, required this.player});
 
   final MusicPlayerController player;
 
@@ -742,16 +763,16 @@ class _QueueSheet extends StatelessWidget {
 }
 
 /// Sleep timer picker.
-class _SleepSheet extends StatefulWidget {
-  const _SleepSheet({required this.player});
+class MusicSleepSheet extends StatefulWidget {
+  const MusicSleepSheet({super.key, required this.player});
 
   final MusicPlayerController player;
 
   @override
-  State<_SleepSheet> createState() => _SleepSheetState();
+  State<MusicSleepSheet> createState() => _MusicSleepSheetState();
 }
 
-class _SleepSheetState extends State<_SleepSheet> {
+class _MusicSleepSheetState extends State<MusicSleepSheet> {
   @override
   Widget build(BuildContext context) {
     final player = widget.player;
@@ -942,6 +963,164 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
         ? _activeIndex(lyrics)
         : -1;
     final maxMs = player.duration.inMilliseconds;
+    final lyricsView = _loading
+        ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+        : lyrics == null || lyrics.isEmpty
+        ? Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'No lyrics found for this song.',
+                textAlign: TextAlign.center,
+                style: AppText.body.copyWith(color: AppColors.textSecondary),
+              ),
+            ),
+          )
+        : ListView.builder(
+            controller: _scroll,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            itemCount: lyrics.lines.length,
+            itemBuilder: (_, i) {
+              final line = lyrics.lines[i];
+              final isActive = i == active;
+              return InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: lyrics.synced ? () => player.seek(line.time) : null,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isActive
+                        ? AppColors.accent.withValues(alpha: 0.16)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: _LyricLineText(
+                    line: line,
+                    active: isActive,
+                    positionMs:
+                        widget.player.position.inMilliseconds - _offsetMs,
+                  ),
+                ),
+              );
+            },
+          );
+    final offsetRow = lyrics == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextButton.icon(
+                  onPressed: () => _shiftOffset(-500),
+                  icon: const Icon(Icons.remove_rounded, size: 16),
+                  label: const Text('0.5s'),
+                ),
+                Text(
+                  'Offset ${_offsetMs >= 0 ? '+' : ''}'
+                  '${(_offsetMs / 1000).toStringAsFixed(1)}s',
+                  style: AppText.caption.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => _shiftOffset(500),
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: const Text('0.5s'),
+                ),
+                const SizedBox(width: 6),
+                IconButton(
+                  tooltip: 'Re-sync lyrics',
+                  onPressed: _loading ? null : () => _load(force: true),
+                  icon: const Icon(Icons.sync_rounded, size: 18),
+                ),
+              ],
+            ),
+          );
+    final transport = Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.hairline, width: 0.5)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: MusicArtwork(url: track?.thumbnail ?? '', size: 44),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track?.title ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.body.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      track?.artist ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.caption.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: player.playing ? 'Pause' : 'Play',
+                onPressed: player.toggle,
+                icon: Icon(
+                  player.playing
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
+                  size: 28,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+              trackHeight: 3,
+            ),
+            child: Slider(
+              min: 0,
+              max: maxMs > 0 ? maxMs.toDouble() : 1,
+              value: maxMs > 0
+                  ? player.position.inMilliseconds.clamp(0, maxMs).toDouble()
+                  : 0,
+              activeColor: Colors.white,
+              inactiveColor: AppColors.surface2,
+              onChanged: maxMs > 0
+                  ? (v) => player.seek(Duration(milliseconds: v.round()))
+                  : null,
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(musicTime(player.position), style: AppText.caption),
+              Text(musicTime(player.duration), style: AppText.caption),
+            ],
+          ),
+        ],
+      ),
+    );
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
@@ -954,189 +1133,45 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
         centerTitle: true,
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: _loading
-                  ? const Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : lyrics == null || lyrics.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          'No lyrics found for this song.',
-                          textAlign: TextAlign.center,
-                          style: AppText.body.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    )
-                  : ListView.builder(
-                      controller: _scroll,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 20,
-                      ),
-                      itemCount: lyrics.lines.length,
-                      itemBuilder: (_, i) {
-                        final line = lyrics.lines[i];
-                        final isActive = i == active;
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: lyrics.synced
-                              ? () => player.seek(line.time)
-                              : null,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isActive
-                                  ? AppColors.accent.withValues(alpha: 0.16)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: _LyricLineText(
-                              line: line,
-                              active: isActive,
-                              positionMs:
-                                  widget.player.position.inMilliseconds -
-                                  _offsetMs,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-            if (lyrics != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    TextButton.icon(
-                      onPressed: () => _shiftOffset(-500),
-                      icon: const Icon(Icons.remove_rounded, size: 16),
-                      label: const Text('0.5s'),
-                    ),
-                    Text(
-                      'Offset ${_offsetMs >= 0 ? '+' : ''}'
-                      '${(_offsetMs / 1000).toStringAsFixed(1)}s',
-                      style: AppText.caption.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => _shiftOffset(500),
-                      icon: const Icon(Icons.add_rounded, size: 16),
-                      label: const Text('0.5s'),
-                    ),
-                    const SizedBox(width: 6),
-                    IconButton(
-                      tooltip: 'Re-sync lyrics',
-                      onPressed: _loading ? null : () => _load(force: true),
-                      icon: const Icon(Icons.sync_rounded, size: 18),
-                    ),
-                  ],
-                ),
-              ),
-            // Keep the bottom transport reachable, like the Huni lyrics view.
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border(
-                  top: BorderSide(color: AppColors.hairline, width: 0.5),
-                ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final landscape = constraints.maxWidth > constraints.maxHeight;
+            if (landscape) {
+              // Landscape: lyrics on the left, controls on the right.
+              return Row(
                 children: [
-                  Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: MusicArtwork(
-                          url: track?.thumbnail ?? '',
-                          size: 44,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              track?.title ?? '',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.body.copyWith(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              track?.artist ?? '',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.caption.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: player.playing ? 'Pause' : 'Play',
-                        onPressed: player.toggle,
-                        icon: Icon(
-                          player.playing
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
-                          size: 28,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      thumbShape: const RoundSliderThumbShape(
-                        enabledThumbRadius: 6,
-                      ),
-                      trackHeight: 3,
-                    ),
-                    child: Slider(
-                      min: 0,
-                      max: maxMs > 0 ? maxMs.toDouble() : 1,
-                      value: maxMs > 0
-                          ? player.position.inMilliseconds
-                                .clamp(0, maxMs)
-                                .toDouble()
-                          : 0,
-                      activeColor: Colors.white,
-                      inactiveColor: AppColors.surface2,
-                      onChanged: maxMs > 0
-                          ? (v) =>
-                                player.seek(Duration(milliseconds: v.round()))
-                          : null,
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Expanded(child: lyricsView),
+                        if (offsetRow != null) offsetRow,
+                      ],
                     ),
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(musicTime(player.position), style: AppText.caption),
-                      Text(musicTime(player.duration), style: AppText.caption),
-                    ],
+                  Container(
+                    width: 330,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border(
+                        left: BorderSide(color: AppColors.hairline, width: 0.5),
+                      ),
+                    ),
+                    child: Center(
+                      child: SingleChildScrollView(child: transport),
+                    ),
                   ),
                 ],
-              ),
-            ),
-          ],
+              );
+            }
+            // Portrait: lyrics above the transport controls.
+            return Column(
+              children: [
+                Expanded(child: lyricsView),
+                if (offsetRow != null) offsetRow,
+                transport,
+              ],
+            );
+          },
         ),
       ),
     );
@@ -1145,8 +1180,8 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
 
 /// Offline download button for the current track. Shows download, progress,
 /// done, or failed state; tapping a finished download removes it.
-class _DownloadButton extends StatelessWidget {
-  const _DownloadButton({required this.track});
+class MusicDownloadButton extends StatelessWidget {
+  const MusicDownloadButton({super.key, required this.track});
 
   final MusicTrack? track;
 

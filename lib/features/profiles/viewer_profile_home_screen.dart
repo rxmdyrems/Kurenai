@@ -2,18 +2,26 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../core/cache/app_image_cache.dart';
+import '../../core/default_repos.dart';
 import '../../core/di/injector.dart';
+import '../../core/mangayomi/mangayomi_manager.dart';
+import '../../core/mihon/mihon_manager.dart';
+import '../../core/lnreader/lnreader_manager.dart';
 import '../../core/models/watch_status.dart';
 import '../../core/playback/list_status_store.dart';
 import '../../core/playback/my_list.dart';
+import '../../core/playback/source_health_store.dart';
+import '../../core/playback/watch_history.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/profiles/viewer_profile_avatar.dart';
+import '../../core/provider/cloudstream_provider.dart';
+import '../../core/provider/provider_manager.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../auth/auth_cubit.dart';
-import '../companion/companion_settings_screen.dart';
 import '../settings/settings_route.dart';
 import '../settings/settings_screen.dart';
 import 'viewer_profile_editor_screen.dart';
@@ -98,6 +106,62 @@ class ViewerProfileHomeScreen extends StatelessWidget {
     onPickerClosed?.call();
   }
 
+  /// All stores whose changes should refresh the stats on this page.
+  List<Listenable> _statsListenables({
+    MyListStore? myList,
+    ListStatusStore? statuses,
+  }) {
+    final out = <Listenable>[_profiles.revision];
+    if (myList != null) out.add(myList.revision);
+    if (statuses != null) out.add(statuses.revision);
+    if (sl.isRegistered<WatchHistory>() &&
+        Hive.isBoxOpen(WatchHistory.boxName)) {
+      out.add(Hive.box(WatchHistory.boxName).listenable());
+    }
+    if (sl.isRegistered<SourceHealthStore>()) out.add(sl<SourceHealthStore>());
+    if (sl.isRegistered<CloudStreamManager>()) {
+      out.add(sl<CloudStreamManager>());
+    }
+    if (sl.isRegistered<AniyomiManager>()) out.add(sl<AniyomiManager>());
+    if (sl.isRegistered<MihonManager>()) out.add(sl<MihonManager>());
+    if (sl.isRegistered<MangayomiManager>()) out.add(sl<MangayomiManager>());
+    return out;
+  }
+
+  /// Ids of every source the active profile has installed, for health lookup.
+  Set<String> _installedSourceIds() {
+    final ids = <String>{};
+    if (sl.isRegistered<ProviderManager>()) {
+      ids.addAll(sl<ProviderManager>().installedIds);
+    }
+    if (sl.isRegistered<CloudStreamManager>()) {
+      ids.addAll(sl<CloudStreamManager>().all.map((p) => p.sourceId));
+    }
+    if (sl.isRegistered<AniyomiManager>()) {
+      ids.addAll(sl<AniyomiManager>().allInstalled.map((p) => p.sourceId));
+    }
+    if (sl.isRegistered<MihonManager>()) {
+      ids.addAll(sl<MihonManager>().all.map((p) => p.sourceId));
+    }
+    if (sl.isRegistered<LnReaderManager>()) {
+      // Reading the stored metadata is cheap and does not build the runtime.
+      ids.addAll(sl<LnReaderManager>().installedSources.map((s) => s.id));
+    }
+    if (sl.isRegistered<MangayomiManager>()) {
+      ids.addAll(sl<MangayomiManager>().installed.map((s) => s.source.key));
+    }
+    return ids;
+  }
+
+  int _watchedMovies() {
+    if (!sl.isRegistered<WatchHistory>()) return 0;
+    final done = <String>{};
+    for (final e in sl<WatchHistory>().all()) {
+      if (e.finished) done.add('${e.sourceId}::${e.showId}');
+    }
+    return done.length;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Local profile: always shown, signed in or not. No account is needed to
@@ -109,11 +173,9 @@ class ViewerProfileHomeScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: AnimatedBuilder(
-        animation: Listenable.merge([
-          _profiles.revision,
-          if (myList != null) myList.revision,
-          if (statuses != null) statuses.revision,
-        ]),
+        animation: Listenable.merge(
+          _statsListenables(myList: myList, statuses: statuses),
+        ),
         builder: (context, _) {
           final profile = _profiles.activeProfile;
           final saved = myList?.all() ?? [];
@@ -132,6 +194,20 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                           statuses.statusOf(item) == WatchStatus.completed,
                     )
                     .length;
+          final sourceIds = _installedSourceIds();
+          final watched = _watchedMovies();
+          var healthy = 0;
+          if (sl.isRegistered<SourceHealthStore>()) {
+            final health = sl<SourceHealthStore>();
+            for (final id in sourceIds) {
+              if (health.statusOf(id) != SourceHealth.dead) healthy++;
+            }
+          } else {
+            healthy = sourceIds.length;
+          }
+          final healthLabel = sourceIds.isEmpty
+              ? '—'
+              : '$healthy/${sourceIds.length}';
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
@@ -140,9 +216,9 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                 children: [
                   _cover(context, profile),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 124),
+                    padding: const EdgeInsets.fromLTRB(20, 58, 20, 124),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         AnimatedSwitcher(
                           duration: const Duration(milliseconds: 260),
@@ -160,19 +236,22 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                               ),
                           child: Column(
                             key: ValueKey(profile.id),
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Flexible(
                                     child: Text(
                                       profile.name,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
                                       style: AppText.title,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 4),
                                   IconButton(
                                     tooltip: 'Edit profile',
                                     onPressed: () => openViewerProfileEditor(
@@ -181,11 +260,10 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                                       profile: profile,
                                       onDelete: profile.isDefault
                                           ? null
-                                          : (dialogContext) =>
-                                                _deleteProfile(
-                                                  dialogContext,
-                                                  profile,
-                                                ),
+                                          : (dialogContext) => _deleteProfile(
+                                              dialogContext,
+                                              profile,
+                                            ),
                                     ),
                                     icon: const Icon(
                                       Icons.edit_outlined,
@@ -206,6 +284,7 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                                   profile.bio.isEmpty
                                       ? 'Add a bio'
                                       : profile.bio,
+                                  textAlign: TextAlign.center,
                                   style: AppText.body.copyWith(
                                     fontSize: 14,
                                     color: profile.bio.isEmpty
@@ -219,10 +298,13 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 26),
                         _stats(saved.length, inProgress, completed),
-                        const SizedBox(height: 30),
-                        Divider(height: 1, color: AppColors.hairline),
-                        const SizedBox(height: 22),
-                        _featureGrid(context),
+                        const SizedBox(height: 18),
+                        _progressGrid(
+                          watchedMovies: watched,
+                          defaultExtensions: DefaultRepos.defaultExtensionCount,
+                          installedExtensions: sourceIds.length,
+                          extensionHealth: healthLabel,
+                        ),
                       ],
                     ),
                   ),
@@ -342,29 +424,32 @@ class ViewerProfileHomeScreen extends StatelessWidget {
             ),
           ),
           Positioned(
-            bottom: -18,
-            left: 20,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
-              switchInCurve: Curves.easeOutCubic,
-              child: Semantics(
-                key: ValueKey(profile.id),
-                label: '${profile.name} avatar',
-                child: Container(
-                  width: 90,
-                  height: 90,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.bg,
-                  ),
-                  child: CircleAvatar(
-                    backgroundColor: viewerProfileAvatarColor(profile.avatar),
-                    child: ProfileAvatarFace(
-                      profile: profile,
-                      photoUrl: photo,
-                      iconSize: 38,
-                      photoDiameter: 84,
+            bottom: -45,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                switchInCurve: Curves.easeOutCubic,
+                child: Semantics(
+                  key: ValueKey(profile.id),
+                  label: '${profile.name} avatar',
+                  child: Container(
+                    width: 90,
+                    height: 90,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.bg,
+                    ),
+                    child: CircleAvatar(
+                      backgroundColor: viewerProfileAvatarColor(profile.avatar),
+                      child: ProfileAvatarFace(
+                        profile: profile,
+                        photoUrl: photo,
+                        iconSize: 38,
+                        photoDiameter: 84,
+                      ),
                     ),
                   ),
                 ),
@@ -401,132 +486,81 @@ class ViewerProfileHomeScreen extends StatelessWidget {
 
   Widget _stats(int saved, int inProgress, int completed) => Row(
     children: [
-      _stat('$saved', 'My List'),
+      _stat('$saved', 'On My List'),
       _stat('$inProgress', 'In progress'),
       _stat('$completed', 'Completed'),
     ],
   );
 
-  /// Opens the phone remote (moved here from the dock) as a pushed page with
-  /// a back button, so it polls the TV only while it is on screen.
-  void _openRemote(BuildContext context) => Navigator.of(context).push<void>(
-    MaterialPageRoute<void>(
-      builder: (_) => const CompanionSettingsScreen(showBack: true),
-    ),
-  );
-
-  /// The profile's feature tiles, in grid order. Add a feature by adding an
-  /// entry here; the grid lays it out.
-  List<_ProfileFeature> _features(BuildContext context) => [
-    _ProfileFeature(
-      key: const ValueKey('profile-remote-entry'),
-      icon: Icons.settings_remote_rounded,
-      label: 'Remote',
-      hint: 'Control your TV with this phone',
-      onTap: () => _openRemote(context),
-    ),
-  ];
-
-  /// Spacing between feature tiles, both across and between rows.
-  static const double _featureGap = 12;
-
-  /// Narrowest a tile may get before the grid drops a column.
-  static const double _featureMinTile = 84;
-
-  /// 3 columns on phones, 4 on tablets, 5 on wide layouts, 6 on very wide.
-  static int _featureColumns(double width) {
-    if (width < 600) return 3;
-    if (width < 900) return 4;
-    return width < 1280 ? 5 : 6;
-  }
-
-  /// A non-scrolling grid inside the page's ListView. Tiles are equal width
-  /// and at least square; they grow taller (never overflow) at large text.
-  Widget _featureGrid(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final features = _features(context);
-      // Never squeeze tiles below _featureMinTile (split screen, or a
-      // window narrower than the screen).
-      final fit =
-          ((constraints.maxWidth + _featureGap) /
-                  (_featureMinTile + _featureGap))
-              .floor()
-              .clamp(1, 99);
-      final byScreen = _featureColumns(MediaQuery.sizeOf(context).width);
-      final columns = byScreen < fit ? byScreen : fit;
-      final tileWidth =
-          ((constraints.maxWidth - _featureGap * (columns - 1)) / columns)
-              .floorToDouble();
-      return Wrap(
-        spacing: _featureGap,
-        runSpacing: _featureGap,
-        children: [
-          for (final feature in features)
-            SizedBox(width: tileWidth, child: _featureTile(feature, tileWidth)),
-        ],
-      );
-    },
-  );
-
-  /// One rounded tile: icon badge over a one-line label, read by screen
-  /// readers as a single button. [size] is the tile width and minimum height.
-  Widget _featureTile(_ProfileFeature feature, double size) => Semantics(
-    container: true,
-    button: true,
-    label: feature.label,
-    hint: feature.hint,
-    child: Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: AppColors.hairline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: feature.key,
-        onTap: feature.onTap,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: size),
-          child: ExcludeSemantics(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      color: AppColors.accentSoft,
-                    ),
-                    child: Icon(
-                      feature.icon,
-                      size: 26,
-                      color: AppColors.accent,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  // Large text shrinks to fit the tile instead of clipping
-                  // the word.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      feature.label,
-                      maxLines: 1,
-                      textAlign: TextAlign.center,
-                      style: AppText.button.copyWith(fontSize: 14),
-                    ),
-                  ),
-                ],
-              ),
+  /// The four progress counters asked for on the profile page.
+  Widget _progressGrid({
+    required int watchedMovies,
+    required int defaultExtensions,
+    required int installedExtensions,
+    required String extensionHealth,
+  }) {
+    Widget cell(String value, String label, IconData icon) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.hairline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: AppColors.accent, size: 20),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: AppTitleStyle.value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.caption.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
         ),
       ),
-    ),
-  );
+    );
+    return Column(
+      children: [
+        Row(
+          children: [
+            cell('$watchedMovies', 'Watched movies', Icons.movie_outlined),
+            const SizedBox(width: 12),
+            cell(
+              extensionHealth,
+              'Extension health',
+              Icons.health_and_safety_outlined,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            cell(
+              '$installedExtensions',
+              'Installed extensions',
+              Icons.extension_outlined,
+            ),
+            const SizedBox(width: 12),
+            cell(
+              '$defaultExtensions',
+              'Default extensions',
+              Icons.auto_awesome_motion_outlined,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
   Widget _stat(String value, String label) => Expanded(
     child: Column(
@@ -540,24 +574,8 @@ class ViewerProfileHomeScreen extends StatelessWidget {
   );
 }
 
-/// One tile in the profile feature grid: what it shows and what tapping does.
-class _ProfileFeature {
-  const _ProfileFeature({
-    required this.key,
-    required this.icon,
-    required this.label,
-    required this.hint,
-    required this.onTap,
-  });
-
-  /// Key on the tile's InkWell, used by widget tests to find and tap it.
-  final Key key;
-  final IconData icon;
-
-  /// Short title under the icon, also the semantics label.
-  final String label;
-
-  /// Screen-reader hint describing what the feature does.
-  final String hint;
-  final VoidCallback onTap;
+/// Small helper so the progress numbers stay bold even if the shared title
+/// style changes later.
+abstract final class AppTitleStyle {
+  static TextStyle get value => AppText.title.copyWith(fontSize: 20);
 }

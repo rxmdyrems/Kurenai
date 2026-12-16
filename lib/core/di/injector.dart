@@ -537,6 +537,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await NavPrefs.init();
   await CircleMusicPref.init();
   await MusicModePref.init();
+  if (!Hive.isBoxOpen('app_prefs')) await openBoxSafely<dynamic>('app_prefs');
   sl.registerSingleton<NavPrefs>(NavPrefs());
   // Per-source reliability: orders search healthy-first, recoverably skips dead
   // sources, and backs the "Source health" test screen.
@@ -1339,7 +1340,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     await DefaultRepos.seedFetchedRepos(
       addJsRepo: (url) => repos.fetchAndCache(url).then((_) {}),
       addCloudStreamRepo: (url) => csManager.addRepo(url).then((_) {}),
-      addMangayomiRepo: (url) => mangayomiManager.addRepository(url).then((_) {}),
+      addMangayomiRepo: (url) =>
+          mangayomiManager.addRepository(url).then((_) {}),
       hasJsRepo: repos.has,
       hasCloudStreamRepo: (url) => csManager.hasRepo(url),
       hasMangayomiRepo: (url) => mangayomiManager.repositories.contains(url),

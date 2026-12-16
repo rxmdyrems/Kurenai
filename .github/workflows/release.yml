@@ -86,16 +86,26 @@ jobs:
           fi
           echo "Signing alias: $ALIAS"
 
-          # PKCS12 keystores use the store password for the key too. Verify the
-          # key password here so a mismatch fails fast instead of after the full
-          # APK build; fall back to the store password when that opens the key.
+          # PKCS12 keystores use the store password for the key too, and
+          # keytool -certreq ignores -keypass for PKCS12. Check the key with the
+          # same Java KeyStore API Gradle uses, and fall back to the store
+          # password when that opens the key.
+          cat > /tmp/CheckKey.java <<'JAVA'
+          import java.io.File;
+          import java.security.KeyStore;
+          public class CheckKey {
+            public static void main(String[] a) throws Exception {
+              KeyStore ks = KeyStore.getInstance(new File(a[0]), a[1].toCharArray());
+              System.exit(ks.getKey(a[2], a[3].toCharArray()) != null ? 0 : 1);
+            }
+          }
+          JAVA
           KEY_PASSWORD="$KURENAI_KEY_PASSWORD"
-          if ! keytool -certreq -alias "$ALIAS" -keystore "$KEYSTORE" \
-                -storepass "$KURENAI_KEYSTORE_PASSWORD" \
-                -keypass "$KEY_PASSWORD" >/dev/null 2>&1; then
-            if keytool -certreq -alias "$ALIAS" -keystore "$KEYSTORE" \
-                  -storepass "$KURENAI_KEYSTORE_PASSWORD" \
-                  -keypass "$KURENAI_KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+          if ! java /tmp/CheckKey.java "$KEYSTORE" \
+                "$KURENAI_KEYSTORE_PASSWORD" "$ALIAS" "$KEY_PASSWORD" >/dev/null 2>&1; then
+            if java /tmp/CheckKey.java "$KEYSTORE" \
+                  "$KURENAI_KEYSTORE_PASSWORD" "$ALIAS" \
+                  "$KURENAI_KEYSTORE_PASSWORD" >/dev/null 2>&1; then
               echo "::warning::KURENAI_KEY_PASSWORD cannot open key $ALIAS; using KURENAI_KEYSTORE_PASSWORD instead"
               KEY_PASSWORD="$KURENAI_KEYSTORE_PASSWORD"
             else

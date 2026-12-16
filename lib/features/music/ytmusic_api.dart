@@ -1,5 +1,7 @@
+import 'dart:convert' show utf8;
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:crypto/crypto.dart' show sha1;
 import 'package:dio/dio.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
@@ -117,6 +119,27 @@ class MusicBrowseResult {
   final List<MusicShelf> shelves;
 }
 
+/// A signed-in YouTube Music account reduced to what the UI shows.
+class YtAccount {
+  const YtAccount({required this.name, this.channelId = '', this.photo = ''});
+
+  final String name;
+  final String channelId;
+  final String photo;
+
+  Map<String, dynamic> toMap() => {
+    'name': name,
+    'channelId': channelId,
+    'photo': photo,
+  };
+
+  static YtAccount fromMap(Map m) => YtAccount(
+    name: '${m['name'] ?? 'YouTube Music'}',
+    channelId: '${m['channelId'] ?? ''}',
+    photo: '${m['photo'] ?? ''}',
+  );
+}
+
 /// A YouTube Music (InnerTube WEB_REMIX) client: search, home shelves,
 /// album/playlist/artist pages, and audio stream resolution.
 ///
@@ -147,6 +170,59 @@ class YtMusicApi {
   static const String _playlistFilter = 'EgeKAQQoADgBagwQDhAKEAMQBRAJEAQ%3D';
 
   String _visitorData = '';
+  String _cookie = '';
+  String _sapisid = '';
+  String _authUser = '0';
+
+  /// True when account cookies are attached to requests.
+  bool get signedIn => _cookie.isNotEmpty;
+
+  /// Attach a signed-in account (cookies copied from the login WebView).
+  void setAuth({required String cookie, String authUser = '0'}) {
+    _cookie = cookie.trim();
+    _authUser = authUser.trim().isEmpty ? '0' : authUser.trim();
+    _sapisid = '';
+    for (final part in _cookie.split(';')) {
+      final i = part.indexOf('=');
+      if (i <= 0) continue;
+      final key = part.substring(0, i).trim();
+      final value = part.substring(i + 1).trim();
+      if (key == 'SAPISID' || key == '__Secure-3PAPISID') {
+        if (value.isNotEmpty) _sapisid = value;
+        if (key == 'SAPISID') break;
+      }
+    }
+  }
+
+  /// Attach account cookies given as a [Set] of `name=value` strings.
+  void setAuthCookieMap(Map<String, String> cookies, {String authUser = '0'}) {
+    setAuth(
+      cookie: [for (final e in cookies.entries) '${e.key}=${e.value}'].join('; '),
+      authUser: authUser,
+    );
+  }
+
+  void clearAuth() {
+    _cookie = '';
+    _sapisid = '';
+    _authUser = '0';
+  }
+
+  Map<String, String> _authHeaders() {
+    if (_cookie.isEmpty) return const {};
+    const origin = 'https://music.youtube.com';
+    final out = <String, String>{
+      'Cookie': _cookie,
+      'X-Goog-AuthUser': _authUser,
+    };
+    if (_sapisid.isNotEmpty) {
+      final ts = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final hash = sha1.convert(utf8.encode('$ts $_sapisid $origin')).toString();
+      out['Authorization'] = 'SAPISIDHASH ${ts}_$hash';
+      out['X-Origin'] = origin;
+    }
+    return out;
+  }
 
   Map<String, Object?> _webClient() => {
     'clientName': 'WEB_REMIX',
@@ -167,6 +243,7 @@ class YtMusicApi {
     'X-Origin': 'https://music.youtube.com',
     'Referer': 'https://music.youtube.com/',
     if (_visitorData.isNotEmpty) 'X-Goog-Visitor-Id': _visitorData,
+    ..._authHeaders(),
   };
 
   void _rememberVisitor(Map<String, dynamic> data) {
@@ -392,6 +469,185 @@ class YtMusicApi {
       tracks: tracks,
       shelves: _shelves(data),
     );
+  }
+
+  /// Confirm the attached cookies and return the signed-in account name.
+  /// Hits the public WEB `account_menu` endpoint (same call Metrolist uses
+  /// after its WebView login). Returns null when not signed in or refused.
+  Future<YtAccount?> accountsList() async {
+    if (!signedIn) return null;
+    try {
+      final res = await _dio.post<Map<String, dynamic>>(
+        'https://www.youtube.com/youtubei/v1/account/account_menu',
+        queryParameters: const {'prettyPrint': 'false'},
+        data: {
+          'context': {
+            'client': {
+              'clientName': 'WEB',
+              'clientVersion': '2.20260707.00.00',
+              'hl': 'en',
+              'gl': _gl,
+              if (_visitorData.isNotEmpty) 'visitorData': _visitorData,
+            },
+          },
+        },
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': _userAgent,
+            'Origin': 'https://www.youtube.com',
+            'Referer': 'https://www.youtube.com/',
+            if (_visitorData.isNotEmpty) 'X-Goog-Visitor-Id': _visitorData,
+            ..._authHeaders(),
+          },
+          sendTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 15),
+        ),
+      );
+      final data = res.data ?? const <String, dynamic>{};
+      _rememberVisitor(data);
+      String? name;
+      for (final key in const ['accountName', 'email', 'channelHandle']) {
+        for (final v in _findAll(data, key)) {
+          final text = v is String ? v.trim() : _runsText(v);
+          if (text != null && text.trim().isNotEmpty) {
+            name = text.trim();
+            break;
+          }
+        }
+        if (name != null) break;
+      }
+      final channelId =
+          _firstString(data, 'channelId') ??
+          _firstString(data, 'pageId') ??
+          '';
+      final photo = _thumbnail(_findFirst(data, 'avatar') ?? data);
+      if (name == null && channelId.isEmpty) {
+        // The call returned no account data: cookies are not valid.
+        final hasAccountItem = _findAll(data, 'accountItem').isNotEmpty;
+        if (!hasAccountItem) return null;
+      }
+      return YtAccount(
+        name: name ?? 'YouTube Music',
+        channelId: channelId,
+        photo: photo,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Playlists in the signed-in account's library.
+  Future<List<MusicCollection>> libraryPlaylists() async {
+    final data = await _post('browse', {
+      'browseId': 'FEmusic_liked_playlists',
+    });
+    final out = <MusicCollection>[];
+    final seen = <String>{};
+    for (final raw in _findAll(data, 'musicTwoRowItemRenderer')) {
+      final m = _asMap(raw);
+      if (m == null) continue;
+      final c = _collection(m);
+      if (c != null && seen.add(c.browseId)) out.add(c);
+    }
+    for (final raw in _findAll(data, 'musicResponsiveListItemRenderer')) {
+      final m = _asMap(raw);
+      if (m == null) continue;
+      final c = _collectionFromItem(m);
+      if (c != null && seen.add(c.browseId)) out.add(c);
+    }
+    return out;
+  }
+
+  /// Songs the signed-in account liked (YouTube Music "Liked music").
+  Future<List<MusicTrack>> likedSongs() async {
+    for (final id in const ['VLLM', 'FEmusic_liked_videos']) {
+      try {
+        final data = await _post('browse', {'browseId': id});
+        final out = <MusicTrack>[];
+        final seen = <String>{};
+        for (final raw in _findAll(data, 'musicResponsiveListItemRenderer')) {
+          final m = _asMap(raw);
+          if (m == null) continue;
+          final t = _track(m);
+          if (t != null && seen.add(t.key)) out.add(t);
+        }
+        if (out.isNotEmpty) return out;
+      } catch (_) {
+        // Try the next browse id.
+      }
+    }
+    return const [];
+  }
+
+  /// Radio / auto-continue: the InnerTube `next` endpoint for [videoId].
+  /// Returns the suggested tracks (without the seed) and the mix playlist id
+  /// when YouTube sends one.
+  Future<({List<MusicTrack> tracks, String? playlistId})> radioTracks(
+    String videoId, {
+    String? playlistId,
+  }) async {
+    if (videoId.isEmpty) {
+      return (tracks: const <MusicTrack>[], playlistId: playlistId);
+    }
+    final data = await _post('next', {
+      'videoId': videoId,
+      'playlistId': playlistId ?? 'RDAMVM$videoId',
+      'isAudioOnly': true,
+    });
+    final out = <MusicTrack>[];
+    final seen = <String>{videoId};
+    for (final raw in _findAll(data, 'playlistPanelVideoRenderer')) {
+      final m = _asMap(raw);
+      if (m == null) continue;
+      final id = _firstString(m, 'videoId');
+      if (id == null || id.isEmpty || id == videoId) continue;
+      final title = (_runsText(m['title']) ?? '').trim();
+      if (title.isEmpty) continue;
+      final byline =
+          _runsText(m['longBylineText']) ??
+          _runsText(m['shortBylineText']) ??
+          '';
+      final parts = byline
+          .split('•')
+          .map((p) => p.trim())
+          .where((p) => p.isNotEmpty)
+          .toList();
+      var artist = '';
+      var album = '';
+      var duration = Duration.zero;
+      for (final part in parts) {
+        final d = _parseDuration(part);
+        if (d != null) {
+          duration = d;
+        } else if (artist.isEmpty) {
+          artist = part;
+        } else if (album.isEmpty) {
+          album = part;
+        }
+      }
+      if (duration == Duration.zero) {
+        final len = _runsText(m['lengthText']);
+        if (len != null) duration = _parseDuration(len.trim()) ?? duration;
+      }
+      final t = MusicTrack(
+        title: title,
+        videoId: id,
+        artist: artist,
+        album: album,
+        duration: duration,
+        thumbnail: _thumbnail(m),
+      );
+      if (seen.add(t.key)) out.add(t);
+    }
+    String? pid;
+    for (final v in _findAll(data, 'playlistId')) {
+      if (v is String && v.isNotEmpty && v != 'RDAMVM$videoId') {
+        pid = v;
+        break;
+      }
+    }
+    return (tracks: out, playlistId: pid ?? playlistId);
   }
 
   /// Resolves [videoId] to a direct audio stream URL. These URLs are
@@ -715,6 +971,8 @@ class YtMusicApi {
           'X-Origin': origin,
           'Referer': '$origin/',
           if (_visitorData.isNotEmpty) 'X-Goog-Visitor-Id': _visitorData,
+          if (client.musicEndpoint && _cookie.isNotEmpty)
+            ..._authHeaders(),
         },
         sendTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 15),

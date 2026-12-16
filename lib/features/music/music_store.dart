@@ -7,8 +7,11 @@ import 'ytmusic_api.dart';
 
 /// A user-made local playlist.
 class MusicPlaylist {
-  MusicPlaylist({required this.id, required this.name, List<MusicTrack>? tracks})
-    : tracks = tracks ?? <MusicTrack>[];
+  MusicPlaylist({
+    required this.id,
+    required this.name,
+    List<MusicTrack>? tracks,
+  }) : tracks = tracks ?? <MusicTrack>[];
 
   final String id;
   String name;
@@ -145,7 +148,8 @@ class MusicStore extends ChangeNotifier {
   Future<void> addToPlaylist(String playlistId, MusicTrack track) async {
     await ensureLoaded();
     for (final p in playlists) {
-      if (p.id == playlistId && !p.tracks.any((e) => keyOf(e) == keyOf(track))) {
+      if (p.id == playlistId &&
+          !p.tracks.any((e) => keyOf(e) == keyOf(track))) {
         p.tracks.add(track);
       }
     }
@@ -162,5 +166,41 @@ class MusicStore extends ChangeNotifier {
     }
     notifyListeners();
     await _save();
+  }
+
+  /// Insert or replace a playlist (account library sync / Spotify import).
+  Future<MusicPlaylist> upsertPlaylist(
+    String id,
+    String name,
+    List<MusicTrack> tracks,
+  ) async {
+    await ensureLoaded();
+    final existing = playlists.indexWhere((p) => p.id == id);
+    final p = MusicPlaylist(id: id, name: name, tracks: List.of(tracks));
+    if (existing >= 0) {
+      playlists[existing] = p;
+    } else {
+      playlists.insert(0, p);
+    }
+    notifyListeners();
+    await _save();
+    return p;
+  }
+
+  /// Merge [tracks] into liked songs; returns how many were new.
+  Future<int> mergeLiked(List<MusicTrack> tracks) async {
+    await ensureLoaded();
+    var added = 0;
+    for (final t in tracks) {
+      if (!liked.any((e) => keyOf(e) == keyOf(t))) {
+        liked.add(t);
+        added++;
+      }
+    }
+    if (added > 0) {
+      notifyListeners();
+      await _save();
+    }
+    return added;
   }
 }

@@ -600,6 +600,24 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                 }
             }
 
+        // Cookies of the signed-in music WebView (YouTube Music / Spotify).
+        // HttpOnly cookies are invisible to JavaScript, so Dart asks the
+        // platform CookieManager after the user finishes signing in.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kurenai/web_cookies")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getCookies" -> {
+                        try {
+                            val url = call.argument<String>("url") ?: ""
+                            result.success(android.webkit.CookieManager.getInstance().getCookie(url))
+                        } catch (e: Exception) {
+                            result.success(null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         // Unknown document providers return null rather than measuring a different drive.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kurenai/storage")
             .setMethodCallHandler { call, result ->

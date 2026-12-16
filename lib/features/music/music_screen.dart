@@ -8,6 +8,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/music_banner_style.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/ui/content_row.dart';
+import 'music_account_ui.dart';
 import 'music_hub.dart';
 import 'music_player.dart';
 import 'music_player_ui.dart';
@@ -391,6 +392,26 @@ class _MusicScreenState extends State<MusicScreen> {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.playlist_play_rounded),
+              title: const Text('Play next'),
+              onTap: () {
+                _player.playNext(track);
+                Navigator.of(context).pop();
+                ScaffoldMessenger.maybeOf(
+                  context,
+                )?.showSnackBar(const SnackBar(content: Text('Plays next')));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.radio_rounded),
+              title: const Text('Start radio'),
+              onTap: () {
+                Navigator.of(context).pop();
+                unawaited(_player.startRadio(track));
+              },
+            ),
+            _downloadTile(track),
+            ListTile(
               leading: const Icon(Icons.playlist_add_rounded),
               title: const Text('Add to playlist'),
               onTap: () async {
@@ -434,15 +455,93 @@ class _MusicScreenState extends State<MusicScreen> {
     ),
   );
 
+  Widget _downloadTile(MusicTrack track) {
+    return AnimatedBuilder(
+      animation: _hub.downloads,
+      builder: (context, _) {
+        final id = track.videoId;
+        if (id.isEmpty || track.isLocal) return const SizedBox.shrink();
+        final downloading = _hub.downloads.isDownloading(id);
+        final done = _hub.downloads.isDownloaded(id);
+        final progress = _hub.downloads.progressOf(id);
+        return ListTile(
+          leading: downloading
+              ? SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    value: progress,
+                    strokeWidth: 2,
+                    color: AppColors.accent,
+                  ),
+                )
+              : Icon(
+                  done ? Icons.download_done_rounded : Icons.download_rounded,
+                  color: done ? AppColors.accent : null,
+                ),
+          title: Text(
+            downloading
+                ? 'Downloading… ${((progress ?? 0) * 100).round()}%'
+                : (done ? 'Remove download' : 'Download for offline'),
+          ),
+          onTap: () async {
+            final messenger = ScaffoldMessenger.maybeOf(context);
+            if (downloading) {
+              _hub.downloads.cancel(id);
+              Navigator.of(context).pop();
+              return;
+            }
+            if (done) {
+              await _hub.downloads.delete(id);
+              if (context.mounted) Navigator.of(context).pop();
+              return;
+            }
+            Navigator.of(context).pop();
+            final ok = await _hub.downloads.download(track, _api.audioUrl);
+            if (!ok) {
+              messenger?.showSnackBar(
+                const SnackBar(
+                  content: Text('Download failed. Check your connection.'),
+                ),
+              );
+            }
+          },
+        );
+      },
+    );
+  }
+
+  Widget _accountButton() => AnimatedBuilder(
+    animation: _hub.auth,
+    builder: (context, _) => IconButton(
+      tooltip: 'Music account',
+      onPressed: () => openMusicAccountSheet(context),
+      icon: Icon(
+        _hub.auth.signedIn
+            ? Icons.account_circle_rounded
+            : Icons.account_circle_outlined,
+        color: _hub.auth.signedIn ? AppColors.accent : null,
+      ),
+    ),
+  );
+
   Widget _moreButton() => PopupMenuButton<String>(
     tooltip: 'More',
     onSelected: (v) {
       if (v == 'local') _pickLocalFiles();
       if (v == 'refresh') _loadHome();
       if (v == 'new') _newPlaylist();
+      if (v == 'account') openMusicAccountSheet(context);
+      if (v == 'spotify') {
+        Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(builder: (_) => const SpotifyImportScreen()),
+        );
+      }
     },
     itemBuilder: (_) => const [
       PopupMenuItem(value: 'new', child: Text('New playlist')),
+      PopupMenuItem(value: 'account', child: Text('Music account')),
+      PopupMenuItem(value: 'spotify', child: Text('Import from Spotify')),
       PopupMenuItem(value: 'local', child: Text('Play files on this device')),
       PopupMenuItem(value: 'refresh', child: Text('Refresh')),
     ],
@@ -461,6 +560,7 @@ class _MusicScreenState extends State<MusicScreen> {
             ),
           ),
           const Spacer(),
+          _accountButton(),
           _roomButton(),
           _moreButton(),
         ],
@@ -548,7 +648,7 @@ class _MusicScreenState extends State<MusicScreen> {
       appBar: settingsAppBar(
         'Music',
         showBack: widget.showBack,
-        actions: [_roomButton(), _moreButton()],
+        actions: [_accountButton(), _roomButton(), _moreButton()],
       ),
       body: body,
     );
@@ -1464,6 +1564,62 @@ class _MusicTrackListScreenState extends State<MusicTrackListScreen> {
                 onTap: () => Navigator.of(context).pop('like'),
               ),
               ListTile(
+                leading: const Icon(Icons.queue_music_rounded),
+                title: const Text('Add to queue'),
+                onTap: () => Navigator.of(context).pop('queue'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.playlist_play_rounded),
+                title: const Text('Play next'),
+                onTap: () => Navigator.of(context).pop('next'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.radio_rounded),
+                title: const Text('Start radio'),
+                onTap: () => Navigator.of(context).pop('radio'),
+              ),
+              AnimatedBuilder(
+                animation: MusicHub.instance.downloads,
+                builder: (context, _) {
+                  final hub = MusicHub.instance;
+                  final id = track.videoId;
+                  if (id.isEmpty || track.isLocal) {
+                    return const SizedBox.shrink();
+                  }
+                  final downloading = hub.downloads.isDownloading(id);
+                  final done = hub.downloads.isDownloaded(id);
+                  final progress = hub.downloads.progressOf(id);
+                  return ListTile(
+                    leading: downloading
+                        ? SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              value: progress,
+                              strokeWidth: 2,
+                              color: AppColors.accent,
+                            ),
+                          )
+                        : Icon(
+                            done
+                                ? Icons.download_done_rounded
+                                : Icons.download_rounded,
+                            color: done ? AppColors.accent : null,
+                          ),
+                    title: Text(
+                      downloading
+                          ? 'Downloading… ${((progress ?? 0) * 100).round()}%'
+                          : (done ? 'Remove download' : 'Download for offline'),
+                    ),
+                    onTap: () => Navigator.of(context).pop(
+                      downloading
+                          ? 'cancel_dl'
+                          : (done ? 'delete_dl' : 'download'),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.playlist_add_rounded),
                 title: const Text('Add to playlist'),
                 onTap: () => Navigator.of(context).pop('playlist'),
@@ -1474,9 +1630,10 @@ class _MusicTrackListScreenState extends State<MusicTrackListScreen> {
                   title: const Text('Remove from this playlist'),
                   onTap: () => Navigator.of(context).pop('remove'),
                 ),
-              const ListTile(
-                leading: Icon(Icons.lyrics_outlined),
-                title: Text('Lyrics'),
+              ListTile(
+                leading: const Icon(Icons.lyrics_outlined),
+                title: const Text('Lyrics'),
+                onTap: () => Navigator.of(context).pop('lyrics'),
               ),
             ],
           ),
@@ -1484,12 +1641,47 @@ class _MusicTrackListScreenState extends State<MusicTrackListScreen> {
       ),
     );
     if (picked == null || !context.mounted) return;
-    if (picked == 'like') {
-      await widget.store.toggleLiked(track);
-    } else if (picked == 'playlist') {
-      await showMusicPlaylistPicker(context, track);
-    } else if (picked == 'remove' && widget.playlistId != null) {
-      await widget.store.removeFromPlaylist(widget.playlistId!, track);
+    final hub = MusicHub.instance;
+    switch (picked) {
+      case 'like':
+        await widget.store.toggleLiked(track);
+      case 'queue':
+        widget.player.enqueue([track]);
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(const SnackBar(content: Text('Added to queue')));
+      case 'next':
+        widget.player.playNext(track);
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(const SnackBar(content: Text('Plays next')));
+      case 'radio':
+        unawaited(widget.player.startRadio(track));
+      case 'download':
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        final ok = await hub.downloads.download(track, hub.api.audioUrl);
+        if (!ok) {
+          messenger?.showSnackBar(
+            const SnackBar(
+              content: Text('Download failed. Check your connection.'),
+            ),
+          );
+        }
+      case 'cancel_dl':
+        hub.downloads.cancel(track.videoId);
+      case 'delete_dl':
+        await hub.downloads.delete(track.videoId);
+      case 'playlist':
+        await showMusicPlaylistPicker(context, track);
+      case 'remove' when widget.playlistId != null:
+        await widget.store.removeFromPlaylist(widget.playlistId!, track);
+      case 'lyrics':
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                MusicLyricsScreen(player: widget.player, api: hub.api),
+          ),
+        );
     }
   }
 

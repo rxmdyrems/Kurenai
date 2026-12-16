@@ -15,6 +15,26 @@ bool get supportsNovelTts =>
     (defaultTargetPlatform == TargetPlatform.android ||
         (defaultTargetPlatform == TargetPlatform.iOS && !isAppleTv));
 
+/// Transport callbacks the music player gives to the foreground audio
+/// service, so notification and lockscreen buttons drive the right player.
+class MusicAudioControls {
+  const MusicAudioControls({
+    required this.play,
+    required this.pause,
+    required this.next,
+    required this.previous,
+    required this.stop,
+    required this.seek,
+  });
+
+  final Future<void> Function() play;
+  final Future<void> Function() pause;
+  final Future<void> Function() next;
+  final Future<void> Function() previous;
+  final Future<void> Function() stop;
+  final Future<void> Function(Duration) seek;
+}
+
 class SystemTts extends BaseAudioHandler implements TtsOutput {
   SystemTts._(this._session);
 
@@ -34,8 +54,8 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
     final handler = await AudioService.init(
       builder: () => SystemTts._(session),
       config: const AudioServiceConfig(
-        androidNotificationChannelId: 'com.rxmdyrems.kurenai.novel_tts',
-        androidNotificationChannelName: 'Novel read-aloud',
+        androidNotificationChannelId: 'com.rxmdyrems.kurenai.playback',
+        androidNotificationChannelName: 'Kurenai playback',
         androidStopForegroundOnPause: false,
       ),
     );
@@ -47,6 +67,8 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
   }
 
   final AudioSession _session;
+  MusicAudioControls? _music;
+  bool _musicActive = false;
   final FlutterTts _voice = FlutterTts();
   final bool _isIOS = defaultTargetPlatform == TargetPlatform.iOS;
   TtsCubit? _cubit;
@@ -101,7 +123,61 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
     mediaItem.add(MediaItem(id: id, title: chapter, album: title));
   }
 
+  /// Route the notification and lockscreen controls to the music player.
+  void bindMusic(MusicAudioControls controls) {
+    _music = controls;
+  }
+
+  /// Publish the current song to the foreground notification.
+  void publishMusic({
+    required MediaItem item,
+    required bool playing,
+    required bool loading,
+    required Duration position,
+    required Duration buffered,
+  }) {
+    if (_music == null) return;
+    _musicActive = true;
+    if (mediaItem.value?.id != item.id ||
+        mediaItem.value?.title != item.title) {
+      mediaItem.add(item);
+    }
+    playbackState.add(
+      PlaybackState(
+        controls: [
+          MediaControl.skipToPrevious,
+          playing ? MediaControl.pause : MediaControl.play,
+          MediaControl.skipToNext,
+          MediaControl.stop,
+        ],
+        systemActions: const {MediaAction.seek},
+        androidCompactActionIndices: const [0, 1, 2],
+        processingState: loading
+            ? AudioProcessingState.buffering
+            : AudioProcessingState.ready,
+        playing: playing,
+        updatePosition: position,
+        bufferedPosition: buffered,
+      ),
+    );
+  }
+
+  /// No song loaded: clear the notification.
+  void clearMusic() {
+    if (_music == null || !_musicActive) return;
+    _musicActive = false;
+    mediaItem.add(null);
+    playbackState.add(
+      PlaybackState(
+        controls: const [],
+        processingState: AudioProcessingState.idle,
+        playing: false,
+      ),
+    );
+  }
+
   void _publish(TtsState state) {
+    if (_musicActive) return;
     final current = playbackState.value;
     final processing = state.stopped
         ? AudioProcessingState.idle
@@ -131,6 +207,10 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
 
   @override
   Future<bool> activate() async {
+    // Read-aloud and music share one audio focus: pause music first.
+    if (_musicActive) {
+      await _music?.pause();
+    }
     // Keep the session active through a chapter transition in the background.
     if (_active) return true;
     if (!_initialized) {
@@ -227,19 +307,39 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
   }
 
   @override
-  Future<void> play() async => _cubit?.play();
+  Future<void> play() async {
+    if (_musicActive && _music != null) return _music!.play();
+    return _cubit?.play();
+  }
 
   @override
-  Future<void> pause() async => _cubit?.pause();
+  Future<void> pause() async {
+    if (_musicActive && _music != null) return _music!.pause();
+    return _cubit?.pause();
+  }
 
   @override
-  Future<void> stop() async => _cubit?.stop();
+  Future<void> stop() async {
+    if (_musicActive && _music != null) return _music!.stop();
+    return _cubit?.stop();
+  }
 
   @override
-  Future<void> skipToNext() async => _cubit?.next();
+  Future<void> skipToNext() async {
+    if (_musicActive && _music != null) return _music!.next();
+    return _cubit?.next();
+  }
 
   @override
-  Future<void> skipToPrevious() async => _cubit?.previous();
+  Future<void> skipToPrevious() async {
+    if (_musicActive && _music != null) return _music!.previous();
+    return _cubit?.previous();
+  }
+
+  @override
+  Future<void> seek(Duration position) async {
+    if (_musicActive && _music != null) return _music!.seek(position);
+  }
 
   @override
   Future<void> setSpeed(double speed) async => _cubit?.setSpeed(speed);

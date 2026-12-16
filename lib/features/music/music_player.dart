@@ -1,31 +1,50 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:hive/hive.dart';
 
 import '../player/engine/z_player.dart';
 import '../player/engine/z_player_factory.dart';
+import 'music_downloads.dart';
+import 'queue.dart';
 import 'ytmusic_api.dart';
 
 /// Owns the one music player: the queue, the current track and the transport.
 ///
 /// Playback uses the app's own audio-only engine (the same mpv core the video
-/// player uses, with the video output switched off), so there is no second
-/// media stack to keep in sync with the rest of Kurenai.
+/// player uses, with the video output switched off). The queue is one of
+/// [EmptyQueue], [ListQueue] or [YouTubeQueue]; every queue command goes
+/// through this controller. Queue, index and position are saved to Hive so
+/// they survive an app restart.
 class MusicPlayerController extends ChangeNotifier {
-  MusicPlayerController(this._api);
+  MusicPlayerController(
+    this._api, {
+    DownloadCache? downloads,
+    PlayerCache? streamCache,
+  }) : downloads = downloads ?? DownloadCache(),
+       _streamCache = streamCache ?? PlayerCache();
 
   final YtMusicApi _api;
+  final DownloadCache downloads;
+  final PlayerCache _streamCache;
   late final ZPlayer _player = createZPlayer(audioOnly: true);
   final List<StreamSubscription<dynamic>> _subs = [];
 
-  final List<MusicTrack> queue = [];
+  static const String boxName = 'music_player_state';
+  static const String _stateKey = 'state_v1';
+
+  MusicQueue _queue = const EmptyQueue();
   int index = -1;
   bool playing = false;
   bool loading = false;
   Duration position = Duration.zero;
   Duration duration = Duration.zero;
   String? error;
+
+  /// True while the radio is fetching the next page from InnerTube.
+  bool extendingRadio = false;
 
   /// Set by the listen-together room: called on every user-driven transport
   /// action so the host can broadcast it. Remote-applied changes do not fire.
@@ -45,15 +64,31 @@ class MusicPlayerController extends ChangeNotifier {
   DateTime? sleepUntil;
 
   Timer? _sleepTimer;
+  Timer? _persistTimer;
 
   bool _applyingRemote = false;
   bool _disposed = false;
   bool _engineStarted = false;
+  String _openedKey = '';
+  bool _restored = false;
+
+  List<MusicTrack> get queue => _queue.items;
+
+  MusicQueue get currentQueue => _queue;
+
+  bool get isRadio => _queue is YouTubeQueue;
+
+  MusicTrack? get radioSeed {
+    final q = _queue;
+    return q is YouTubeQueue ? q.seed : null;
+  }
 
   MusicTrack? get current =>
       index >= 0 && index < queue.length ? queue[index] : null;
 
   bool get hasTrack => current != null;
+
+  bool get canNext => index + 1 < queue.length || isRadio;
 
   void _init() {
     if (_subs.isNotEmpty) return;
@@ -95,12 +130,86 @@ class MusicPlayerController extends ChangeNotifier {
       );
   }
 
+  /// Restore the saved queue, track, position, shuffle and repeat from Hive.
+  /// Playback stays paused until the user presses play.
+  Future<void> restore() async {
+    if (_restored) return;
+    _restored = true;
+    try {
+      await downloads.ensureLoaded();
+      if (!Hive.isBoxOpen(boxName)) await Hive.openBox<dynamic>(boxName);
+      final raw = Hive.box<dynamic>(boxName).get(_stateKey);
+      if (raw is! String || raw.isEmpty) return;
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      final tracks = [
+        for (final t in (m['tracks'] as List? ?? const []))
+          if (t is Map) MusicTrack.fromMap(t),
+      ];
+      if (tracks.isEmpty) return;
+      final kind = '${m['queueKind'] ?? 'list'}';
+      if (kind == 'youtube') {
+        final seedMap = m['seed'];
+        _queue = YouTubeQueue(
+          seed: seedMap is Map ? MusicTrack.fromMap(seedMap) : tracks.first,
+          items: List<MusicTrack>.of(tracks),
+          playlistId: m['playlistId'] as String?,
+        );
+      } else {
+        _queue = ListQueue(List<MusicTrack>.of(tracks));
+      }
+      index = ((m['index'] as num?)?.toInt() ?? 0).clamp(0, tracks.length - 1);
+      shuffle = m['shuffle'] == true;
+      repeatMode = ((m['repeatMode'] as num?)?.toInt() ?? 0).clamp(0, 2);
+      position = Duration(
+        milliseconds: (m['positionMs'] as num?)?.toInt() ?? 0,
+      );
+      final t = current;
+      if (t != null && duration == Duration.zero) duration = t.duration;
+      notifyListeners();
+    } catch (_) {
+      // Corrupt state: start empty.
+    }
+  }
+
+  void _schedulePersist() {
+    _persistTimer ??= Timer(const Duration(milliseconds: 1500), () {
+      _persistTimer = null;
+      unawaited(_saveState());
+    });
+  }
+
+  Future<void> _saveState() async {
+    try {
+      if (!Hive.isBoxOpen(boxName)) await Hive.openBox<dynamic>(boxName);
+      final q = _queue;
+      await Hive.box<dynamic>(boxName).put(
+        _stateKey,
+        jsonEncode({
+          'queueKind': q.kind,
+          'tracks': [for (final t in q.items) t.toMap()],
+          'seed': q is YouTubeQueue ? q.seed.toMap() : null,
+          'playlistId': q is YouTubeQueue ? q.playlistId : null,
+          'index': index,
+          'positionMs': position.inMilliseconds,
+          'shuffle': shuffle,
+          'repeatMode': repeatMode,
+        }),
+      );
+    } catch (_) {
+      /* best-effort */
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    if (_restored && !_disposed) _schedulePersist();
+  }
+
   /// Replace the queue with [tracks] and start at [startAt].
   Future<void> playQueue(List<MusicTrack> tracks, {int startAt = 0}) async {
     if (tracks.isEmpty) return;
-    queue
-      ..clear()
-      ..addAll(tracks);
+    _queue = ListQueue(List<MusicTrack>.of(tracks));
     index = startAt.clamp(0, queue.length - 1);
     await _openCurrent();
     _userAction();
@@ -109,31 +218,135 @@ class MusicPlayerController extends ChangeNotifier {
   /// Play one track on its own (search result tap).
   Future<void> playTrack(MusicTrack track) => playQueue([track], startAt: 0);
 
-  /// Append to the queue without interrupting playback.
-  void enqueue(List<MusicTrack> tracks) {
-    if (tracks.isEmpty) return;
-    queue.addAll(tracks);
-    notifyListeners();
+  /// Start a YouTube Music radio from [seed]. The seed plays at once; the
+  /// rest of the mix is fetched from InnerTube and appended.
+  Future<void> startRadio(MusicTrack seed, {List<MusicTrack>? initial}) async {
+    final items = <MusicTrack>[];
+    final seen = <String>{};
+    for (final t in [seed, ...?initial]) {
+      if (seen.add(t.key)) items.add(t);
+    }
+    _queue = YouTubeQueue(seed: seed, items: items);
+    index = 0;
+    await _openCurrent();
+    _userAction();
+    unawaited(_extendRadio());
   }
 
-  Future<void> _openCurrent() async {
+  /// Turn the current song into a radio queue (adds the mix after it).
+  Future<void> startRadioFromCurrent() async {
+    final t = current;
+    if (t == null) return;
+    final rest = queue.sublist(index + 1);
+    await startRadio(t, initial: rest);
+  }
+
+  Future<void> _extendRadio() async {
+    final q = _queue;
+    if (q is! YouTubeQueue || extendingRadio) return;
+    extendingRadio = true;
+    notifyListeners();
+    try {
+      final page = await _api.radioTracks(
+        q.seed.videoId,
+        playlistId: q.playlistId,
+      );
+      final seen = {for (final t in q.items) t.key};
+      var added = 0;
+      for (final t in page.tracks) {
+        if (seen.add(t.key)) {
+          q.items.add(t);
+          added++;
+        }
+      }
+      if (q.playlistId == null && page.playlistId != null) {
+        _queue = YouTubeQueue(
+          seed: q.seed,
+          items: q.items,
+          playlistId: page.playlistId,
+        );
+      }
+      if (added > 0) notifyListeners();
+    } catch (_) {
+      // Radio is best-effort; the current queue keeps playing.
+    } finally {
+      extendingRadio = false;
+      notifyListeners();
+    }
+  }
+
+  /// Append to the queue without interrupting playback.
+  void enqueue(List<MusicTrack> tracks, {bool playNext = false}) {
+    if (tracks.isEmpty) return;
+    if (_queue is EmptyQueue) {
+      _queue = ListQueue(<MusicTrack>[]);
+    }
+    final items = queue;
+    if (playNext && index >= 0 && index + 1 <= items.length) {
+      items.insertAll(index + 1, tracks);
+    } else {
+      items.addAll(tracks);
+    }
+    notifyListeners();
+    _userAction();
+  }
+
+  /// Insert a track right after the current one.
+  void playNext(MusicTrack track) => enqueue([track], playNext: true);
+
+  /// Move a queue row from [oldIndex] to [newIndex] (drag reorder).
+  void reorder(int oldIndex, int newIndex) {
+    final items = queue;
+    if (oldIndex < 0 || oldIndex >= items.length) return;
+    var to = newIndex;
+    if (to > oldIndex) to -= 1;
+    if (to < 0 || to >= items.length || to == oldIndex) return;
+    final currentTrack = current;
+    final moved = items.removeAt(oldIndex);
+    items.insert(to, moved);
+    // Keep the same track playing after the move.
+    if (currentTrack != null) {
+      final newIndex = items.indexWhere((t) => t.key == currentTrack.key);
+      if (newIndex >= 0) index = newIndex;
+    }
+    notifyListeners();
+    _userAction();
+  }
+
+  Future<void> _openCurrent({Duration? startAt}) async {
     final track = current;
     if (track == null) return;
     _init();
     _engineStarted = true;
     loading = true;
     error = null;
-    position = Duration.zero;
+    position = startAt ?? Duration.zero;
     duration = track.duration;
     notifyListeners();
     try {
       String? uri;
+      var isRemote = false;
       if (track.isLocal) {
         uri = track.localPath.startsWith('content://')
             ? track.localPath
             : Uri.file(track.localPath).toString();
       } else {
-        uri = await _api.audioUrl(track.videoId);
+        // Offline cache first; ignore a missing/corrupt file and stream.
+        await downloads.discardIfMissing(track.videoId);
+        final local = downloads.localPath(track.videoId);
+        if (local != null) {
+          uri = Uri.file(local).toString();
+        } else {
+          uri =
+              _streamCache.url(track.videoId) ??
+              await _api.audioUrl(track.videoId);
+          if (uri != null && uri.isNotEmpty) {
+            _streamCache.putUrl(track.videoId, uri);
+          } else {
+            uri = null;
+          }
+        }
+        isRemote = true;
       }
       if (uri == null || uri.isEmpty) {
         loading = false;
@@ -146,10 +359,16 @@ class MusicPlayerController extends ChangeNotifier {
           uri,
           // YouTube media URLs only play with browser-like headers from a
           // YouTube origin; local files ignore this.
-          httpHeaders: YtMusicApi.streamHeaders,
+          httpHeaders: isRemote && !uri.startsWith('file:')
+              ? YtMusicApi.streamHeaders
+              : null,
         ),
         play: true,
       );
+      _openedKey = track.key;
+      if (startAt != null && startAt > Duration.zero) {
+        await _player.seek(startAt);
+      }
       loading = false;
       notifyListeners();
       onTrackStarted?.call(track);
@@ -160,14 +379,32 @@ class MusicPlayerController extends ChangeNotifier {
     }
   }
 
+  /// Resume the current track (opens it if the engine is not on it yet).
+  Future<void> resume() async {
+    final track = current;
+    if (track == null) return;
+    if (_openedKey == track.key && _engineStarted) {
+      await _player.play();
+    } else {
+      await _openCurrent(startAt: position > Duration.zero ? position : null);
+    }
+    _userAction();
+  }
+
+  Future<void> pause() async {
+    if (!playing) return;
+    await _player.pause();
+    _userAction();
+  }
+
   Future<void> toggle() async {
     if (!hasTrack) return;
     if (playing) {
       await _player.pause();
+      _userAction();
     } else {
-      await _player.play();
+      await resume();
     }
-    _userAction();
   }
 
   Future<void> next({bool auto = false}) async {
@@ -176,6 +413,9 @@ class MusicPlayerController extends ChangeNotifier {
       await seek(Duration.zero);
       if (!playing) await _player.play();
       return;
+    }
+    if (index + 1 >= queue.length && isRadio) {
+      await _extendRadio();
     }
     if (shuffle && queue.length > 1) {
       var pick = index;
@@ -201,6 +441,8 @@ class MusicPlayerController extends ChangeNotifier {
     notifyListeners();
     _userAction();
   }
+
+  void toggleRepeat() => cycleRepeat();
 
   void cycleRepeat() {
     repeatMode = (repeatMode + 1) % 3;
@@ -238,6 +480,7 @@ class MusicPlayerController extends ChangeNotifier {
     queue.removeAt(i);
     if (queue.isEmpty) {
       index = -1;
+      _queue = const EmptyQueue();
       stop();
       notifyListeners();
       return;
@@ -276,6 +519,15 @@ class MusicPlayerController extends ChangeNotifier {
     await _player.stop();
     playing = false;
     position = Duration.zero;
+    _openedKey = '';
+    notifyListeners();
+  }
+
+  /// Clear the queue and stop playback (queue sheet "clear").
+  Future<void> clearQueue() async {
+    _queue = const EmptyQueue();
+    index = -1;
+    await stop();
     notifyListeners();
   }
 
@@ -312,9 +564,7 @@ class MusicPlayerController extends ChangeNotifier {
     _applyingRemote = true;
     try {
       if (current?.key != track.key || !hasTrack) {
-        queue
-          ..clear()
-          ..add(track);
+        _queue = ListQueue([track]);
         index = 0;
         await _openCurrent();
       }
@@ -328,6 +578,7 @@ class MusicPlayerController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _sleepTimer?.cancel();
+    _persistTimer?.cancel();
     for (final s in _subs) {
       unawaited(s.cancel());
     }

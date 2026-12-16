@@ -20,6 +20,16 @@ Music is a first-class destination (Home header → Music, or add it to the dock
 
 The music player is Kurenai's own audio-only engine (the same mpv core as the video player). The YouTube Music client and the listen-together flow follow the approach used in [Huni.app](https://github.com/rxmdyrems/Huni.app), rebuilt for Flutter and Kurenai's design.
 
+Music features:
+
+- **Background playback** — a foreground audio service holds the notification with play, pause, next, previous and stop controls, so music keeps playing through backgrounding, screen lock and media buttons.
+- **Queue** — three queue kinds: empty, a fixed list (playlist, album, search), and a YouTube Music radio that asks InnerTube for more songs when the list ends. The queue can be reordered by drag, cleared, and edited (play next, add to queue, remove). The queue, current song and position are saved and restored after an app restart.
+- **Offline downloads** — the download button in the player or song menu saves a track to app storage. A downloaded track plays without a network; if its file is missing or broken, playback falls back to streaming. Resolved stream links are cached for a short time so replays do not resolve them again.
+- **Lyrics** — YouTube Music timed lyrics first, then BetterLyrics (TTML word/syllable timing), then LRCLIB (LRC lines). Lyrics are cached for offline use. The full player has a swipeable Lyrics tab; lines and words highlight in time, tap a line to seek, and the offset can be moved in 0.5 s steps and is saved per song.
+- **Optional Google / YouTube Music sign-in** — a WebView at `music.youtube.com`, then the WebView cookies are confirmed with InnerTube and stored in encrypted storage. Signed in, the liked songs and library playlists can be synced to the device. Sign-in is optional; search and playback work logged out.
+- **Import from Spotify** — sign in at Spotify in a WebView, pick a playlist, and each song is matched on YouTube Music and saved as a local playlist. Kurenai never streams from Spotify.
+- **Two-state player** — a floating mini-player (title, artist, progress, play/pause, next, swipe to change track) expands to the full player (large art, seek bar, transport, queue, radio, download, like, share and the lyrics tab).
+
 ## Build and test
 
 The Android application ID is `com.rxmdyrems.kurenai`. The Dart package and Android namespace retain inherited compatibility values where changing them would affect native/plugin wiring.
@@ -69,6 +79,12 @@ Upstream and community credit, kept here and in the source (see `NOTICE.md` and 
 - **NeighborhoodNerd**, **Ombryal** — upstream contributors.
 - **Riyoc** — logo artwork.
 
+## Credits / Based on
+
+- **[MetrolistGroup/Metrolist](https://github.com/MetrolistGroup/Metrolist)** — the music feature architecture follows Metrolist's design (foreground playback service, queue types and reactive player bridge, dual offline cache with streaming fallback, LRCLIB and BetterLyrics providers, WebView login with cookie extraction and InnerTube confirmation, and import-only Spotify playlists). Kurenai uses its own code, design system, assets, colours and typography.
+- **[Huni.app](https://github.com/rxmdyrems/Huni.app)** — YouTube Music client flow and listen-together approach.
+- **yt-dlp EJS** — the bundled `assets/js/yt_ejs_lib.js` and `assets/js/yt_ejs_core.js` solve YouTube stream cipher challenges; see `NOTICE.md`.
+
 ## License and attribution
 
-Read [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md) before modifying or redistributing this project. Preserve applicable upstream copyright, license terms, third-party notices, and attribution. Record Kurenai changes in modified versions as required by those terms.
+Kurenai is licensed under the **GNU General Public License v3.0** (see [`LICENSE`](LICENSE)). Read [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md) before modifying or redistributing this project. Preserve applicable upstream copyright, license terms, third-party notices, and attribution. Record Kurenai changes in modified versions as required by those terms.

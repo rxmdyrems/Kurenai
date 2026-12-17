@@ -42,8 +42,18 @@ class MusicPlayerController extends ChangeNotifier {
   final YtMusicApi _api;
   final DownloadCache downloads;
   final PlayerCache _streamCache;
-  late final ZPlayer _player = ExoAudioPlayer();
+  late final ExoAudioPlayer _exo = ExoAudioPlayer();
+  ZPlayer get _player => _exo;
   final List<StreamSubscription<dynamic>> _subs = [];
+
+  /// Separate resolver for background next-track preload, so preload work
+  /// never touches the active resolver's headers/error fields.
+  late final YtMusicApi _preloadApi = YtMusicApi();
+  int _queueGeneration = 0;
+  String _preloadKey = '';
+  int _openWallMs = 0;
+  String _firstPosKey = '';
+  int _timingQueue = 0;
 
   static const String boxName = 'music_player_state';
   static const String _stateKey = 'state_v1';
@@ -146,6 +156,18 @@ class MusicPlayerController extends ChangeNotifier {
         _player.stream.position.listen((v) {
           if (_disposed) return;
           position = v;
+          if (playing &&
+              v > Duration.zero &&
+              _openedKey.isNotEmpty &&
+              _firstPosKey != _openedKey &&
+              _openWallMs > 0) {
+            _firstPosKey = _openedKey;
+            debugPrint(
+              '[music-timing] first_position posMs=${v.inMilliseconds} '
+              'ms=${DateTime.now().millisecondsSinceEpoch - _openWallMs} '
+              'q=$_timingQueue',
+            );
+          }
           notifyListeners();
         }),
       )
@@ -266,6 +288,8 @@ class MusicPlayerController extends ChangeNotifier {
   /// Replace the queue with [tracks] and start at [startAt].
   Future<void> playQueue(List<MusicTrack> tracks, {int startAt = 0}) async {
     if (tracks.isEmpty) return;
+    _queueGeneration++;
+    _preloadKey = '';
     _queue = ListQueue(List<MusicTrack>.of(tracks));
     index = startAt.clamp(0, queue.length - 1);
     _retryCounts.remove(current?.key);
@@ -284,6 +308,8 @@ class MusicPlayerController extends ChangeNotifier {
     for (final t in [seed, ...?initial]) {
       if (seen.add(t.key)) items.add(t);
     }
+    _queueGeneration++;
+    _preloadKey = '';
     _queue = YouTubeQueue(seed: seed, items: items);
     index = 0;
     await _openCurrent();
@@ -336,6 +362,8 @@ class MusicPlayerController extends ChangeNotifier {
   /// Append to the queue without interrupting playback.
   void enqueue(List<MusicTrack> tracks, {bool playNext = false}) {
     if (tracks.isEmpty) return;
+    _queueGeneration++;
+    _preloadKey = '';
     if (_queue is EmptyQueue) {
       _queue = ListQueue(<MusicTrack>[]);
     }
@@ -346,6 +374,7 @@ class MusicPlayerController extends ChangeNotifier {
       items.addAll(tracks);
     }
     notifyListeners();
+    _schedulePreload();
     _userAction();
   }
 
@@ -359,6 +388,8 @@ class MusicPlayerController extends ChangeNotifier {
     var to = newIndex;
     if (to > oldIndex) to -= 1;
     if (to < 0 || to >= items.length || to == oldIndex) return;
+    _queueGeneration++;
+    _preloadKey = '';
     final currentTrack = current;
     final moved = items.removeAt(oldIndex);
     items.insert(to, moved);
@@ -368,6 +399,7 @@ class MusicPlayerController extends ChangeNotifier {
       if (newIndex >= 0) index = newIndex;
     }
     notifyListeners();
+    _schedulePreload();
     _userAction();
   }
 
@@ -387,6 +419,13 @@ class MusicPlayerController extends ChangeNotifier {
     position = startAt ?? Duration.zero;
     duration = track.duration;
     notifyListeners();
+    final sw = Stopwatch()..start();
+    _timingQueue++;
+    final qid = _timingQueue;
+    debugPrint(
+      '[music-timing] select q=$qid local=${track.isLocal} '
+      'retry=$isRetry',
+    );
     try {
       String? uri;
       var isRemote = false;
@@ -400,17 +439,30 @@ class MusicPlayerController extends ChangeNotifier {
         final local = downloads.localPath(track.videoId);
         if (local != null) {
           uri = Uri.file(local).toString();
+          debugPrint(
+            '[music-timing] offline_hit q=$qid ms=${sw.elapsedMilliseconds}',
+          );
         } else {
           final cachedUrl = _streamCache.url(track.videoId);
           final cachedHeaders = _streamCache.headers(track.videoId);
           if (cachedUrl != null) {
             uri = cachedUrl;
+            debugPrint(
+              '[music-timing] cache_hit q=$qid ageMs='
+              '${_streamCache.ageOf(track.videoId)?.inMilliseconds ?? 0}',
+            );
             // Restore the headers that match this cached URL.
             if (cachedHeaders != null && cachedHeaders.isNotEmpty) {
               _api.lastStreamHeaders = cachedHeaders;
             }
           } else {
+            debugPrint('[music-timing] cache_miss q=$qid');
+            final resolveSw = Stopwatch()..start();
             uri = await _api.audioUrl(track.videoId);
+            debugPrint(
+              '[music-timing] resolve q=$qid ms=${resolveSw.elapsedMilliseconds} '
+              'ok=${uri != null && uri.isNotEmpty}',
+            );
             if (uri != null && uri.isNotEmpty) {
               _streamCache.putUrl(
                 track.videoId,
@@ -441,6 +493,8 @@ class MusicPlayerController extends ChangeNotifier {
         notifyListeners();
         return;
       }
+      final openSw = Stopwatch()..start();
+      _openWallMs = DateTime.now().millisecondsSinceEpoch;
       await _player.open(
         Media(
           uri,
@@ -454,6 +508,10 @@ class MusicPlayerController extends ChangeNotifier {
         ),
         play: true,
       );
+      debugPrint(
+        '[music-timing] native_open q=$qid ms=${openSw.elapsedMilliseconds} '
+        'totalMs=${sw.elapsedMilliseconds}',
+      );
       _openedKey = track.key;
       if (startAt != null && startAt > Duration.zero) {
         await _player.seek(startAt);
@@ -466,6 +524,7 @@ class MusicPlayerController extends ChangeNotifier {
           : MusicPlaybackState.playing;
       notifyListeners();
       onTrackStarted?.call(track);
+      _schedulePreload();
     } catch (e) {
       loading = false;
       playing = false;
@@ -484,6 +543,68 @@ class MusicPlayerController extends ChangeNotifier {
         lower.contains('401') ||
         lower.contains('expired') ||
         lower.contains('forbidden');
+  }
+
+  MusicTrack? _nextPreloadTrack() {
+    if (queue.isEmpty || index < 0) return null;
+    var next = index + 1;
+    if (next >= queue.length) {
+      if (isRadio || repeatMode != 1 || queue.length < 2) return null;
+      next = 0;
+    }
+    final t = queue[next];
+    if (t.key == current?.key) return null;
+    return t;
+  }
+
+  /// Resolve the next queue item off the playback path so pressing Next is
+  /// faster. Bounded to one request, guarded by queue generation and track
+  /// identity, and it never changes the current item or its audio.
+  void _schedulePreload() {
+    final next = _nextPreloadTrack();
+    if (next == null || next.isLocal || next.videoId.isEmpty) return;
+    if (downloads.localPath(next.videoId) != null) return;
+    if (_streamCache.url(next.videoId) != null) return;
+    if (_preloadKey == next.key) return;
+    final gen = _queueGeneration;
+    final currentKey = current?.key ?? '';
+    _preloadKey = next.key;
+    unawaited(_preloadTrack(gen, currentKey, next.key, next.videoId));
+  }
+
+  Future<void> _preloadTrack(
+    int gen,
+    String currentKey,
+    String trackKey,
+    String videoId,
+  ) async {
+    final sw = Stopwatch()..start();
+    try {
+      final url = await _preloadApi.audioUrl(videoId);
+      if (_disposed || gen != _queueGeneration) return;
+      if (current?.key != currentKey) return;
+      if (_nextPreloadTrack()?.key != trackKey) return;
+      if (url == null || url.isEmpty) {
+        debugPrint(
+          '[music-timing] preload_fail ms=${sw.elapsedMilliseconds}',
+        );
+        return;
+      }
+      final headers = Map<String, String>.from(_preloadApi.lastStreamHeaders);
+      _streamCache.putUrl(videoId, url, headers: headers);
+      debugPrint('[music-timing] preload_ok ms=${sw.elapsedMilliseconds}');
+      // Warm the native side in a separate silent player. If this fails or
+      // the user picks another track, current audio is not affected.
+      try {
+        await _exo.preload(
+          Media(url, httpHeaders: headers.isEmpty ? null : headers),
+        );
+      } catch (_) {}
+    } catch (_) {
+      // Preload is best-effort.
+    } finally {
+      if (_preloadKey == trackKey) _preloadKey = '';
+    }
   }
 
   Future<void> _retryWithFreshStream(String key) async {
@@ -570,6 +691,8 @@ class MusicPlayerController extends ChangeNotifier {
     } else {
       index++;
     }
+    _queueGeneration++;
+    _preloadKey = '';
     _retryCounts.remove(current?.key);
     await _openCurrent();
     if (!auto) _userAction();
@@ -609,6 +732,8 @@ class MusicPlayerController extends ChangeNotifier {
   Future<void> jumpTo(int i) async {
     if (i < 0 || i >= queue.length || i == index) return;
     index = i;
+    _queueGeneration++;
+    _preloadKey = '';
     _retryCounts.remove(current?.key);
     await _openCurrent();
     _userAction();
@@ -616,6 +741,8 @@ class MusicPlayerController extends ChangeNotifier {
 
   void removeAt(int i) {
     if (i < 0 || i >= queue.length) return;
+    _queueGeneration++;
+    _preloadKey = '';
     final wasCurrent = i == index;
     queue.removeAt(i);
     if (queue.isEmpty) {
@@ -641,6 +768,8 @@ class MusicPlayerController extends ChangeNotifier {
       return;
     }
     index = index <= 0 ? queue.length - 1 : index - 1;
+    _queueGeneration++;
+    _preloadKey = '';
     _retryCounts.remove(current?.key);
     await _openCurrent();
     _userAction();
@@ -669,6 +798,8 @@ class MusicPlayerController extends ChangeNotifier {
 
   /// Clear the queue and stop playback (queue sheet "clear").
   Future<void> clearQueue() async {
+    _queueGeneration++;
+    _preloadKey = '';
     _queue = const EmptyQueue();
     index = -1;
     await stop();
@@ -708,6 +839,8 @@ class MusicPlayerController extends ChangeNotifier {
     _applyingRemote = true;
     try {
       if (current?.key != track.key || !hasTrack) {
+        _queueGeneration++;
+        _preloadKey = '';
         _queue = ListQueue([track]);
         index = 0;
         await _openCurrent();

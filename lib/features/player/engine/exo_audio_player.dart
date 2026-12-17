@@ -111,10 +111,14 @@ class ExoAudioPlayer implements ZPlayer {
   @override
   ZMpv? get mpv => null;
 
+  /// Contract: native `open` prepares the media item AND starts playback.
+  /// With `play: false`, playback is paused right after prepare.
   @override
   Future<void> open(Media media, {bool play = true}) async {
     _lastError = null;
     _lastCompleted = false;
+    final sw = Stopwatch()..start();
+    debugPrint('[music-timing] native_open_call');
     try {
       await _channel.invokeMethod('open', {
         'url': media.uri,
@@ -124,11 +128,25 @@ class ExoAudioPlayer implements ZPlayer {
       _emitError(e.message ?? 'open failed');
       return;
     }
-    if (play) {
+    debugPrint('[music-timing] native_open_ack ms=${sw.elapsedMilliseconds}');
+    if (!play) {
       try {
-        await _channel.invokeMethod('play');
+        await _channel.invokeMethod('pause');
       } on PlatformException catch (_) {}
     }
+  }
+
+  /// Ask the native side to warm the next track in a separate silent player.
+  /// Failures are ignored: preload never interrupts current audio.
+  Future<void> preload(Media media) async {
+    if (_disposed) return;
+    try {
+      await _channel.invokeMethod('preload', {
+        'url': media.uri,
+        'headers': media.httpHeaders,
+      });
+    } on PlatformException catch (_) {
+    } catch (_) {}
   }
 
   @override

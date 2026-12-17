@@ -86,6 +86,18 @@ class PlayerCache {
     );
   }
 
+  /// Age of the cached entry, or null on a miss/expiry.
+  Duration? ageOf(String videoId) {
+    final hit = _urls[videoId];
+    if (hit == null) return null;
+    final age = DateTime.now().difference(hit.at);
+    if (age > ttl) {
+      _urls.remove(videoId);
+      return null;
+    }
+    return age;
+  }
+
   void clear() => _urls.clear();
 }
 

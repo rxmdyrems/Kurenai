@@ -1,6 +1,8 @@
 import 'dart:convert' show utf8;
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import 'package:crypto/crypto.dart' show sha1;
 import 'package:dio/dio.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
@@ -1205,6 +1207,10 @@ class YtMusicApi {
       return null;
     }
     final notes = <String>[];
+    final sw = Stopwatch()..start();
+    void stage(String s) =>
+        debugPrint('[music-resolve] $s ms=${sw.elapsedMilliseconds}');
+    stage('start');
     // 1) WEB_REMIX with the player script solved (sig + n).
     //
     // This is the primary path, for the same reason Metrolist marks
@@ -1228,6 +1234,7 @@ class YtMusicApi {
         // The player requests below still try without a visitor id.
       }
     }
+    stage('config ${config != null ? 'ok' : 'miss'}');
     if (config != null) {
       try {
         final remix = await _urlFromPlayerResponse(
@@ -1238,9 +1245,14 @@ class YtMusicApi {
           tokens: null,
           notes: notes,
         );
-        if (remix != null) return remix;
+        if (remix != null) {
+          stage('web_remix_ok');
+          return remix;
+        }
+        stage('web_remix_miss');
       } catch (e) {
         notes.add('WEB_REMIX: ${_shortError(e)}');
+        stage('web_remix_error');
       }
       // Some tracks answer only with a visitor-bound PO token. Mint one in
       // the WebView (BotGuard) and retry WEB_REMIX, then the other clients.
@@ -1267,10 +1279,14 @@ class YtMusicApi {
             tokens: tokens,
             notes: notes,
           );
-          if (remixPot != null) return remixPot;
+          if (remixPot != null) {
+            stage('web_remix_pot_ok');
+            return remixPot;
+          }
         } catch (e) {
           notes.add('WEB_REMIX+pot: ${_shortError(e)}');
         }
+        stage('web_remix_pot_miss');
       }
     } else {
       notes.add('WEB_REMIX skipped (no player config)');
@@ -1288,10 +1304,14 @@ class YtMusicApi {
           tokens: null,
           notes: notes,
         );
-        if (url != null) return url;
+        if (url != null) {
+          stage('client_${client.name}_ok');
+          return url;
+        }
       } catch (e) {
         notes.add('${client.name}: ${_shortError(e)}');
       }
+      stage('client_${client.name}_miss');
     }
     // 3) Last resort: the extractor used for trailers.
     final clientSets = <List<YoutubeApiClient>>[
@@ -1318,6 +1338,7 @@ class YtMusicApi {
           final code = await _probeUrl(url);
           if (code == 200 || code == 206) {
             lastStreamHeaders = const {};
+            stage('extractor_ok');
             return url;
           }
           notes.add('extractor media HTTP ${code ?? 'no response'}');
@@ -1328,6 +1349,7 @@ class YtMusicApi {
         yt.close();
       }
     }
+    stage('failed');
     lastStreamError = notes.isEmpty
         ? 'Could not get an audio stream for this track.'
         : 'Could not load audio: ${notes.join('; ')}';
@@ -1359,6 +1381,7 @@ class YtMusicApi {
     if (state.isNotEmpty && state != 'OK') {
       final reason = '${status?['reason'] ?? ''}'.trim();
       notes.add('$label $state${reason.isEmpty ? '' : ' ($reason)'}');
+      debugPrint('[music-resolve] $label playability=$state');
       return null;
     }
     final formats = _audioFormats(data);
@@ -1433,7 +1456,11 @@ class YtMusicApi {
         );
       }
       final url = _withPot(out.toString(), tokens?.streamingDataToken);
+      final probeSw = Stopwatch()..start();
       final code = await _checkStream(url, headers);
+      debugPrint(
+        '[music-resolve] $label probe code=$code ms=${probeSw.elapsedMilliseconds}',
+      );
       if (code == 200 || code == 206) {
         lastStreamHeaders = headers;
         return url;

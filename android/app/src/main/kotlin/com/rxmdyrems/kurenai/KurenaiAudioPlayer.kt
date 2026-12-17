@@ -34,6 +34,28 @@ object KurenaiAudioPlayer {
     private var completed = false
     private var pendingError: String? = null
     private var openGeneration = 0L
+    private var openStartedAt = 0L
+    private var readyLoggedFor = -1L
+    private var audibleLoggedFor = -1L
+    private var preloadPlayer: ExoPlayer? = null
+    private var preloadGeneration = 0L
+
+    private fun logTiming(message: String) {
+        android.util.Log.d("KurenaiAudio", "[timing] $message")
+    }
+
+    private fun releasePreload() {
+        preloadGeneration++
+        val p = preloadPlayer
+        preloadPlayer = null
+        if (p != null) {
+            try {
+                p.stop()
+                p.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -53,9 +75,19 @@ object KurenaiAudioPlayer {
                                 if (state == Player.STATE_ENDED) {
                                     completed = true
                                 }
+                                if (state == Player.STATE_READY && readyLoggedFor != openGeneration) {
+                                    readyLoggedFor = openGeneration
+                                    logTiming("prepare_ready gen=$openGeneration ms=${System.currentTimeMillis() - openStartedAt}")
+                                }
                                 emitState()
                             }
-                            override fun onIsPlayingChanged(isPlaying: Boolean) { emitState() }
+                            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                                if (isPlaying && audibleLoggedFor != openGeneration) {
+                                    audibleLoggedFor = openGeneration
+                                    logTiming("first_audible gen=$openGeneration ms=${System.currentTimeMillis() - openStartedAt}")
+                                }
+                                emitState()
+                            }
                             override fun onPlayerError(error: PlaybackException) {
                                 var httpCode: Int? = null
                                 var cause: Throwable? = error.cause
@@ -87,7 +119,13 @@ object KurenaiAudioPlayer {
                     completed = false
                     synchronized(this@KurenaiAudioPlayer) { pendingError = null }
                     openGeneration++
-                    android.util.Log.d("KurenaiAudio", "open url=${url.take(120)} headers=${headers?.keys}")
+                    openStartedAt = System.currentTimeMillis()
+                    releasePreload()
+                    // Contract: `open` prepares the item AND starts playback.
+                    // Dart does not call `play` after `open`.
+                    val host = try { Uri.parse(url).host } catch (_: Exception) { "?" }
+                    android.util.Log.d("KurenaiAudio", "open gen=$openGeneration host=$host headerKeys=${headers?.keys}")
+                    logTiming("open_start gen=$openGeneration")
                     val appContext = context.applicationContext
                     val requestHeaders = headers ?: emptyMap()
                     val httpFactory = YouTubeFixingHttpDataSourceFactory()
@@ -105,7 +143,7 @@ object KurenaiAudioPlayer {
                         player?.setMediaSource(mediaSourceFactory.createMediaSource(mediaItem))
                         player?.prepare()
                         player?.play()
-                        android.util.Log.d("KurenaiAudio", "prepared and play called")
+                        logTiming("open_prepare_called gen=$openGeneration ms=${System.currentTimeMillis() - openStartedAt}")
                         result.success(null)
                     } catch (e: Exception) {
                         synchronized(this@KurenaiAudioPlayer) {
@@ -114,6 +152,37 @@ object KurenaiAudioPlayer {
                         android.util.Log.e("KurenaiAudio", "open failed", e)
                         emitState()
                         result.error("open_failed", e.message, null)
+                    }
+                }
+                "preload" -> {
+                    val url = call.argument<String>("url")
+                    val headers = call.argument<Map<String, String>>("headers")
+                    if (url == null || url.isEmpty() || player == null) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    releasePreload()
+                    val gen = preloadGeneration
+                    val host = try { Uri.parse(url).host } catch (_: Exception) { "?" }
+                    try {
+                        val appContext = context.applicationContext
+                        val httpFactory = YouTubeFixingHttpDataSourceFactory()
+                            .setDefaultRequestProperties(headers ?: emptyMap())
+                        val factory = DefaultMediaSourceFactory(
+                            DefaultDataSource.Factory(appContext, httpFactory),
+                        )
+                        val builder = MediaItem.Builder().setUri(url)
+                        parseMime(url)?.let { builder.setMimeType(it) }
+                        val next = ExoPlayer.Builder(appContext).build()
+                        next.volume = 0f
+                        next.setMediaSource(factory.createMediaSource(builder.build()))
+                        next.prepare()
+                        preloadPlayer = next
+                        android.util.Log.d("KurenaiAudio", "preload gen=$gen host=$host")
+                        result.success(true)
+                    } catch (e: Exception) {
+                        android.util.Log.w("KurenaiAudio", "preload failed: ${e.message}")
+                        result.success(false)
                     }
                 }
                 "play" -> { player?.play(); result.success(null) }
@@ -126,6 +195,7 @@ object KurenaiAudioPlayer {
                 "stop" -> {
                     completed = false
                     synchronized(this@KurenaiAudioPlayer) { pendingError = null }
+                    releasePreload()
                     player?.stop()
                     player?.clearMediaItems()
                     emitState()
@@ -138,6 +208,7 @@ object KurenaiAudioPlayer {
                 }
                 "dispose" -> {
                     handler.removeCallbacks(tick)
+                    releasePreload()
                     player?.release()
                     player = null
                     result.success(null)
@@ -225,6 +296,7 @@ class YouTubeFixingHttpDataSource(
         if (clen == null) clen = contentLengthFromHead(url, defaultHeaders)
         totalLength = clen ?: C.LENGTH_UNSET.toLong()
         val pos = dataSpec.position
+        val openStartAt = System.currentTimeMillis()
         remaining = when {
             dataSpec.length != C.LENGTH_UNSET.toLong() -> dataSpec.length
             clen != null -> (clen - pos).coerceAtLeast(0)
@@ -233,7 +305,7 @@ class YouTubeFixingHttpDataSource(
         chunked = totalLength != C.LENGTH_UNSET.toLong() && totalLength > 0
         android.util.Log.d(
             "KurenaiAudio",
-            "open pos=$pos reqLen=${dataSpec.length} clen=$clen chunked=$chunked",
+            "datasource open pos=$pos reqLen=${dataSpec.length} clen=$clen chunked=$chunked",
         )
         if (!chunked) {
             val result = delegate.open(dataSpec)
@@ -242,6 +314,10 @@ class YouTubeFixingHttpDataSource(
             return result
         }
         openChunk(pos)
+        android.util.Log.d(
+            "KurenaiAudio",
+            "[timing] datasource_first_chunk ms=${System.currentTimeMillis() - openStartAt}",
+        )
         return if (remaining != C.LENGTH_UNSET.toLong()) remaining else totalLength - pos
     }
 

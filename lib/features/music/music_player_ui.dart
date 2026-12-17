@@ -1072,23 +1072,65 @@ class MusicLyricsScreen extends StatefulWidget {
 
 class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
   final MusicLyricsApi _lyricsApi = MusicLyricsApi();
+  final LyricsClock _clock = LyricsClock();
   MusicLyrics? _lyrics;
   bool _loading = true;
   int _offsetMs = 0;
   String _loadedKey = '';
+  String _requestKey = '';
+  int _requestId = 0;
+  int _scrolledIndex = -2;
+  Timer? _ticker;
   final ScrollController _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
     widget.player.addListener(_refresh);
-    _load();
+    unawaited(_load());
+  }
+
+  bool get _isPlayingNow =>
+      widget.player.playing &&
+      widget.player.playbackState == MusicPlaybackState.playing;
+
+  void _syncClock() {
+    _clock.anchor(
+      LyricsTiming.displayPosition(widget.player.position, _offsetMs),
+      running: _isPlayingNow,
+    );
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    if (_isPlayingNow && _lyrics != null && _lyrics!.synced) {
+      _ticker ??= Timer.periodic(const Duration(milliseconds: 100), (_) {
+        if (!mounted) return;
+        if (!_isPlayingNow) {
+          _syncTicker();
+          return;
+        }
+        setState(() {});
+        _maybeAutoScroll();
+      });
+    } else {
+      _ticker?.cancel();
+      _ticker = null;
+    }
   }
 
   void _refresh() {
     final key = widget.player.current?.key ?? '';
-    if (key.isNotEmpty && key != _loadedKey && !_loading) {
+    if (key.isNotEmpty && key != _loadedKey && key != _requestKey) {
+      // A new track always supersedes any older request.
       unawaited(_load());
+    } else if (key == _loadedKey && key != _requestKey) {
+      // Switched back to the already-loaded track while another was pending.
+      _requestId++;
+      _requestKey = key;
+      _loading = false;
+    } else {
+      _syncClock();
     }
     if (mounted) setState(() {});
     _maybeAutoScroll();
@@ -1096,6 +1138,7 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
 
   @override
   void dispose() {
+    _ticker?.cancel();
     widget.player.removeListener(_refresh);
     _scroll.dispose();
     super.dispose();
@@ -1107,10 +1150,14 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
       if (mounted) setState(() => _loading = false);
       return;
     }
+    final req = ++_requestId;
     final changed = _loadedKey != t.key;
+    _requestKey = t.key;
     setState(() => _loading = true);
     final savedOffset = await _lyricsApi.offsetMs(t.key);
+    if (!mounted || req != _requestId) return;
     var res = force || changed ? null : await _lyricsApi.cached(t.key);
+    if (!mounted || req != _requestId) return;
     res ??= await _lyricsApi.fetch(
       trackKey: t.key,
       title: t.title,
@@ -1124,19 +1171,29 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
           : () => widget.api.lyrics(t.videoId),
       force: force,
     );
-    if (!mounted) return;
+    // A late answer for an old track or an older request is dropped.
+    if (!mounted ||
+        req != _requestId ||
+        widget.player.current?.key != t.key) {
+      return;
+    }
     setState(() {
       _lyrics = res;
       _offsetMs = savedOffset;
       _loadedKey = t.key;
+      _requestKey = '';
       _loading = false;
+      _scrolledIndex = -2;
     });
+    _syncClock();
+    _maybeAutoScroll();
   }
 
   Future<void> _shiftOffset(int deltaMs) async {
     final key = _loadedKey;
     final next = (_offsetMs + deltaMs).clamp(-15000, 15000);
     setState(() => _offsetMs = next);
+    _syncClock();
     if (key.isNotEmpty) await _lyricsApi.setOffsetMs(key, next);
     _maybeAutoScroll();
   }
@@ -1144,8 +1201,9 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
   void _maybeAutoScroll() {
     final lyrics = _lyrics;
     if (lyrics == null || !lyrics.synced || !_scroll.hasClients) return;
-    final active = _activeIndex(lyrics);
-    if (active < 0) return;
+    final active = LyricsTiming.activeIndex(lyrics, _clock.position);
+    if (active < 0 || active == _scrolledIndex) return;
+    _scrolledIndex = active;
     final target = (active * 56.0 - 180).clamp(
       0.0,
       _scroll.position.maxScrollExtent,
@@ -1157,26 +1215,14 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
     );
   }
 
-  int _activeIndex(MusicLyrics lyrics) {
-    final pos = widget.player.position - Duration(milliseconds: _offsetMs);
-    var active = -1;
-    for (var i = 0; i < lyrics.lines.length; i++) {
-      if (lyrics.lines[i].time <= pos) {
-        active = i;
-      } else {
-        break;
-      }
-    }
-    return active;
-  }
-
   @override
   Widget build(BuildContext context) {
     final player = widget.player;
     final track = player.current;
     final lyrics = _lyrics;
+    final displayPos = _clock.position;
     final active = (lyrics != null && lyrics.synced)
-        ? _activeIndex(lyrics)
+        ? LyricsTiming.activeIndex(lyrics, displayPos)
         : -1;
     final maxMs = player.duration.inMilliseconds;
     final lyricsView = _loading
@@ -1201,7 +1247,11 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
               final isActive = i == active;
               return InkWell(
                 borderRadius: BorderRadius.circular(12),
-                onTap: lyrics.synced ? () => player.seek(line.time) : null,
+                onTap: lyrics.synced
+                    ? () => player.seek(
+                        LyricsTiming.seekPosition(line.time, _offsetMs),
+                      )
+                    : null,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -1216,8 +1266,8 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
                   child: _LyricLineText(
                     line: line,
                     active: isActive,
-                    positionMs:
-                        widget.player.position.inMilliseconds - _offsetMs,
+                    positionMs: displayPos.inMilliseconds,
+                    lineEndMs: LyricsTiming.lineEndMs(lyrics, i),
                   ),
                 ),
               );
@@ -1250,7 +1300,7 @@ class _MusicLyricsScreenState extends State<MusicLyricsScreen> {
                 const SizedBox(width: 6),
                 IconButton(
                   tooltip: 'Re-sync lyrics',
-                  onPressed: _loading ? null : () => _load(force: true),
+                  onPressed: () => _load(force: true),
                   icon: const Icon(Icons.sync_rounded, size: 18),
                 ),
               ],
@@ -1486,11 +1536,13 @@ class _LyricLineText extends StatelessWidget {
     required this.line,
     required this.active,
     required this.positionMs,
+    this.lineEndMs = 1 << 40,
   });
 
   final LyricLine line;
   final bool active;
   final int positionMs;
+  final int lineEndMs;
 
   @override
   Widget build(BuildContext context) {
@@ -1501,14 +1553,22 @@ class _LyricLineText extends StatelessWidget {
       height: 1.35,
     );
     if (line.words.isEmpty) return Text(line.text, style: base);
+    // A word is highlighted only inside its own [start, end) interval.
+    final activeWord = active
+        ? LyricsTiming.activeWordIndex(
+            line,
+            positionMs,
+            lineEndMs: lineEndMs,
+          )
+        : -1;
     return Text.rich(
       TextSpan(
         style: base,
         children: [
-          for (final w in line.words)
+          for (var i = 0; i < line.words.length; i++)
             TextSpan(
-              text: w.text,
-              style: active && w.time.inMilliseconds <= positionMs
+              text: line.words[i].text,
+              style: i == activeWord
                   ? base.copyWith(
                       color: AppColors.accent,
                       fontWeight: FontWeight.w800,
@@ -1533,11 +1593,15 @@ class _InlineLyricsTab extends StatefulWidget {
 
 class _InlineLyricsTabState extends State<_InlineLyricsTab> {
   final MusicLyricsApi _api = MusicLyricsApi();
+  final LyricsClock _clock = LyricsClock();
   final ScrollController _scroll = ScrollController();
   MusicLyrics? _lyrics;
   bool _loading = true;
   int _offsetMs = 0;
   String _key = '';
+  String _requestKey = '';
+  int _requestId = 0;
+  Timer? _ticker;
 
   @override
   void initState() {
@@ -1548,15 +1612,48 @@ class _InlineLyricsTabState extends State<_InlineLyricsTab> {
 
   @override
   void dispose() {
+    _ticker?.cancel();
     widget.player.removeListener(_refresh);
     _scroll.dispose();
     super.dispose();
   }
 
+  bool get _isPlayingNow =>
+      widget.player.playing &&
+      widget.player.playbackState == MusicPlaybackState.playing;
+
+  void _syncClock() {
+    _clock.anchor(
+      LyricsTiming.displayPosition(widget.player.position, _offsetMs),
+      running: _isPlayingNow,
+    );
+    if (_isPlayingNow && _lyrics != null && _lyrics!.synced) {
+      _ticker ??= Timer.periodic(const Duration(milliseconds: 100), (_) {
+        if (!mounted) return;
+        if (!_isPlayingNow) {
+          _ticker?.cancel();
+          _ticker = null;
+          return;
+        }
+        setState(() {});
+      });
+    } else {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+  }
+
   void _refresh() {
     final key = widget.player.current?.key ?? '';
-    if (key.isNotEmpty && key != _key && !_loading) {
+    if (key.isNotEmpty && key != _key && key != _requestKey) {
+      // A new track always supersedes any older request.
       unawaited(_load());
+    } else if (key == _key && key != _requestKey) {
+      _requestId++;
+      _requestKey = key;
+      _loading = false;
+    } else {
+      _syncClock();
     }
     if (mounted) setState(() {});
   }
@@ -1567,9 +1664,14 @@ class _InlineLyricsTabState extends State<_InlineLyricsTab> {
       if (mounted) setState(() => _loading = false);
       return;
     }
+    final req = ++_requestId;
+    final changed = _key != t.key;
+    _requestKey = t.key;
     setState(() => _loading = true);
     final off = await _api.offsetMs(t.key);
-    var res = force ? null : await _api.cached(t.key);
+    if (!mounted || req != _requestId) return;
+    var res = force || changed ? null : await _api.cached(t.key);
+    if (!mounted || req != _requestId) return;
     res ??= await _api.fetch(
       trackKey: t.key,
       title: t.title,
@@ -1583,41 +1685,37 @@ class _InlineLyricsTabState extends State<_InlineLyricsTab> {
           : () => MusicHub.instance.api.lyrics(t.videoId),
       force: force,
     );
-    if (!mounted) return;
+    // Drop a late answer for an old track or an older request.
+    if (!mounted ||
+        req != _requestId ||
+        widget.player.current?.key != t.key) {
+      return;
+    }
     setState(() {
       _lyrics = res;
       _offsetMs = off;
       _key = t.key;
+      _requestKey = '';
       _loading = false;
     });
+    _syncClock();
   }
 
   Future<void> _shiftOffset(int deltaMs) async {
     final next = (_offsetMs + deltaMs).clamp(-15000, 15000);
     setState(() => _offsetMs = next);
+    _syncClock();
     if (_key.isNotEmpty) await _api.setOffsetMs(_key, next);
-  }
-
-  int _activeIndex(MusicLyrics lyrics) {
-    final pos = widget.player.position.inMilliseconds - _offsetMs;
-    var active = -1;
-    for (var i = 0; i < lyrics.lines.length; i++) {
-      if (lyrics.lines[i].time.inMilliseconds <= pos) {
-        active = i;
-      } else {
-        break;
-      }
-    }
-    return active;
   }
 
   @override
   Widget build(BuildContext context) {
     final lyrics = _lyrics;
+    final displayPos = _clock.position;
     final active = (lyrics != null && lyrics.synced)
-        ? _activeIndex(lyrics)
+        ? LyricsTiming.activeIndex(lyrics, displayPos)
         : -1;
-    final posMs = widget.player.position.inMilliseconds - _offsetMs;
+    final posMs = displayPos.inMilliseconds;
     if (_loading) {
       return const Center(child: CircularProgressIndicator(strokeWidth: 2));
     }
@@ -1647,7 +1745,7 @@ class _InlineLyricsTabState extends State<_InlineLyricsTab> {
                 borderRadius: BorderRadius.circular(12),
                 onTap: lyrics.synced
                     ? () => widget.player.seek(
-                        line.time + Duration(milliseconds: _offsetMs),
+                        LyricsTiming.seekPosition(line.time, _offsetMs),
                       )
                     : null,
                 child: Container(
@@ -1665,6 +1763,7 @@ class _InlineLyricsTabState extends State<_InlineLyricsTab> {
                     line: line,
                     active: isActive,
                     positionMs: posMs,
+                    lineEndMs: LyricsTiming.lineEndMs(lyrics, i),
                   ),
                 ),
               );

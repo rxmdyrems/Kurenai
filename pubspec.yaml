@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.9+23705
+version: 2.4.0+24000
 
 environment:
   sdk: ^3.11.5
@@ -166,12 +166,10 @@ dependencies:
   local_auth: ^3.0.2
   http: ^1.6.0
   shared_preferences: ^2.5.5
+  # Real XML parse for TTML lyrics (and the EPUB tests).
+  xml: ^6.5.0
 dev_dependencies:
   video_player_platform_interface: ^6.9.0
-  # Test-only: gives the EPUB tests a REAL XML parse, which catches what a
-  # hand-rolled tag-balance check cannot (an unescaped '&', a bad attribute)
-  # — exactly what a strict e-reader rejects the whole file over.
-  xml: ^6.5.0
   flutter_test:
     sdk: flutter
   integration_test:

@@ -12,6 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../player/wavy_seekbar.dart';
 import 'music_hub.dart';
+import 'music_info_screens.dart';
 import 'music_player.dart';
 import 'music_player_prefs.dart';
 import 'music_player_ui.dart';
@@ -263,83 +264,21 @@ class _ExpressiveMusicPlayerState extends State<ExpressiveMusicPlayer> {
     );
   }
 
-  void _openArtist(String artist) {
-    final same = _player.queue
-        .asMap()
-        .entries
-        .where(
-          (e) =>
-              (e.value.artist.isNotEmpty ? e.value.artist : e.value.subtitle) ==
-              artist,
-        )
-        .toList();
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                artist.isEmpty ? 'Unknown artist' : artist,
-                style: AppText.title,
-              ),
-              const SizedBox(height: 8),
-              if (same.isNotEmpty)
-                Flexible(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 260),
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: [
-                        for (final e in same)
-                          ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            leading: ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: MusicArtwork(
-                                url: e.value.thumbnail,
-                                size: 40,
-                              ),
-                            ),
-                            title: Text(
-                              e.value.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            onTap: () {
-                              Navigator.of(ctx).pop();
-                              unawaited(_player.jumpTo(e.key));
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    unawaited(_player.startRadioFromCurrent());
-                  },
-                  icon: const Icon(Icons.radio_rounded),
-                  label: const Text('Start radio from this song'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+  Future<void> _openArtist(String artist) async {
+    final track = _player.current;
+    if (track != null &&
+        (track.artist == artist || (track.artist.isEmpty && track.subtitle == artist))) {
+      await openArtistForTrack(context, track);
+      return;
+    }
+    final name = artist.trim().isEmpty ? 'Artist' : artist.trim();
+    final id = await MusicHub.instance.api.findArtistId(name) ?? '';
+    if (!mounted) return;
+    openArtistPage(
+      context,
+      name: name,
+      browseId: id,
+      thumbnail: track?.thumbnail ?? '',
     );
   }
 
@@ -428,7 +367,12 @@ class _ExpressiveMusicPlayerState extends State<ExpressiveMusicPlayer> {
                         return GestureDetector(
                           behavior: HitTestBehavior.translucent,
                           onVerticalDragEnd: (d) {
-                            if ((d.primaryVelocity ?? 0) < -320) _openQueue();
+                            final v = d.primaryVelocity ?? 0;
+                            if (v < -320) {
+                              _openQueue();
+                            } else if (v > 320) {
+                              Navigator.of(context).maybePop();
+                            }
                           },
                           child: Column(
                             children: [
@@ -518,7 +462,7 @@ class _ExpressiveMusicPlayerState extends State<ExpressiveMusicPlayer> {
 
   Widget _topBar() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 4, 0),
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
       child: Row(
         children: [
           IconButton(
@@ -687,10 +631,20 @@ class _ExpressiveMusicPlayerState extends State<ExpressiveMusicPlayer> {
                 color: AppColors.accent.withValues(alpha: 0.4),
               ),
             ),
-            child: SelectableText(
-              player.error!,
-              textAlign: TextAlign.center,
-              style: AppText.caption.copyWith(color: AppColors.accent),
+            child: Column(
+              children: [
+                SelectableText(
+                  player.error!,
+                  textAlign: TextAlign.center,
+                  style: AppText.caption.copyWith(color: AppColors.accent),
+                ),
+                if (player.playbackState == MusicPlaybackState.failed)
+                  TextButton.icon(
+                    onPressed: player.retry,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Retry'),
+                  ),
+              ],
             ),
           ),
         ],
@@ -835,6 +789,16 @@ class _ExpressiveMusicPlayerState extends State<ExpressiveMusicPlayer> {
               tooltip: 'Queue',
               onPressed: _openQueue,
               icon: const Icon(Icons.queue_music_rounded, color: Colors.white),
+            ),
+            IconButton(
+              tooltip: 'Song details',
+              onPressed: () => openSongDetails(context, track),
+              icon: const Icon(Icons.info_outline_rounded, color: Colors.white),
+            ),
+            IconButton(
+              tooltip: 'Stop playback',
+              onPressed: player.stop,
+              icon: const Icon(Icons.stop_circle_outlined, color: Colors.white),
             ),
           ],
         ),

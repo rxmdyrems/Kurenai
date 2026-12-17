@@ -978,7 +978,7 @@ class _WatchAppState extends State<WatchApp> with WidgetsBindingObserver {
     } else if (state.status == AuthStatus.unauthenticated) {
       if (sl.isRegistered<NotifySync>()) await sl<NotifySync>().forgetUser();
       await sl<ViewerProfileStore>().loadForUser();
-      await sl<MyListStore>().clearLocal();
+      // My List is local-first: keep it on the device after sign-out.
       await sl<WatchHistory>().clearLocal();
       await sl<ReadHistory>().clearLocal();
     }

@@ -43,6 +43,8 @@ class MusicStore extends ChangeNotifier {
 
   final List<MusicTrack> liked = [];
   final List<MusicTrack> history = [];
+  final List<MusicTrack> library = [];
+  final List<MusicTrack> speedDial = [];
   final List<MusicPlaylist> playlists = [];
   bool _loaded = false;
 
@@ -64,6 +66,14 @@ class MusicStore extends ChangeNotifier {
           for (final t in (m['history'] as List? ?? const []))
             if (t is Map) MusicTrack.fromMap(t),
         ]);
+        library.addAll([
+          for (final t in (m['library'] as List? ?? const []))
+            if (t is Map) MusicTrack.fromMap(t),
+        ]);
+        speedDial.addAll([
+          for (final t in (m['speedDial'] as List? ?? const []))
+            if (t is Map) MusicTrack.fromMap(t),
+        ]);
         playlists.addAll([
           for (final p in (m['playlists'] as List? ?? const []))
             if (p is Map) MusicPlaylist.fromMap(p),
@@ -83,6 +93,8 @@ class MusicStore extends ChangeNotifier {
         jsonEncode({
           'liked': [for (final t in liked) t.toMap()],
           'history': [for (final t in history) t.toMap()],
+          'library': [for (final t in library) t.toMap()],
+          'speedDial': [for (final t in speedDial) t.toMap()],
           'playlists': [for (final p in playlists) p.toMap()],
         }),
       );
@@ -100,6 +112,54 @@ class MusicStore extends ChangeNotifier {
       liked.removeAt(i);
     } else {
       liked.insert(0, t);
+    }
+    notifyListeners();
+    await _save();
+  }
+
+  bool inLibrary(MusicTrack t) =>
+      library.any((e) => keyOf(e) == keyOf(t));
+
+  Future<void> addToLibrary(MusicTrack t) async {
+    await ensureLoaded();
+    if (!library.any((e) => keyOf(e) == keyOf(t))) {
+      library.insert(0, t);
+      notifyListeners();
+      await _save();
+    }
+  }
+
+  Future<void> removeFromLibrary(MusicTrack t) async {
+    await ensureLoaded();
+    library.removeWhere((e) => keyOf(e) == keyOf(t));
+    notifyListeners();
+    await _save();
+  }
+
+  bool isPinnedToSpeedDial(MusicTrack t) =>
+      speedDial.any((e) => keyOf(e) == keyOf(t));
+
+  Future<void> toggleSpeedDial(MusicTrack t) async {
+    await ensureLoaded();
+    final i = speedDial.indexWhere((e) => keyOf(e) == keyOf(t));
+    if (i >= 0) {
+      speedDial.removeAt(i);
+    } else {
+      speedDial.insert(0, t);
+    }
+    notifyListeners();
+    await _save();
+  }
+
+  Future<void> editTrack(MusicTrack oldTrack, MusicTrack newTrack) async {
+    await ensureLoaded();
+    for (final list in [liked, history, library, speedDial]) {
+      final i = list.indexWhere((e) => keyOf(e) == keyOf(oldTrack));
+      if (i >= 0) list[i] = newTrack;
+    }
+    for (final p in playlists) {
+      final i = p.tracks.indexWhere((e) => keyOf(e) == keyOf(oldTrack));
+      if (i >= 0) p.tracks[i] = newTrack;
     }
     notifyListeners();
     await _save();

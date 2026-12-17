@@ -54,7 +54,8 @@ class PlayerCache {
   PlayerCache({this.ttl = const Duration(minutes: 20)});
 
   final Duration ttl;
-  final Map<String, ({String url, DateTime at})> _urls = {};
+  final Map<String, ({String url, Map<String, String> headers, DateTime at})>
+      _urls = {};
 
   String? url(String videoId) {
     final hit = _urls[videoId];
@@ -66,9 +67,23 @@ class PlayerCache {
     return hit.url;
   }
 
-  void putUrl(String videoId, String url) {
+  Map<String, String>? headers(String videoId) {
+    final hit = _urls[videoId];
+    if (hit == null) return null;
+    if (DateTime.now().difference(hit.at) > ttl) {
+      _urls.remove(videoId);
+      return null;
+    }
+    return hit.headers;
+  }
+
+  void putUrl(String videoId, String url, {Map<String, String>? headers}) {
     if (videoId.isEmpty || url.isEmpty) return;
-    _urls[videoId] = (url: url, at: DateTime.now());
+    _urls[videoId] = (
+      url: url,
+      headers: headers ?? const {},
+      at: DateTime.now(),
+    );
   }
 
   void clear() => _urls.clear();
@@ -155,8 +170,9 @@ class DownloadCache extends ChangeNotifier {
   /// Returns true when the file is saved.
   Future<bool> download(
     MusicTrack track,
-    Future<String?> Function(String videoId) resolveUrl,
-  ) async {
+    Future<String?> Function(String videoId) resolveUrl, {
+    Map<String, String> Function()? resolveHeaders,
+  }) async {
     final id = track.videoId;
     if (id.isEmpty || track.isLocal) return false;
     await ensureLoaded();
@@ -184,7 +200,12 @@ class DownloadCache extends ChangeNotifier {
         temp.path,
         cancelToken: cancel,
         options: Options(
-          headers: YtMusicApi.streamHeaders,
+          headers: {
+            ...YtMusicApi.streamHeaders,
+            ...?resolveHeaders?.call(),
+          },
+          followRedirects: true,
+          maxRedirects: 5,
           sendTimeout: const Duration(seconds: 15),
           receiveTimeout: const Duration(minutes: 10),
         ),

@@ -6,10 +6,23 @@ import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
 import '../player/engine/z_player.dart';
-import '../player/engine/z_player_factory.dart';
+import '../player/engine/exo_audio_player.dart';
 import 'music_downloads.dart';
 import 'queue.dart';
 import 'ytmusic_api.dart';
+
+/// Distinct playback states shared by the mini-player and the full player.
+/// [dismissed] means the mini-player bar was closed on purpose; audio may
+/// still be playing and the bar stays hidden until a new playback action.
+enum MusicPlaybackState {
+  idle,
+  loading,
+  playing,
+  paused,
+  failed,
+  stopped,
+  dismissed,
+}
 
 /// Owns the one music player: the queue, the current track and the transport.
 ///
@@ -29,7 +42,7 @@ class MusicPlayerController extends ChangeNotifier {
   final YtMusicApi _api;
   final DownloadCache downloads;
   final PlayerCache _streamCache;
-  late final ZPlayer _player = createZPlayer(audioOnly: true);
+  late final ZPlayer _player = ExoAudioPlayer();
   final List<StreamSubscription<dynamic>> _subs = [];
 
   static const String boxName = 'music_player_state';
@@ -42,9 +55,26 @@ class MusicPlayerController extends ChangeNotifier {
   Duration position = Duration.zero;
   Duration duration = Duration.zero;
   String? error;
+  MusicPlaybackState playbackState = MusicPlaybackState.idle;
 
   /// True while the radio is fetching the next page from InnerTube.
   bool extendingRadio = false;
+
+  /// True when the user closed the mini-player. Audio keeps playing; the next
+  /// track or explicit play resets it so the bar can come back.
+  bool miniPlayerDismissed = false;
+
+  void dismissMiniPlayer() {
+    // Hides the bar only. Audio keeps playing; the state stays dismissed
+    // until the user starts a new track or asks to play again.
+    miniPlayerDismissed = true;
+    if (playbackState == MusicPlaybackState.playing ||
+        playbackState == MusicPlaybackState.paused ||
+        playbackState == MusicPlaybackState.loading) {
+      playbackState = MusicPlaybackState.dismissed;
+    }
+    notifyListeners();
+  }
 
   /// Set by the listen-together room: called on every user-driven transport
   /// action so the host can broadcast it. Remote-applied changes do not fire.
@@ -69,8 +99,11 @@ class MusicPlayerController extends ChangeNotifier {
   bool _applyingRemote = false;
   bool _disposed = false;
   bool _engineStarted = false;
+  bool _retryingStream = false;
   String _openedKey = '';
   bool _restored = false;
+  final Map<String, int> _retryCounts = {};
+  static const int _maxAutoRetries = 1;
 
   List<MusicTrack> get queue => _queue.items;
 
@@ -97,6 +130,15 @@ class MusicPlayerController extends ChangeNotifier {
         _player.stream.playing.listen((v) {
           if (_disposed) return;
           playing = v;
+          if (!miniPlayerDismissed &&
+              playbackState != MusicPlaybackState.failed &&
+              playbackState != MusicPlaybackState.stopped) {
+            if (v) {
+              playbackState = MusicPlaybackState.playing;
+            } else if (playbackState == MusicPlaybackState.playing) {
+              playbackState = MusicPlaybackState.paused;
+            }
+          }
           notifyListeners();
         }),
       )
@@ -125,11 +167,22 @@ class MusicPlayerController extends ChangeNotifier {
           if (_disposed || message.isEmpty) return;
           error = message;
           loading = false;
-          // The mpv engine is no longer on this track. Clearing the opened
-          // key makes the next Play resolve a fresh stream URL instead of
-          // calling play() on the failed one.
+          playing = false;
+          playbackState = MusicPlaybackState.failed;
+          // The engine is no longer on this track. Clearing the opened key
+          // makes the next Play resolve a fresh stream URL instead of calling
+          // play() on the failed one.
           _openedKey = '';
           notifyListeners();
+          final track = current;
+          if (track != null &&
+              !track.isLocal &&
+              !_retryingStream &&
+              _isExpiredStreamError(message) &&
+              (_retryCounts[track.key] ?? 0) < _maxAutoRetries) {
+            _retryCounts[track.key] = (_retryCounts[track.key] ?? 0) + 1;
+            unawaited(_retryWithFreshStream(track.key));
+          }
         }),
       );
   }
@@ -215,6 +268,7 @@ class MusicPlayerController extends ChangeNotifier {
     if (tracks.isEmpty) return;
     _queue = ListQueue(List<MusicTrack>.of(tracks));
     index = startAt.clamp(0, queue.length - 1);
+    _retryCounts.remove(current?.key);
     await _openCurrent();
     _userAction();
   }
@@ -317,12 +371,18 @@ class MusicPlayerController extends ChangeNotifier {
     _userAction();
   }
 
-  Future<void> _openCurrent({Duration? startAt}) async {
+  Future<void> _openCurrent({Duration? startAt, bool isRetry = false}) async {
     final track = current;
     if (track == null) return;
     _init();
     _engineStarted = true;
     loading = true;
+    playing = false;
+    if (!isRetry) {
+      miniPlayerDismissed = false;
+      _retryCounts.remove(track.key);
+    }
+    playbackState = MusicPlaybackState.loading;
     error = null;
     position = startAt ?? Duration.zero;
     duration = track.duration;
@@ -341,19 +401,39 @@ class MusicPlayerController extends ChangeNotifier {
         if (local != null) {
           uri = Uri.file(local).toString();
         } else {
-          uri =
-              _streamCache.url(track.videoId) ??
-              await _api.audioUrl(track.videoId);
-          if (uri != null && uri.isNotEmpty) {
-            _streamCache.putUrl(track.videoId, uri);
+          final cachedUrl = _streamCache.url(track.videoId);
+          final cachedHeaders = _streamCache.headers(track.videoId);
+          if (cachedUrl != null) {
+            uri = cachedUrl;
+            // Restore the headers that match this cached URL.
+            if (cachedHeaders != null && cachedHeaders.isNotEmpty) {
+              _api.lastStreamHeaders = cachedHeaders;
+            }
           } else {
+            uri = await _api.audioUrl(track.videoId);
+            if (uri != null && uri.isNotEmpty) {
+              _streamCache.putUrl(
+                track.videoId,
+                uri,
+                headers: Map<String, String>.from(_api.lastStreamHeaders),
+              );
+            }
+          }
+          if (uri == null || uri.isEmpty) {
             uri = null;
           }
         }
         isRemote = true;
       }
       if (uri == null || uri.isEmpty) {
+        // Do not leave the previous track's audio running behind a failed
+        // track: stop the engine, then report the failure.
+        try {
+          await _player.stop();
+        } catch (_) {}
         loading = false;
+        playing = false;
+        playbackState = MusicPlaybackState.failed;
         final why = _api.lastStreamError;
         error = why.isNotEmpty
             ? why
@@ -367,7 +447,9 @@ class MusicPlayerController extends ChangeNotifier {
           // YouTube media URLs only play with browser-like headers from a
           // YouTube origin; local files ignore this.
           httpHeaders: isRemote && !uri.startsWith('file:')
-              ? YtMusicApi.streamHeaders
+              ? (_api.lastStreamHeaders.isEmpty
+                  ? null
+                  : Map<String, String>.from(_api.lastStreamHeaders))
               : null,
         ),
         play: true,
@@ -377,22 +459,71 @@ class MusicPlayerController extends ChangeNotifier {
         await _player.seek(startAt);
       }
       loading = false;
+      // Mark playing now instead of waiting for the first engine event.
+      playing = true;
+      playbackState = miniPlayerDismissed
+          ? MusicPlaybackState.dismissed
+          : MusicPlaybackState.playing;
       notifyListeners();
       onTrackStarted?.call(track);
     } catch (e) {
       loading = false;
+      playing = false;
+      playbackState = MusicPlaybackState.failed;
       error = 'Could not play this track: $e';
       notifyListeners();
     }
+  }
+
+  /// HTTP 403 / 410 / expired-URL errors mean the resolved googlevideo link
+  /// went stale. Resolve a fresh one once instead of leaving the track dead.
+  static bool _isExpiredStreamError(String message) {
+    final lower = message.toLowerCase();
+    return lower.contains('403') ||
+        lower.contains('410') ||
+        lower.contains('401') ||
+        lower.contains('expired') ||
+        lower.contains('forbidden');
+  }
+
+  Future<void> _retryWithFreshStream(String key) async {
+    _retryingStream = true;
+    _streamCache.clear();
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (_disposed || current?.key != key) return;
+      error = null;
+      await _openCurrent(
+        startAt: position > Duration.zero ? position : null,
+        isRetry: true,
+      );
+    } finally {
+      _retryingStream = false;
+    }
+  }
+
+  /// Explicit user retry after a failure: resolve a fresh stream once.
+  Future<void> retry() async {
+    final track = current;
+    if (track == null) return;
+    _retryCounts.remove(track.key);
+    miniPlayerDismissed = false;
+    await _openCurrent(startAt: position > Duration.zero ? position : null);
+    _userAction();
   }
 
   /// Resume the current track (opens it if the engine is not on it yet).
   Future<void> resume() async {
     final track = current;
     if (track == null) return;
-    if (_openedKey == track.key && _engineStarted) {
+    miniPlayerDismissed = false;
+    if (_openedKey == track.key &&
+        _engineStarted &&
+        playbackState != MusicPlaybackState.failed &&
+        playbackState != MusicPlaybackState.stopped) {
       await _player.play();
     } else {
+      _retryCounts.remove(track.key);
       await _openCurrent(startAt: position > Duration.zero ? position : null);
     }
     _userAction();
@@ -439,6 +570,7 @@ class MusicPlayerController extends ChangeNotifier {
     } else {
       index++;
     }
+    _retryCounts.remove(current?.key);
     await _openCurrent();
     if (!auto) _userAction();
   }
@@ -477,6 +609,7 @@ class MusicPlayerController extends ChangeNotifier {
   Future<void> jumpTo(int i) async {
     if (i < 0 || i >= queue.length || i == index) return;
     index = i;
+    _retryCounts.remove(current?.key);
     await _openCurrent();
     _userAction();
   }
@@ -508,6 +641,7 @@ class MusicPlayerController extends ChangeNotifier {
       return;
     }
     index = index <= 0 ? queue.length - 1 : index - 1;
+    _retryCounts.remove(current?.key);
     await _openCurrent();
     _userAction();
   }
@@ -525,8 +659,11 @@ class MusicPlayerController extends ChangeNotifier {
   Future<void> stop() async {
     await _player.stop();
     playing = false;
+    loading = false;
+    error = null;
     position = Duration.zero;
     _openedKey = '';
+    playbackState = MusicPlaybackState.stopped;
     notifyListeners();
   }
 

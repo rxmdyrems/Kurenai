@@ -15,6 +15,7 @@ import '../../core/playback/list_status_store.dart';
 import '../../core/playback/my_list.dart';
 import '../../core/playback/source_health_store.dart';
 import '../../core/playback/watch_history.dart';
+import '../../core/profiles/profile_scope.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/profiles/viewer_profile_avatar.dart';
 import '../../core/provider/cloudstream_provider.dart';
@@ -24,6 +25,8 @@ import '../../core/theme/app_text.dart';
 import '../auth/auth_cubit.dart';
 import '../settings/settings_route.dart';
 import '../settings/settings_screen.dart';
+import '../home/my_list_screen.dart';
+import '../history/history_screen.dart';
 import 'viewer_profile_editor_screen.dart';
 import 'viewer_profiles_screen.dart';
 
@@ -111,55 +114,90 @@ class ViewerProfileHomeScreen extends StatelessWidget {
     MyListStore? myList,
     ListStatusStore? statuses,
   }) {
+    // Every store lookup is guarded: a broken or not-yet-ready extension box
+    // must never take the whole profile page down to an error screen.
     final out = <Listenable>[_profiles.revision];
-    if (myList != null) out.add(myList.revision);
-    if (statuses != null) out.add(statuses.revision);
-    if (sl.isRegistered<WatchHistory>() &&
-        Hive.isBoxOpen(WatchHistory.boxName)) {
-      out.add(Hive.box(WatchHistory.boxName).listenable());
+    try {
+      if (myList != null) out.add(myList.revision);
+      if (statuses != null) out.add(statuses.revision);
+      if (sl.isRegistered<WatchHistory>() &&
+          Hive.isBoxOpen(WatchHistory.boxName)) {
+        out.add(Hive.box(WatchHistory.boxName).listenable());
+      }
+      if (sl.isRegistered<SourceHealthStore>()) out.add(sl<SourceHealthStore>());
+      if (sl.isRegistered<CloudStreamManager>()) {
+        out.add(sl<CloudStreamManager>());
+      }
+      if (sl.isRegistered<AniyomiManager>()) out.add(sl<AniyomiManager>());
+      if (sl.isRegistered<MihonManager>()) out.add(sl<MihonManager>());
+      if (sl.isRegistered<MangayomiManager>()) {
+        out.add(sl<MangayomiManager>());
+      }
+    } catch (_) {
+      // Keep whatever listenables were valid; profile still renders.
     }
-    if (sl.isRegistered<SourceHealthStore>()) out.add(sl<SourceHealthStore>());
-    if (sl.isRegistered<CloudStreamManager>()) {
-      out.add(sl<CloudStreamManager>());
-    }
-    if (sl.isRegistered<AniyomiManager>()) out.add(sl<AniyomiManager>());
-    if (sl.isRegistered<MihonManager>()) out.add(sl<MihonManager>());
-    if (sl.isRegistered<MangayomiManager>()) out.add(sl<MangayomiManager>());
     return out;
   }
 
   /// Ids of every source the active profile has installed, for health lookup.
   Set<String> _installedSourceIds() {
     final ids = <String>{};
+    void add(Iterable<String> Function() read) {
+      try {
+        ids.addAll(read());
+      } catch (_) {
+        // One bad extension store must not hide the rest of the profile.
+      }
+    }
+
     if (sl.isRegistered<ProviderManager>()) {
-      ids.addAll(sl<ProviderManager>().installedIds);
+      add(() => sl<ProviderManager>().installedIds);
     }
     if (sl.isRegistered<CloudStreamManager>()) {
-      ids.addAll(sl<CloudStreamManager>().all.map((p) => p.sourceId));
+      add(() => sl<CloudStreamManager>().all.map((p) => p.sourceId));
     }
     if (sl.isRegistered<AniyomiManager>()) {
-      ids.addAll(sl<AniyomiManager>().allInstalled.map((p) => p.sourceId));
+      add(() => sl<AniyomiManager>().allInstalled.map((p) => p.sourceId));
     }
     if (sl.isRegistered<MihonManager>()) {
-      ids.addAll(sl<MihonManager>().all.map((p) => p.sourceId));
+      add(() => sl<MihonManager>().all.map((p) => p.sourceId));
     }
     if (sl.isRegistered<LnReaderManager>()) {
       // Reading the stored metadata is cheap and does not build the runtime.
-      ids.addAll(sl<LnReaderManager>().installedSources.map((s) => s.id));
+      add(() => sl<LnReaderManager>().installedSources.map((s) => s.id));
     }
     if (sl.isRegistered<MangayomiManager>()) {
-      ids.addAll(sl<MangayomiManager>().installed.map((s) => s.source.key));
+      add(() => sl<MangayomiManager>().installed.map((s) => s.source.key));
     }
     return ids;
   }
 
   int _watchedMovies() {
-    if (!sl.isRegistered<WatchHistory>()) return 0;
-    final done = <String>{};
-    for (final e in sl<WatchHistory>().all()) {
-      if (e.finished) done.add('${e.sourceId}::${e.showId}');
+    if (!sl.isRegistered<WatchHistory>() ||
+        !Hive.isBoxOpen(WatchHistory.boxName)) {
+      return 0;
     }
-    return done.length;
+    // Read the box defensively instead of WatchHistory.all(): one malformed
+    // legacy row must not throw during build and blank the profile page.
+    try {
+      final box = Hive.box(WatchHistory.boxName);
+      final profileId = _profiles.activeId;
+      final done = <String>{};
+      for (final key in box.keys) {
+        if (!profileOwnsKey(key, profileId)) continue;
+        final raw = box.get(key);
+        if (raw is! Map) continue;
+        final m = Map<String, dynamic>.from(raw);
+        final pos = (m['positionMs'] as num?)?.toInt() ?? 0;
+        final dur = (m['durationMs'] as num?)?.toInt() ?? 0;
+        if (dur > 0 && pos >= dur * 0.92) {
+          done.add('${m['sourceId']}::${m['showId']}');
+        }
+      }
+      return done.length;
+    } catch (_) {
+      return 0;
+    }
   }
 
   @override
@@ -238,11 +276,13 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                             key: ValueKey(profile.id),
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                mainAxisSize: MainAxisSize.min,
+                              Stack(
+                                alignment: Alignment.center,
                                 children: [
-                                  Flexible(
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 40,
+                                    ),
                                     child: Text(
                                       profile.name,
                                       maxLines: 1,
@@ -251,23 +291,26 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                                       style: AppText.title,
                                     ),
                                   ),
-                                  const SizedBox(width: 4),
-                                  IconButton(
-                                    tooltip: 'Edit profile',
-                                    onPressed: () => openViewerProfileEditor(
-                                      context,
-                                      _profiles,
-                                      profile: profile,
-                                      onDelete: profile.isDefault
-                                          ? null
-                                          : (dialogContext) => _deleteProfile(
-                                              dialogContext,
-                                              profile,
-                                            ),
-                                    ),
-                                    icon: const Icon(
-                                      Icons.edit_outlined,
-                                      size: 20,
+                                  Positioned(
+                                    right: 0,
+                                    child: IconButton(
+                                      tooltip: 'Edit profile',
+                                      onPressed: () => openViewerProfileEditor(
+                                        context,
+                                        _profiles,
+                                        profile: profile,
+                                        onDelete: profile.isDefault
+                                            ? null
+                                            : (dialogContext) =>
+                                                _deleteProfile(
+                                                  dialogContext,
+                                                  profile,
+                                                ),
+                                      ),
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        size: 20,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -297,9 +340,10 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 26),
-                        _stats(saved.length, inProgress, completed),
+                        _stats(context, saved.length, inProgress, completed),
                         const SizedBox(height: 18),
                         _progressGrid(
+                          context,
                           watchedMovies: watched,
                           defaultExtensions: DefaultRepos.defaultExtensionCount,
                           installedExtensions: sourceIds.length,
@@ -484,23 +528,33 @@ class ViewerProfileHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _stats(int saved, int inProgress, int completed) => Row(
+  Widget _stats(BuildContext context, int saved, int inProgress, int completed) => Row(
     children: [
-      _stat('$saved', 'On My List'),
-      _stat('$inProgress', 'In progress'),
-      _stat('$completed', 'Completed'),
+      _stat(context, '$saved', 'My List', onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const MyListScreen()),
+      )),
+      _stat(context, '$inProgress', 'In progress', onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const MyListScreen()),
+      )),
+      _stat(context, '$completed', 'Completed', onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const MyListScreen()),
+      )),
     ],
   );
 
   /// The four progress counters asked for on the profile page.
-  Widget _progressGrid({
+  Widget _progressGrid(
+    BuildContext context, {
     required int watchedMovies,
     required int defaultExtensions,
     required int installedExtensions,
     required String extensionHealth,
   }) {
-    Widget cell(String value, String label, IconData icon) => Expanded(
-      child: Container(
+    Widget cell(String value, String label, IconData icon, {VoidCallback? onTap}) => Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -528,17 +582,19 @@ class ViewerProfileHomeScreen extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ),
+  );
     return Column(
       children: [
         Row(
           children: [
-            cell('$watchedMovies', 'Watched movies', Icons.movie_outlined),
+            cell('$watchedMovies', 'Watched movies', Icons.movie_outlined, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HistoryScreen(showBack: true)))),
             const SizedBox(width: 12),
             cell(
               extensionHealth,
               'Extension health',
               Icons.health_and_safety_outlined,
+              onTap: () => _openSettings(context),
             ),
           ],
         ),
@@ -549,12 +605,14 @@ class ViewerProfileHomeScreen extends StatelessWidget {
               '$installedExtensions',
               'Installed extensions',
               Icons.extension_outlined,
+              onTap: () => _openSettings(context),
             ),
             const SizedBox(width: 12),
             cell(
               '$defaultExtensions',
               'Default extensions',
               Icons.auto_awesome_motion_outlined,
+              onTap: () => _openSettings(context),
             ),
           ],
         ),
@@ -562,14 +620,17 @@ class ViewerProfileHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _stat(String value, String label) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(value, style: AppText.title),
-        const SizedBox(height: 3),
-        Text(label, style: AppText.caption),
-      ],
+  Widget _stat(BuildContext context, String value, String label, {VoidCallback? onTap}) => Expanded(
+    child: InkWell(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value, style: AppText.title),
+          const SizedBox(height: 3),
+          Text(label, style: AppText.caption),
+        ],
+      ),
     ),
   );
 }

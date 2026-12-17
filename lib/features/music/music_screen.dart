@@ -5,11 +5,15 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/ui/banner_style.dart';
+import '../../core/ui/featured_carousel.dart' show heroHeightFor;
 import '../../core/ui/music_banner_style.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/ui/content_row.dart';
+import '../home/home_banner_header.dart';
 import 'music_account_ui.dart';
 import 'music_hub.dart';
+import 'music_info_screens.dart';
 import 'music_player.dart';
 import 'music_player_ui.dart';
 import 'music_room.dart';
@@ -188,14 +192,27 @@ class _MusicScreenState extends State<MusicScreen> {
   }
 
   void _openCollection(MusicCollection collection) {
+    if (collection.isArtist) {
+      openArtistPage(
+        context,
+        name: collection.title,
+        browseId: collection.browseId,
+        thumbnail: collection.thumbnail,
+      );
+      return;
+    }
+    if (collection.isAlbum) {
+      openAlbumPage(
+        context,
+        title: collection.title,
+        browseId: collection.browseId,
+        thumbnail: collection.thumbnail,
+      );
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => MusicCollectionScreen(
-          api: _api,
-          player: _player,
-          room: _room,
-          collection: collection,
-        ),
+        builder: (_) => MusicBrowseCollectionScreen(collection: collection),
       ),
     );
   }
@@ -308,150 +325,19 @@ class _MusicScreenState extends State<MusicScreen> {
     }
   }
 
-  Widget _trackActionSheet(MusicTrack track) {
-    final store = _store;
-    final liked = store.isLiked(track);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.textTertiary.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: MusicArtwork(url: track.thumbnail, size: 46),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        track.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.body.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (track.subtitle.isNotEmpty)
-                        Text(
-                          track.subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.caption.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            ListTile(
-              leading: Icon(
-                liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                color: liked ? AppColors.accent : null,
-              ),
-              title: Text(liked ? 'Remove from Liked songs' : 'Like'),
-              onTap: () {
-                store.toggleLiked(track);
-                Navigator.of(context).pop();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.queue_music_rounded),
-              title: const Text('Add to queue'),
-              onTap: () {
-                _player.enqueue([track]);
-                Navigator.of(context).pop();
-                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                  const SnackBar(content: Text('Added to queue')),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.playlist_play_rounded),
-              title: const Text('Play next'),
-              onTap: () {
-                _player.playNext(track);
-                Navigator.of(context).pop();
-                ScaffoldMessenger.maybeOf(
-                  context,
-                )?.showSnackBar(const SnackBar(content: Text('Plays next')));
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.radio_rounded),
-              title: const Text('Start radio'),
-              onTap: () {
-                Navigator.of(context).pop();
-                unawaited(_player.startRadio(track));
-              },
-            ),
-            _downloadTile(track),
-            ListTile(
-              leading: const Icon(Icons.playlist_add_rounded),
-              title: const Text('Add to playlist'),
-              onTap: () async {
-                Navigator.of(context).pop();
-                await showMusicPlaylistPicker(context, track);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.lyrics_outlined),
-              title: const Text('Lyrics'),
-              onTap: () {
-                Navigator.of(context).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        MusicLyricsScreen(player: _player, api: _api),
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _showTrackActions(MusicTrack track) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _trackActionSheet(track),
-    );
+    unawaited(showMusicTrackActions(context, track));
   }
 
-  Widget _roomButton() => IconButton(
+  Widget _roomButton({bool edgeBanner = false}) => IconButton(
     tooltip: 'Listen together',
+    style: _headerButtonStyle(edgeBanner),
     onPressed: _openRoom,
     icon: Icon(
       _room.inRoom ? Icons.groups_rounded : Icons.groups_outlined,
-      color: _room.inRoom ? AppColors.accent : null,
+      color: _room.inRoom
+          ? AppColors.accent
+          : (edgeBanner ? Colors.white : AppColors.textSecondary),
     ),
   );
 
@@ -511,22 +397,38 @@ class _MusicScreenState extends State<MusicScreen> {
     );
   }
 
-  Widget _accountButton() => AnimatedBuilder(
+  ButtonStyle? _headerButtonStyle(bool edgeBanner) => edgeBanner
+      ? IconButton.styleFrom(
+          backgroundColor: Colors.black.withValues(alpha: 0.5),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+          shape: const CircleBorder(),
+        )
+      : null;
+
+  Widget _accountButton({bool edgeBanner = false}) => AnimatedBuilder(
     animation: _hub.auth,
-    builder: (context, _) => IconButton(
-      tooltip: 'Music account',
-      onPressed: () => openMusicAccountSheet(context),
-      icon: Icon(
-        _hub.auth.signedIn
-            ? Icons.account_circle_rounded
-            : Icons.account_circle_outlined,
-        color: _hub.auth.signedIn ? AppColors.accent : null,
-      ),
-    ),
+    builder: (context, _) {
+      final signedIn = _hub.auth.signedIn;
+      return IconButton(
+        tooltip: 'Music account',
+        style: _headerButtonStyle(edgeBanner),
+        onPressed: () => openMusicAccountSheet(context),
+        icon: Icon(
+          signedIn
+              ? Icons.account_circle_rounded
+              : Icons.account_circle_outlined,
+          color: signedIn
+              ? AppColors.accent
+              : (edgeBanner ? Colors.white : AppColors.textSecondary),
+        ),
+      );
+    },
   );
 
-  Widget _moreButton() => PopupMenuButton<String>(
+  Widget _moreButton({bool edgeBanner = false}) => PopupMenuButton<String>(
     tooltip: 'More',
+    style: _headerButtonStyle(edgeBanner),
+    iconColor: edgeBanner ? Colors.white : AppColors.textSecondary,
     onSelected: (v) {
       if (v == 'local') _pickLocalFiles();
       if (v == 'refresh') _loadHome();
@@ -547,24 +449,39 @@ class _MusicScreenState extends State<MusicScreen> {
     ],
   );
 
-  /// Same floating brand header as the other Home pages: wordmark on the
-  /// left, actions on the right, drawn over the banner.
-  Widget _embeddedHeader() {
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
-        child: Row(
-          children: [
-            Image.asset(
+  /// Same floating brand header as Anime / Movie / Manga Home: the 36 dp
+  /// logo mark over an edge banner (wordmark over card/panels), actions in
+  /// matching circular buttons on the right.
+  Widget _embeddedHeader({required bool edgeBanner}) {
+    final brand = edgeBanner
+        ? Padding(
+            padding: const EdgeInsets.all(6),
+            child: Image.asset(
+              'assets/icon/logo_mark.png',
+              width: 36,
+              height: 36,
+              fit: BoxFit.contain,
+            ),
+          )
+        : Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Image.asset(
               'assets/icon/wordmark.png',
               height: 22,
               fit: BoxFit.contain,
             ),
+          );
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Row(
+          children: [
+            brand,
             const Spacer(),
-            _accountButton(),
-            _roomButton(),
-            _moreButton(),
+            _accountButton(edgeBanner: edgeBanner),
+            _roomButton(edgeBanner: edgeBanner),
+            _moreButton(edgeBanner: edgeBanner),
           ],
         ),
       ),
@@ -594,6 +511,53 @@ class _MusicScreenState extends State<MusicScreen> {
       ],
       const SizedBox(height: 14),
       _quickAccess(),
+      AnimatedBuilder(
+        animation: _store,
+        builder: (context, _) {
+          if (_store.speedDial.isEmpty) return const SizedBox.shrink();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 18),
+              _sectionLabel('Speed Dial'),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 92,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _store.speedDial.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (context, i) {
+                    final t = _store.speedDial[i];
+                    return GestureDetector(
+                      onTap: () => _player.playQueue(_store.speedDial, startAt: i),
+                      onLongPress: () => showMusicTrackActions(context, t),
+                      child: SizedBox(
+                        width: 76,
+                        child: Column(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: MusicArtwork(url: t.thumbnail, size: 64),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              t.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.caption,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
       const SizedBox(height: 18),
       _moodChips(),
       if (_store.playlists.isNotEmpty) ...[
@@ -628,31 +592,33 @@ class _MusicScreenState extends State<MusicScreen> {
         ? 28 + MediaQuery.paddingOf(context).bottom
         : 28.0;
     if (widget.embedded) {
-      // Music on Home uses the same layout as the other Home modes: a
-      // full-bleed hero banner under a floating brand header, then rows.
+      // Music on Home uses the exact HomeBannerHeader geometry and brand
+      // header as Anime / Movie / Manga Home, then the music rows below.
       return ColoredBox(
         color: AppColors.bg,
-        child: Stack(
-          children: [
-            RefreshIndicator(
-              color: AppColors.accent,
-              onRefresh: _loadHome,
-              child: ListView(
-                padding: EdgeInsets.only(bottom: bottomPad),
-                children: [
-                  _banner(hero: true),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: _contentSlivers(results: results),
-                    ),
-                  ),
-                ],
+        child: RefreshIndicator(
+          color: AppColors.accent,
+          onRefresh: _loadHome,
+          child: ListView(
+            padding: EdgeInsets.only(bottom: bottomPad),
+            children: [
+              HomeBannerHeader(
+                bannerStyle: BannerStyle.current,
+                hasHero: true,
+                bannerBuilder: (bannerId) =>
+                    _banner(hero: true, bannerId: bannerId),
+                headerBuilder: (edgeBanner) =>
+                    _embeddedHeader(edgeBanner: edgeBanner),
               ),
-            ),
-            Positioned(top: 0, left: 0, right: 0, child: _embeddedHeader()),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _contentSlivers(results: results),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -754,9 +720,11 @@ class _MusicScreenState extends State<MusicScreen> {
     );
   }
 
-  /// The music banner. Shape follows [MusicBannerStyle] (Settings →
-  /// Icon, splash & banner); the art is the first home shelf item / cover.
-  Widget _banner({bool hero = false}) {
+  /// The music banner. On Home ([bannerId] from [BannerStyle]) it follows the
+  /// same edge / card / panels shapes as the other Home modes; on the pushed
+  /// Music page it keeps using [MusicBannerStyle]. The art is the first home
+  /// shelf item / cover.
+  Widget _banner({bool hero = false, String? bannerId}) {
     MusicCollection? featured;
     MusicTrack? firstTrack;
     for (final shelf in _home) {
@@ -772,41 +740,44 @@ class _MusicScreenState extends State<MusicScreen> {
     final subtitle = firstTrack == null
         ? 'Mixes, playlists and music for you'
         : '${firstTrack.title}${firstTrack.subtitle.isEmpty ? '' : ' • ${firstTrack.subtitle}'}';
+    Widget buildFor(String id) => InkWell(
+      onTap: _openPlayer,
+      borderRadius: BorderRadius.circular(hero ? 0 : 18),
+      child: switch (id) {
+        MusicBannerStyle.cardId => Container(
+          margin: hero
+              ? const EdgeInsets.fromLTRB(16, 0, 16, 0)
+              : const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.hairline, width: 0.5),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: _bannerBody(art, subtitle, hero: hero),
+        ),
+        MusicBannerStyle.panelsId => ClipRRect(
+          borderRadius: BorderRadius.circular(hero ? 0 : 18),
+          child: _bannerPanels(art, subtitle, hero: hero),
+        ),
+        _ => ClipRRect(
+          borderRadius: BorderRadius.circular(hero ? 0 : 18),
+          child: _bannerBody(art, subtitle, hero: hero),
+        ),
+      },
+    );
+    if (bannerId != null) return buildFor(bannerId);
     return ValueListenableBuilder<String>(
       valueListenable: MusicBannerStyle.current,
-      builder: (context, id, _) => InkWell(
-        onTap: _openPlayer,
-        borderRadius: BorderRadius.circular(hero ? 0 : 18),
-        child: switch (id) {
-          MusicBannerStyle.cardId => Container(
-            margin: hero
-                ? const EdgeInsets.fromLTRB(16, 0, 16, 0)
-                : const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.hairline, width: 0.5),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: _bannerBody(art, subtitle, hero: hero),
-          ),
-          MusicBannerStyle.panelsId => ClipRRect(
-            borderRadius: BorderRadius.circular(hero ? 0 : 18),
-            child: _bannerPanels(art, subtitle),
-          ),
-          _ => ClipRRect(
-            borderRadius: BorderRadius.circular(hero ? 0 : 18),
-            child: _bannerBody(art, subtitle, hero: hero),
-          ),
-        },
-      ),
+      builder: (context, id, _) => buildFor(id),
     );
   }
 
   Widget _bannerBody(String art, String subtitle, {bool hero = false}) {
     // Fixed height: this sits in a ListView, where StackFit.expand has no
-    // bounded height and would throw during layout.
+    // bounded height and would throw during layout. On Home use the same
+    // screen-relative hero height as Anime / Movie / Manga banners.
     return SizedBox(
-      height: hero ? 240 : 190,
+      height: hero ? heroHeightFor(context) : 190,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -868,7 +839,7 @@ class _MusicScreenState extends State<MusicScreen> {
     );
   }
 
-  Widget _bannerPanels(String art, String subtitle) {
+  Widget _bannerPanels(String art, String subtitle, {bool hero = false}) {
     final covers = <String>[];
     for (final shelf in _home) {
       for (final c in shelf.collections) {
@@ -879,7 +850,7 @@ class _MusicScreenState extends State<MusicScreen> {
     }
     if (art.isNotEmpty && covers.isEmpty) covers.add(art);
     return SizedBox(
-      height: 190,
+      height: hero ? heroHeightFor(context) : 190,
       child: Row(
         children: [
           Expanded(
@@ -1468,7 +1439,30 @@ class _TrackTile extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (track.subtitle.isNotEmpty)
+                  if (track.artist.isNotEmpty || track.album.isNotEmpty)
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (track.artist.isNotEmpty)
+                          _metaLink(
+                            track.artist,
+                            () => openArtistForTrack(context, track),
+                          ),
+                        if (track.artist.isNotEmpty && track.album.isNotEmpty)
+                          Text(
+                            ' • ',
+                            style: AppText.caption.copyWith(
+                              color: AppColors.textTertiary,
+                            ),
+                          ),
+                        if (track.album.isNotEmpty)
+                          _metaLink(
+                            track.album,
+                            () => openAlbumForTrack(context, track),
+                          ),
+                      ],
+                    )
+                  else if (track.subtitle.isNotEmpty)
                     Text(
                       track.subtitle,
                       maxLines: 1,
@@ -1554,163 +1548,7 @@ class _MusicTrackListScreenState extends State<MusicTrackListScreen> {
   }
 
   Future<void> _actions(BuildContext context, MusicTrack track) async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) => Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.textTertiary.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              ListTile(
-                leading: Icon(
-                  widget.store.isLiked(track)
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                ),
-                title: Text(
-                  widget.store.isLiked(track)
-                      ? 'Remove from Liked songs'
-                      : 'Like',
-                ),
-                onTap: () => Navigator.of(context).pop('like'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.queue_music_rounded),
-                title: const Text('Add to queue'),
-                onTap: () => Navigator.of(context).pop('queue'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.playlist_play_rounded),
-                title: const Text('Play next'),
-                onTap: () => Navigator.of(context).pop('next'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.radio_rounded),
-                title: const Text('Start radio'),
-                onTap: () => Navigator.of(context).pop('radio'),
-              ),
-              AnimatedBuilder(
-                animation: MusicHub.instance.downloads,
-                builder: (context, _) {
-                  final hub = MusicHub.instance;
-                  final id = track.videoId;
-                  if (id.isEmpty || track.isLocal) {
-                    return const SizedBox.shrink();
-                  }
-                  final downloading = hub.downloads.isDownloading(id);
-                  final done = hub.downloads.isDownloaded(id);
-                  final progress = hub.downloads.progressOf(id);
-                  return ListTile(
-                    leading: downloading
-                        ? SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              value: progress,
-                              strokeWidth: 2,
-                              color: AppColors.accent,
-                            ),
-                          )
-                        : Icon(
-                            done
-                                ? Icons.download_done_rounded
-                                : Icons.download_rounded,
-                            color: done ? AppColors.accent : null,
-                          ),
-                    title: Text(
-                      downloading
-                          ? 'Downloading… ${((progress ?? 0) * 100).round()}%'
-                          : (done ? 'Remove download' : 'Download for offline'),
-                    ),
-                    onTap: () => Navigator.of(context).pop(
-                      downloading
-                          ? 'cancel_dl'
-                          : (done ? 'delete_dl' : 'download'),
-                    ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.playlist_add_rounded),
-                title: const Text('Add to playlist'),
-                onTap: () => Navigator.of(context).pop('playlist'),
-              ),
-              if (widget.playlistId != null)
-                ListTile(
-                  leading: const Icon(Icons.remove_circle_outline_rounded),
-                  title: const Text('Remove from this playlist'),
-                  onTap: () => Navigator.of(context).pop('remove'),
-                ),
-              ListTile(
-                leading: const Icon(Icons.lyrics_outlined),
-                title: const Text('Lyrics'),
-                onTap: () => Navigator.of(context).pop('lyrics'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (picked == null || !context.mounted) return;
-    final hub = MusicHub.instance;
-    switch (picked) {
-      case 'like':
-        await widget.store.toggleLiked(track);
-      case 'queue':
-        widget.player.enqueue([track]);
-        ScaffoldMessenger.maybeOf(
-          context,
-        )?.showSnackBar(const SnackBar(content: Text('Added to queue')));
-      case 'next':
-        widget.player.playNext(track);
-        ScaffoldMessenger.maybeOf(
-          context,
-        )?.showSnackBar(const SnackBar(content: Text('Plays next')));
-      case 'radio':
-        unawaited(widget.player.startRadio(track));
-      case 'download':
-        final messenger = ScaffoldMessenger.maybeOf(context);
-        final ok = await hub.downloads.download(track, hub.api.audioUrl);
-        if (!ok) {
-          messenger?.showSnackBar(
-            const SnackBar(
-              content: Text('Download failed. Check your connection.'),
-            ),
-          );
-        }
-      case 'cancel_dl':
-        hub.downloads.cancel(track.videoId);
-      case 'delete_dl':
-        await hub.downloads.delete(track.videoId);
-      case 'playlist':
-        await showMusicPlaylistPicker(context, track);
-      case 'remove' when widget.playlistId != null:
-        await widget.store.removeFromPlaylist(widget.playlistId!, track);
-      case 'lyrics':
-        await Navigator.of(context).push<void>(
-          MaterialPageRoute<void>(
-            builder: (_) =>
-                MusicLyricsScreen(player: widget.player, api: hub.api),
-          ),
-        );
-    }
+    await showMusicTrackActions(context, track);
   }
 
   @override
@@ -1771,111 +1609,157 @@ class _MusicTrackListScreenState extends State<MusicTrackListScreen> {
 }
 
 /// Pick a playlist (or make a new one) to add [track] to.
-Future<void> showMusicPlaylistPicker(
-  BuildContext context,
-  MusicTrack track,
-) async {
-  final store = MusicHub.instance.store;
-  await store.ensureLoaded();
-  if (!context.mounted) return;
-  final picked = await showModalBottomSheet<String>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    builder: (_) => AnimatedBuilder(
-      animation: store,
-      builder: (context, _) => Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.textTertiary.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text('Add to playlist', style: AppText.title),
-              const SizedBox(height: 8),
-              ListTile(
-                leading: const Icon(Icons.playlist_add_rounded),
-                title: const Text('New playlist'),
-                onTap: () => Navigator.of(context).pop('__new__'),
-              ),
-              for (final p in store.playlists)
-                ListTile(
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: MusicArtwork(
-                      url: p.tracks.isEmpty ? '' : p.tracks.first.thumbnail,
-                      size: 40,
-                    ),
-                  ),
-                  title: Text(
-                    p.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text('${p.tracks.length} songs'),
-                  onTap: () => Navigator.of(context).pop(p.id),
-                ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-  if (picked == null || !context.mounted) return;
-  if (picked == '__new__') {
-    final name = await _askPlaylistName(context);
-    if (name == null || name.trim().isEmpty || !context.mounted) return;
-    final p = store.createPlaylist(name);
-    await store.addToPlaylist(p.id, track);
-  } else {
-    await store.addToPlaylist(picked, track);
-  }
-  if (context.mounted) {
-    ScaffoldMessenger.maybeOf(
-      context,
-    )?.showSnackBar(const SnackBar(content: Text('Added to playlist')));
-  }
+class MusicAsyncTrackListScreen extends StatefulWidget {
+  const MusicAsyncTrackListScreen({
+    super.key,
+    required this.title,
+    required this.loader,
+    this.subtitle = '',
+    this.thumbnail = '',
+  });
+
+  final String title;
+  final Future<List<MusicTrack>> Function() loader;
+  final String subtitle;
+  final String thumbnail;
+
+  @override
+  State<MusicAsyncTrackListScreen> createState() =>
+      _MusicAsyncTrackListScreenState();
 }
 
-Future<String?> _askPlaylistName(BuildContext context) {
-  final ctrl = TextEditingController();
-  return showDialog<String>(
-    context: context,
-    builder: (_) => AlertDialog(
-      title: const Text('New playlist'),
-      content: TextField(
-        controller: ctrl,
-        autofocus: true,
-        decoration: const InputDecoration(hintText: 'Playlist name'),
-        onSubmitted: (v) => Navigator.of(context).pop(v),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(ctrl.text),
-          child: const Text('Create'),
-        ),
-      ],
-    ),
-  );
+class _MusicAsyncTrackListScreenState extends State<MusicAsyncTrackListScreen> {
+  List<MusicTrack> _tracks = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final tracks = await widget.loader();
+      if (!mounted) return;
+      setState(() {
+        _tracks = tracks;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load songs. Check your connection.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final player = MusicHub.instance.player;
+    final store = MusicHub.instance.store;
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: settingsAppBar(widget.title, showBack: true),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+          : _error != null
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _error!,
+                    style: AppText.body.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton(onPressed: _load, child: const Text('Retry')),
+                ],
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+              children: [
+                if (widget.thumbnail.isNotEmpty || widget.subtitle.isNotEmpty) ...[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (widget.thumbnail.isNotEmpty)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: MusicArtwork(
+                            url: widget.thumbnail,
+                            size: 96,
+                          ),
+                        ),
+                      if (widget.thumbnail.isNotEmpty)
+                        const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(widget.title, style: AppText.title),
+                            if (widget.subtitle.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                widget.subtitle,
+                                style: AppText.caption.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  if (_tracks.isNotEmpty)
+                    FilledButton.icon(
+                      onPressed: () => player.playQueue(_tracks),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: const Text('Play all'),
+                    ),
+                  const SizedBox(height: 14),
+                ],
+                if (_tracks.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      'No songs here yet.',
+                      style: AppText.body.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  )
+                else
+                  for (var i = 0; i < _tracks.length; i++)
+                    _TrackTile(
+                      track: _tracks[i],
+                      store: store,
+                      playing:
+                          player.current?.key == _tracks[i].key &&
+                          player.playing,
+                      onTap: () => player.playQueue(_tracks, startAt: i),
+                      onLongPress: () =>
+                          showMusicTrackActions(context, _tracks[i]),
+                    ),
+              ],
+            ),
+    );
+  }
 }
 
 /// Album / playlist / artist page.
@@ -2045,67 +1929,11 @@ class _MusicCollectionScreenState extends State<MusicCollectionScreen> {
   }
 
   void _trackActions(BuildContext context, MusicTrack track) {
-    final store = MusicHub.instance.store;
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) => Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.textTertiary.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              ListTile(
-                leading: Icon(
-                  store.isLiked(track)
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                ),
-                title: Text(
-                  store.isLiked(track) ? 'Remove from Liked songs' : 'Like',
-                ),
-                onTap: () {
-                  store.toggleLiked(track);
-                  Navigator.of(context).pop();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.playlist_add_rounded),
-                title: const Text('Add to playlist'),
-                onTap: () async {
-                  Navigator.of(context).pop();
-                  await showMusicPlaylistPicker(context, track);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.queue_music_rounded),
-                title: const Text('Add to queue'),
-                onTap: () {
-                  widget.player.enqueue([track]);
-                  Navigator.of(context).pop();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    unawaited(showMusicTrackActions(context, track));
   }
+
+  void _deletedUnusedPlaceholder() {}
+
 }
 
 /// Music banner + top mixes row shown on Home while the Music dock tab is
@@ -2302,3 +2130,22 @@ class _MusicHomeBannerState extends State<MusicHomeBanner> {
     );
   }
 }
+
+/// Shows the full song context menu (all 13 actions) for [track].
+Widget _metaLink(String text, VoidCallback onTap) => InkWell(
+  onTap: onTap,
+  borderRadius: BorderRadius.circular(4),
+  child: Padding(
+    padding: const EdgeInsets.symmetric(vertical: 1),
+    child: Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppText.caption.copyWith(
+        color: AppColors.textSecondary,
+        decoration: TextDecoration.underline,
+        decorationColor: AppColors.textTertiary,
+      ),
+    ),
+  ),
+);

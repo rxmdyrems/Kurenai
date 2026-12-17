@@ -86,13 +86,15 @@ class KurenaiZPlayer implements ZPlayer {
       options: {
         'vo': audioOnly ? 'null' : 'gpu-next',
         'hwdec': 'auto',
+        'network-timeout': '30',
+        'demuxer-readahead-secs': '20',
         // Same split as before: with styled subtitles mpv draws them, otherwise
         // the app draws plain text itself and mpv must stay quiet.
         'sub-ass': libass ? 'yes' : 'no',
         'sub-visibility': libass ? 'yes' : 'no',
         'secondary-sub-visibility': libass ? 'yes' : 'no',
         if (logFile != null) 'log-file': logFile,
-        if (logFile != null) 'msg-level': 'all=info',
+        if (logFile != null)       'msg-level': 'all=warn',
       },
     );
     _p = p;
@@ -192,6 +194,7 @@ class KurenaiZPlayer implements ZPlayer {
               .split('\n')
               .map((l) => l.trim())
               .where((l) => l.isNotEmpty)
+              .where((l) => !_noiseLine.hasMatch(l))
               .where(_errorLine.hasMatch)
               .map((l) => l.replaceFirst(RegExp(r'^\[[^\]]*\]\s*'), ''))
               .toList();
@@ -203,6 +206,25 @@ class KurenaiZPlayer implements ZPlayer {
                   : detail;
               message = '$message: $short';
             }
+          } else {
+            // Fall back to the last non-noise log line so the real failure is
+            // never hidden behind the benign ytdl_hook message.
+            final fallback = (await file.readAsString())
+                .split('\n')
+                .map((l) => l.trim())
+                .where((l) => l.isNotEmpty)
+                .where((l) => !_noiseLine.hasMatch(l))
+                .map((l) => l.replaceFirst(RegExp(r'^\[[^\]]*\]\s*'), ''))
+                .toList();
+            if (fallback.isNotEmpty) {
+              final detail = fallback.last;
+              if (!detail.contains(message) && detail.length > 4) {
+                final short = detail.length > 220
+                    ? '${detail.substring(0, 217)}...'
+                    : detail;
+                message = '$message: $short';
+              }
+            }
           }
         }
       } catch (_) {
@@ -213,7 +235,11 @@ class KurenaiZPlayer implements ZPlayer {
   }
 
   static final RegExp _errorLine = RegExp(
-    r'error|fail|forbid|refus|timed out|timeout|unable|cannot|invalid|SSL|TLS|resolve|HTTP [45]\d\d',
+    r'error|fail|forbid|refus|timed out|timeout|unable|cannot|invalid|SSL|TLS|resolve|HTTP [45]\d\d|network',
+    caseSensitive: false,
+  );
+  static final RegExp _noiseLine = RegExp(
+    r'ytdl|hook command|Removing hook|on_after_end_file',
     caseSensitive: false,
   );
 

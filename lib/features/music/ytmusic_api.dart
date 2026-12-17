@@ -20,6 +20,14 @@ class MusicTrack {
     this.album = '',
     this.duration = Duration.zero,
     this.thumbnail = '',
+    this.artistId = '',
+    this.albumId = '',
+    this.releaseDate = '',
+    this.year = 0,
+    this.trackNumber = 0,
+    this.discNumber = 0,
+    this.genre = '',
+    this.description = '',
   });
 
   final String title;
@@ -29,6 +37,24 @@ class MusicTrack {
   final String album;
   final Duration duration;
   final String thumbnail;
+
+  /// YouTube Music artist (channel) browse id, when the source gave one.
+  final String artistId;
+
+  /// YouTube Music album browse id (MPRE…), when the source gave one.
+  final String albumId;
+
+  /// Release date text (e.g. 2022-05-01) and year.
+  final String releaseDate;
+  final int year;
+
+  /// Track and disc number inside the album (0 when unknown).
+  final int trackNumber;
+  final int discNumber;
+
+  /// Genre and description from YouTube Music metadata, when available.
+  final String genre;
+  final String description;
 
   bool get isLocal => localPath.isNotEmpty;
 
@@ -40,6 +66,38 @@ class MusicTrack {
     return parts.join(' • ');
   }
 
+  MusicTrack copyWith({
+    String? title,
+    String? artist,
+    String? album,
+    String? thumbnail,
+    String? artistId,
+    String? albumId,
+    String? releaseDate,
+    int? year,
+    int? trackNumber,
+    int? discNumber,
+    String? genre,
+    String? description,
+    Duration? duration,
+  }) => MusicTrack(
+    title: title ?? this.title,
+    videoId: videoId,
+    localPath: localPath,
+    artist: artist ?? this.artist,
+    album: album ?? this.album,
+    duration: duration ?? this.duration,
+    thumbnail: thumbnail ?? this.thumbnail,
+    artistId: artistId ?? this.artistId,
+    albumId: albumId ?? this.albumId,
+    releaseDate: releaseDate ?? this.releaseDate,
+    year: year ?? this.year,
+    trackNumber: trackNumber ?? this.trackNumber,
+    discNumber: discNumber ?? this.discNumber,
+    genre: genre ?? this.genre,
+    description: description ?? this.description,
+  );
+
   Map<String, dynamic> toMap() => {
     'title': title,
     'videoId': videoId,
@@ -48,6 +106,14 @@ class MusicTrack {
     'album': album,
     'durationMs': duration.inMilliseconds,
     'thumbnail': thumbnail,
+    if (artistId.isNotEmpty) 'artistId': artistId,
+    if (albumId.isNotEmpty) 'albumId': albumId,
+    if (releaseDate.isNotEmpty) 'releaseDate': releaseDate,
+    if (year > 0) 'year': year,
+    if (trackNumber > 0) 'trackNumber': trackNumber,
+    if (discNumber > 0) 'discNumber': discNumber,
+    if (genre.isNotEmpty) 'genre': genre,
+    if (description.isNotEmpty) 'description': description,
   };
 
   static MusicTrack fromMap(Map m) => MusicTrack(
@@ -58,6 +124,14 @@ class MusicTrack {
     album: '${m['album'] ?? ''}',
     duration: Duration(milliseconds: (m['durationMs'] as num?)?.toInt() ?? 0),
     thumbnail: '${m['thumbnail'] ?? ''}',
+    artistId: '${m['artistId'] ?? ''}',
+    albumId: '${m['albumId'] ?? ''}',
+    releaseDate: '${m['releaseDate'] ?? ''}',
+    year: (m['year'] as num?)?.toInt() ?? 0,
+    trackNumber: (m['trackNumber'] as num?)?.toInt() ?? 0,
+    discNumber: (m['discNumber'] as num?)?.toInt() ?? 0,
+    genre: '${m['genre'] ?? ''}',
+    description: '${m['description'] ?? ''}',
   );
 }
 
@@ -69,6 +143,7 @@ class MusicCollection {
     this.subtitle = '',
     this.thumbnail = '',
     this.kind = '',
+    this.pageType = '',
   });
 
   final String browseId;
@@ -76,6 +151,123 @@ class MusicCollection {
   final String subtitle;
   final String thumbnail;
   final String kind;
+
+  /// InnerTube page type (MUSIC_PAGE_TYPE_ALBUM, _ARTIST, _PLAYLIST…).
+  final String pageType;
+
+  bool get isArtist =>
+      pageType.contains('ARTIST') ||
+      kind.toLowerCase() == 'artist' ||
+      browseId.startsWith('UC') ||
+      browseId.startsWith('MPAD');
+
+  bool get isAlbum =>
+      pageType.contains('ALBUM') ||
+      browseId.startsWith('MPRE') ||
+      const ['album', 'single', 'ep'].contains(kind.toLowerCase());
+}
+
+/// Structured artist page data.
+class MusicArtistInfo {
+  const MusicArtistInfo({
+    required this.browseId,
+    required this.name,
+    this.thumbnail = '',
+    this.description = '',
+    this.popular = const [],
+    this.albums = const [],
+    this.singles = const [],
+    this.appearingOn = const [],
+    this.related = const [],
+    this.shelves = const [],
+  });
+
+  final String browseId;
+  final String name;
+  final String thumbnail;
+  final String description;
+  final List<MusicTrack> popular;
+  final List<MusicCollection> albums;
+  final List<MusicCollection> singles;
+  final List<MusicCollection> appearingOn;
+  final List<MusicCollection> related;
+  final List<MusicShelf> shelves;
+}
+
+/// Structured album page data.
+class MusicAlbumInfo {
+  const MusicAlbumInfo({
+    required this.browseId,
+    required this.title,
+    this.artist = '',
+    this.artistId = '',
+    this.thumbnail = '',
+    this.albumType = '',
+    this.releaseDate = '',
+    this.year = 0,
+    this.trackCount = 0,
+    this.duration = Duration.zero,
+    this.description = '',
+    this.tracks = const [],
+  });
+
+  final String browseId;
+  final String title;
+  final String artist;
+  final String artistId;
+  final String thumbnail;
+  final String albumType;
+  final String releaseDate;
+  final int year;
+  final int trackCount;
+  final Duration duration;
+  final String description;
+  final List<MusicTrack> tracks;
+}
+
+/// Full song metadata for the song details screen.
+class MusicSongInfo {
+  const MusicSongInfo({
+    required this.videoId,
+    required this.title,
+    this.artwork = '',
+    this.artist = '',
+    this.artistId = '',
+    this.album = '',
+    this.albumId = '',
+    this.duration = Duration.zero,
+    this.releaseDate = '',
+    this.year = 0,
+    this.genre = '',
+    this.description = '',
+    this.source = 'YouTube Music',
+    this.channelId = '',
+    this.category = '',
+    this.viewCount = 0,
+    this.trackNumber = 0,
+    this.discNumber = 0,
+    this.isrc = '',
+  });
+
+  final String videoId;
+  final String title;
+  final String artwork;
+  final String artist;
+  final String artistId;
+  final String album;
+  final String albumId;
+  final Duration duration;
+  final String releaseDate;
+  final int year;
+  final String genre;
+  final String description;
+  final String source;
+  final String channelId;
+  final String category;
+  final int viewCount;
+  final int trackNumber;
+  final int discNumber;
+  final String isrc;
 }
 
 /// One horizontal row of the music home or a browse page.
@@ -475,6 +667,349 @@ class YtMusicApi {
     );
   }
 
+  /// Dedicated artist page. [browseId] is the artist's channel browse id
+  /// (UC…). Popular songs, albums, singles/EPs, appearing-on releases and
+  /// related artists come from their real browse ids wherever YouTube Music
+  /// sends them.
+  Future<MusicArtistInfo> artistInfo(
+    String browseId, {
+    String fallbackName = '',
+  }) async {
+    final data = await _post('browse', {'browseId': browseId});
+    final header =
+        _findFirst(data, 'musicImmersiveHeaderRenderer') ??
+        _findFirst(data, 'musicVisualHeaderRenderer') ??
+        _findFirst(data, 'musicResponsiveHeaderRenderer') ??
+        _findFirst(data, 'musicDetailHeaderRenderer');
+    var name = _runsText(header?['title']) ?? '';
+    if (name.isEmpty) {
+      name = _runsText(_asMap(header?['header'])?['title']) ?? fallbackName;
+    }
+    var description = _runsText(header?['description']);
+    description ??= _runsText(
+      _findFirst(data, 'musicDescriptionShelfRenderer')?['description'],
+    );
+    final shelves = _shelves(data);
+    final popular = <MusicTrack>[];
+    final albums = <MusicCollection>[];
+    final singles = <MusicCollection>[];
+    final appearing = <MusicCollection>[];
+    final related = <MusicCollection>[];
+    final seenTracks = <String>{};
+    final seenCollections = <String>{};
+
+    void addTracks(Iterable<MusicTrack> list) {
+      for (final t in list) {
+        if (seenTracks.add(t.key)) popular.add(t);
+      }
+    }
+
+    void addCollections(
+      Iterable<MusicCollection> list,
+      List<MusicCollection> target,
+    ) {
+      for (final c in list) {
+        if (seenCollections.add('${c.browseId}:${c.title}')) target.add(c);
+      }
+    }
+
+    for (final s in shelves) {
+      final lower = s.title.toLowerCase();
+      if (s.tracks.isNotEmpty) {
+        if (lower.contains('appear') ||
+            lower.contains('featur') ||
+            lower.contains('collab')) {
+          // Not a song list we can label confidently; skip to collections.
+        } else {
+          addTracks(s.tracks);
+        }
+      }
+      if (s.collections.isEmpty) continue;
+      if (lower.contains('single') || lower.contains('ep')) {
+        addCollections(s.collections, singles);
+      } else if (lower.contains('appear') || lower.contains('featur')) {
+        addCollections(s.collections, appearing);
+      } else if (lower.contains('related') || lower.contains('similar') || lower.contains('fans')) {
+        addCollections(s.collections, related);
+      } else if (lower.contains('album')) {
+        addCollections(s.collections, albums);
+      } else {
+        for (final c in s.collections) {
+          if (c.isArtist) {
+            addCollections([c], related);
+          } else if (c.isAlbum) {
+            if (c.kind.toLowerCase() == 'single' ||
+                c.kind.toLowerCase() == 'ep' ||
+                c.title.toLowerCase().contains('single')) {
+              addCollections([c], singles);
+            } else {
+              addCollections([c], albums);
+            }
+          } else {
+            addCollections([c], appearing);
+          }
+        }
+      }
+    }
+    // Fallback: any stray song rows on the page belong to popular songs.
+    if (popular.isEmpty) {
+      final list = <MusicTrack>[];
+      for (final raw in _findAll(data, 'musicResponsiveListItemRenderer')) {
+        final m = _asMap(raw);
+        if (m == null) continue;
+        final t = _track(m);
+        if (t != null) list.add(t);
+      }
+      addTracks(list);
+    }
+    return MusicArtistInfo(
+      browseId: browseId,
+      name: name.isEmpty ? fallbackName : name,
+      thumbnail: _thumbnail(header ?? data),
+      description: description ?? '',
+      popular: popular,
+      albums: albums,
+      singles: singles,
+      appearingOn: appearing,
+      related: related,
+      shelves: shelves,
+    );
+  }
+
+  /// Dedicated album (or single / EP) page from its browse id (MPRE…).
+  Future<MusicAlbumInfo> albumInfo(String browseId, {String fallbackTitle = ''}) async {
+    final data = await _post('browse', {'browseId': browseId});
+    final header =
+        _findFirst(data, 'musicResponsiveHeaderRenderer') ??
+        _findFirst(data, 'musicDetailHeaderRenderer') ??
+        _findFirst(data, 'musicEditablePlaylistDetailHeaderRenderer');
+    final title = _runsText(header?['title']) ?? fallbackTitle;
+    final subtitle = _runsText(header?['subtitle']) ?? '';
+    final subtitleParts = subtitle
+        .split('•')
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .toList();
+    var albumType = '';
+    var year = 0;
+    for (final part in subtitleParts) {
+      if (RegExp(r'^(19|20)\d{2}$').hasMatch(part)) {
+        year = int.tryParse(part) ?? year;
+      } else if (albumType.isEmpty && part.toLowerCase() != 'song') {
+        albumType = part;
+      }
+    }
+    var artist = _runsText(header?['straplineTextOne']) ?? '';
+    if (artist.isEmpty && subtitleParts.isNotEmpty && year == 0) {
+      artist = subtitleParts.first;
+    }
+    var artistId = '';
+    for (final raw in _findAll(header?['straplineTextOne'], 'browseEndpoint')) {
+      final be = _asMap(raw);
+      final id = '${be?['browseId'] ?? ''}';
+      if (id.isNotEmpty) {
+        artistId = id;
+        break;
+      }
+    }
+    if (artist.isEmpty) {
+      for (final raw in _findAll(header, 'browseEndpoint')) {
+        final be = _asMap(raw);
+        final id = '${be?['browseId'] ?? ''}';
+        if (id.startsWith('UC')) {
+          artistId = id;
+          break;
+        }
+      }
+    }
+    var description = _runsText(
+      _findFirst(data, 'musicDescriptionShelfRenderer')?['description'],
+    );
+    description ??= '';
+    final tracks = <MusicTrack>[];
+    final seen = <String>{};
+    for (final raw in _findAll(data, 'musicResponsiveListItemRenderer')) {
+      final m = _asMap(raw);
+      if (m == null) continue;
+      final t = _track(m);
+      if (t == null || !seen.add(t.key)) continue;
+      final numText = _runsText(m['index']);
+      final trackNo = int.tryParse((numText ?? '').trim()) ?? 0;
+      tracks.add(
+        t.copyWith(
+          album: title.isNotEmpty ? title : t.album,
+          albumId: browseId,
+          artist: t.artist.isNotEmpty ? t.artist : artist,
+          artistId: t.artistId.isNotEmpty ? t.artistId : artistId,
+          year: t.year > 0 ? t.year : year,
+          trackNumber: t.trackNumber > 0 ? t.trackNumber : trackNo,
+          thumbnail: t.thumbnail.isNotEmpty
+              ? t.thumbnail
+              : _thumbnail(header),
+        ),
+      );
+    }
+    var total = Duration.zero;
+    for (final t in tracks) {
+      total += t.duration;
+    }
+    final second = _runsText(header?['secondSubtitle']) ?? '';
+    var trackCount = tracks.length;
+    final countMatch = RegExp(r'(\d+)\s+song').firstMatch(second);
+    if (countMatch != null) {
+      trackCount = int.tryParse(countMatch.group(1)!) ?? trackCount;
+    }
+    return MusicAlbumInfo(
+      browseId: browseId,
+      title: title,
+      artist: artist,
+      artistId: artistId,
+      thumbnail: _thumbnail(header ?? data),
+      albumType: albumType.isEmpty ? 'Album' : albumType,
+      releaseDate: year > 0 ? '$year' : '',
+      year: year,
+      trackCount: trackCount,
+      duration: total,
+      description: description,
+      tracks: tracks,
+    );
+  }
+
+  /// Full metadata for one song. Uses the WEB_REMIX player response for
+  /// description, channel, category and view count, then enriches album /
+  /// artist identifiers from search when the player response has none.
+  Future<MusicSongInfo?> songInfo(
+    String videoId, {
+    String fallbackTitle = '',
+    String fallbackArtist = '',
+  }) async {
+    if (videoId.isEmpty) return null;
+    Map<String, dynamic> data = const {};
+    try {
+      data = await _requestPlayer(videoId, _playerClients.first);
+    } catch (_) {
+      data = const {};
+    }
+    final details = _asMap(data['videoDetails']) ?? const <String, dynamic>{};
+    final mf =
+        _asMap(_asMap(data['microformat'])?['playerMicroformatRenderer']) ??
+        const <String, dynamic>{};
+    final title = '${details['title'] ?? mf['title'] ?? fallbackTitle}';
+    final author = '${details['author'] ?? mf['ownerChannelName'] ?? fallbackArtist}';
+    final channelId = '${details['channelId'] ?? mf['externalChannelId'] ?? ''}';
+    final length = int.tryParse('${details['lengthSeconds'] ?? ''}') ?? 0;
+    final keywords = details['keywords'];
+    final genre = keywords is List && keywords.isNotEmpty
+        ? '${keywords.first}'
+        : '';
+    final desc = '${details['shortDescription'] ?? ''}'.trim();
+    final publishDate = '${mf['publishDate'] ?? mf['uploadDate'] ?? ''}';
+    final year = int.tryParse(
+      RegExp(r'^(\d{4})').firstMatch(publishDate)?.group(1) ?? '',
+    ) ?? 0;
+    var thumbnail = _thumbnail(details) ;
+    if (thumbnail.isEmpty) thumbnail = _thumbnail(mf);
+    // Enrich album / artist ids and album name from a search match.
+    var album = '';
+    var albumId = '';
+    var artistId = channelId.startsWith('UC') ? channelId : '';
+    try {
+      final res = await search('$title $author'.trim());
+      for (final t in res.tracks) {
+        if (t.videoId == videoId) {
+          if (t.album.isNotEmpty) album = t.album;
+          if (t.albumId.isNotEmpty) albumId = t.albumId;
+          if (t.artistId.isNotEmpty) artistId = t.artistId;
+          if (thumbnail.isEmpty) thumbnail = t.thumbnail;
+          break;
+        }
+      }
+    } catch (_) {}
+    return MusicSongInfo(
+      videoId: videoId,
+      title: title,
+      artwork: thumbnail,
+      artist: author,
+      artistId: artistId,
+      album: album,
+      albumId: albumId,
+      duration: Duration(seconds: length),
+      releaseDate: publishDate,
+      year: year,
+      genre: genre,
+      description: desc,
+      source: 'YouTube Music',
+      channelId: channelId,
+      category: '${mf['category'] ?? ''}',
+      viewCount: int.tryParse('${details['viewCount'] ?? ''}') ?? 0,
+    );
+  }
+
+  /// Find an artist browse id for [name] through search. Returns the first
+  /// artist result whose title matches (case-insensitive), or the first
+  /// artist browse id when no exact match exists.
+  Future<String?> findArtistId(String name) async {
+    final q = name.trim();
+    if (q.isEmpty) return null;
+    try {
+      final data = await _searchRaw(q);
+      String? first;
+      for (final raw in _findAll(data, 'musicResponsiveListItemRenderer')) {
+        final m = _asMap(raw);
+        if (m == null) continue;
+        final pageType = _firstString(m, 'pageType') ?? '';
+        String? id;
+        for (final be in _findAll(m, 'browseEndpoint')) {
+          final map = _asMap(be);
+          final b = '${map?['browseId'] ?? ''}';
+          if (b.startsWith('UC') || b.startsWith('MPAD')) {
+            id = b;
+            break;
+          }
+        }
+        if (id == null) continue;
+        if (!pageType.contains('ARTIST') && !id.startsWith('UC') && !id.startsWith('MPAD')) {
+          continue;
+        }
+        final t = _track(m);
+        if (t != null) continue; // songs, not artist rows
+        first ??= id;
+        final col = _collectionFromItem(m);
+        final title = col?.title ?? '';
+        if (title.toLowerCase() == q.toLowerCase() ||
+            title.toLowerCase().contains(q.toLowerCase())) {
+          return id;
+        }
+      }
+      return first;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Find an album browse id for [album] by [artist] through search.
+  Future<String?> findAlbumId(String album, {String artist = ''}) async {
+    final q = album.trim();
+    if (q.isEmpty) return null;
+    try {
+      final res = await _searchCollections('$q $artist'.trim(), limit: 12);
+      for (final c in res) {
+        if (c.browseId.startsWith('MPRE') ||
+            c.isAlbum ||
+            c.title.toLowerCase().contains(q.toLowerCase())) {
+          if (c.title.toLowerCase().contains(q.toLowerCase()) &&
+              (c.browseId.startsWith('MPRE') || c.isAlbum)) {
+            return c.browseId;
+          }
+        }
+      }
+      for (final c in res) {
+        if (c.browseId.startsWith('MPRE')) return c.browseId;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   /// Confirm the attached cookies and return the signed-in account name.
   /// Hits the public WEB `account_menu` endpoint (same call Metrolist uses
   /// after its WebView login). Returns null when not signed in or refused.
@@ -653,6 +1188,7 @@ class YtMusicApi {
   /// Last readable reason why [audioUrl] could not return a stream URL.
   /// The player shows it in the error line so a failure can be diagnosed.
   String lastStreamError = '';
+  Map<String, String> lastStreamHeaders = const {};
 
   /// Resolves [videoId] to a direct audio stream URL. These URLs are
   /// short-lived, so resolve fresh for every play — never store them.
@@ -663,11 +1199,20 @@ class YtMusicApi {
   /// used for trailers. Each failure is recorded in [lastStreamError].
   Future<String?> audioUrl(String videoId) async {
     lastStreamError = '';
+    lastStreamHeaders = const {};
     if (videoId.isEmpty) {
       lastStreamError = 'No video ID for this track.';
       return null;
     }
     final notes = <String>[];
+    // 1) WEB_REMIX with the player script solved (sig + n).
+    //
+    // This is the primary path, for the same reason Metrolist marks
+    // ANDROID_VR / VISIONOS / IOS as probe-only: their direct googlevideo
+    // URLs answer a tiny probe with 206 but are capped to the first ~1 MB of
+    // the file, so sustained playback gets HTTP 403. A WEB_REMIX URL with a
+    // solved `n` signature serves every bounded range, mid-file seeks and
+    // the full file. A PO token is tried only if the tokenless URL fails.
     ({String js, int signatureTimestamp})? config;
     try {
       config = await _playerConfig(videoId);
@@ -683,27 +1228,6 @@ class YtMusicApi {
         // The player requests below still try without a visitor id.
       }
     }
-    // PO tokens from BotGuard (the same step Metrolist uses): the player
-    // request takes the visitor-bound token, and the media URL takes the
-    // video-bound token as `pot`. Mint after the watch-page config so the
-    // token is bound to the same visitor data the request sends.
-    PoTokenResult? tokens;
-    if (_visitorData.isEmpty) {
-      notes.add('PO token skipped (no visitor data)');
-    } else {
-      tokens = await PoTokenService.instance.tokens(
-        videoId: videoId,
-        visitorData: _visitorData,
-      );
-      if (tokens == null) {
-        final why = PoTokenService.instance.lastError;
-        notes.add('PO token: ${why.isEmpty ? 'unavailable' : why}');
-      }
-    }
-    // WEB_REMIX answers with `signatureCipher` formats only (no direct url)
-    // and refuses the request unless the client sends the current player
-    // `signatureTimestamp`. Ask it first, solve the cipher with the player
-    // JS, and validate the rebuilt media URL before handing it to mpv.
     if (config != null) {
       try {
         final remix = await _urlFromPlayerResponse(
@@ -711,16 +1235,49 @@ class YtMusicApi {
           videoId: videoId,
           client: _playerClients.first,
           config: config,
-          tokens: tokens,
+          tokens: null,
           notes: notes,
         );
         if (remix != null) return remix;
       } catch (e) {
         notes.add('WEB_REMIX: ${_shortError(e)}');
       }
+      // Some tracks answer only with a visitor-bound PO token. Mint one in
+      // the WebView (BotGuard) and retry WEB_REMIX, then the other clients.
+      PoTokenResult? tokens;
+      if (_visitorData.isNotEmpty) {
+        tokens = await PoTokenService.instance.tokens(
+          videoId: videoId,
+          visitorData: _visitorData,
+        );
+        if (tokens == null) {
+          final why = PoTokenService.instance.lastError;
+          notes.add('PO token: ${why.isEmpty ? 'unavailable' : why}');
+        }
+      } else {
+        notes.add('PO token skipped (no visitor data)');
+      }
+      if (tokens != null) {
+        try {
+          final remixPot = await _urlFromPlayerResponse(
+            label: 'WEB_REMIX+pot',
+            videoId: videoId,
+            client: _playerClients.first,
+            config: config,
+            tokens: tokens,
+            notes: notes,
+          );
+          if (remixPot != null) return remixPot;
+        } catch (e) {
+          notes.add('WEB_REMIX+pot: ${_shortError(e)}');
+        }
+      }
     } else {
       notes.add('WEB_REMIX skipped (no player config)');
     }
+    // 2) Direct clients. Accepted only when the URL passes the sustained
+    // range check (a probe beyond the first megabyte), so a capped
+    // probe-only URL is never handed to the player.
     for (final client in _playerClients.skip(1)) {
       try {
         final url = await _urlFromPlayerResponse(
@@ -728,7 +1285,7 @@ class YtMusicApi {
           videoId: videoId,
           client: client,
           config: config,
-          tokens: tokens,
+          tokens: null,
           notes: notes,
         );
         if (url != null) return url;
@@ -736,7 +1293,7 @@ class YtMusicApi {
         notes.add('${client.name}: ${_shortError(e)}');
       }
     }
-    // Last resort: the extractor used for trailers.
+    // 3) Last resort: the extractor used for trailers.
     final clientSets = <List<YoutubeApiClient>>[
       [YoutubeApiClient.androidVr],
       [YoutubeApiClient.androidSdkless],
@@ -759,7 +1316,10 @@ class YtMusicApi {
                   : null);
         if (url != null && url.isNotEmpty) {
           final code = await _probeUrl(url);
-          if (code == 200 || code == 206) return url;
+          if (code == 200 || code == 206) {
+            lastStreamHeaders = const {};
+            return url;
+          }
           notes.add('extractor media HTTP ${code ?? 'no response'}');
         }
       } catch (e) {
@@ -785,6 +1345,7 @@ class YtMusicApi {
     required PoTokenResult? tokens,
     required List<String> notes,
   }) async {
+    final headers = _streamHeadersFor(client.name, client.userAgent);
     final data = await _requestPlayer(
       videoId,
       client,
@@ -872,23 +1433,58 @@ class YtMusicApi {
         );
       }
       final url = _withPot(out.toString(), tokens?.streamingDataToken);
-      final code = await _probeUrl(url);
-      if (code == 200 || code == 206) return url;
+      final code = await _checkStream(url, headers);
+      if (code == 200 || code == 206) {
+        lastStreamHeaders = headers;
+        return url;
+      }
       notes.add(
-        '$label ${f.mime.split(';').first} HTTP ${code ?? 'no response'}',
+        code == -1
+            ? '$label ${f.mime.split(';').first} range capped (HTTP 403 beyond 1 MB)'
+            : '$label ${f.mime.split(';').first} HTTP ${code ?? 'no response'}',
       );
     }
     return null;
   }
 
+  /// Checks a media URL the way the player will use it: a small range at the
+  /// start AND (when the file is bigger than 1.1 MB) a range past 1,000,000
+  /// bytes. googlevideo streams without a valid `n`/token answer the first
+  /// probe with 206 and everything past ~1 MB with 403; this rejects those.
+  /// Returns the HTTP status, or -1 when only the first probe passed.
+  Future<int?> _checkStream(
+    String url,
+    Map<String, String> headers,
+  ) async {
+    final first = await _probeUrl(url, headers: headers, range: 'bytes=0-1023');
+    if (first != 200 && first != 206) return first;
+    final clen = int.tryParse(
+      Uri.tryParse(url)?.queryParameters['clen'] ?? '',
+    );
+    if (clen != null && clen > 1100000) {
+      const offset = 1000000;
+      final mid = await _probeUrl(
+        url,
+        headers: headers,
+        range: 'bytes=$offset-${offset + 1023}',
+      );
+      if (mid != 200 && mid != 206) return -1;
+    }
+    return first;
+  }
+
   /// Checks that a media URL answers a small range request. Returns the HTTP
   /// status, or null on a network error.
-  Future<int?> _probeUrl(String url) async {
+  Future<int?> _probeUrl(
+    String url, {
+    Map<String, String> headers = const {},
+    String range = 'bytes=0-1023',
+  }) async {
     try {
       final res = await _dio.getUri<ResponseBody>(
         Uri.parse(url),
         options: Options(
-          headers: {...streamHeaders, 'Range': 'bytes=0-1023'},
+          headers: {...headers, 'Range': range},
           responseType: ResponseType.stream,
           validateStatus: (_) => true,
           sendTimeout: const Duration(seconds: 8),
@@ -1223,11 +1819,39 @@ class YtMusicApi {
   /// The headers the googlevideo media request needs. The solved URL only
   /// plays with a browser-like request from a YouTube origin, so the player
   /// sends these with the media (mpv `http-header-fields`).
-  static const Map<String, String> streamHeaders = {
-    'User-Agent': _userAgent,
-    'Origin': 'https://music.youtube.com',
-    'Referer': 'https://music.youtube.com/',
-  };
+  /// Headers are resolved per stream by [audioUrl] and exposed via
+  /// [lastStreamHeaders]. ANDROID_VR streams need no custom headers, matching
+  /// Metrolist's InnerTubeX buildHeaders.
+  static const Map<String, String> streamHeaders = {};
+
+  /// Headers for a resolved stream, following Metrolist's InnerTubeX
+  /// buildHeaders. ANDROID_VR / VISIONOS / TVHTML5_SIMPLY use none.
+  static Map<String, String> _streamHeadersFor(String clientName, String userAgent) {
+    if (clientName == 'ANDROID_VR' ||
+        clientName == 'VISIONOS' ||
+        clientName == 'TVHTML5_SIMPLY') {
+      return const {};
+    }
+    final headers = <String, String>{
+      'User-Agent': userAgent,
+      'Accept': '*/*',
+      'Accept-Language': 'en-US,en;q=0.9',
+    };
+    if (clientName == 'WEB_REMIX') {
+      headers['Referer'] = 'https://music.youtube.com/';
+      headers['Origin'] = 'https://music.youtube.com';
+    } else if (clientName == 'MWEB') {
+      headers['Referer'] = 'https://m.youtube.com/';
+      headers['Origin'] = 'https://m.youtube.com';
+    } else if (clientName == 'WEB_CREATOR') {
+      headers['Referer'] = 'https://studio.youtube.com/';
+      headers['Origin'] = 'https://studio.youtube.com';
+    } else {
+      headers['Referer'] = 'https://www.youtube.com/';
+      headers['Origin'] = 'https://www.youtube.com';
+    }
+    return headers;
+  }
 
   /// YouTube Music lyrics for [videoId]: timed lines when the mobile music
   /// client serves them, else the plain lyrics block. Null when the song has
@@ -1512,13 +2136,19 @@ class YtMusicApi {
     var artist = '';
     var album = '';
     var duration = Duration.zero;
+    var year = 0;
     for (final part in parts) {
       final d = _parseDuration(part);
       if (d != null) {
         duration = d;
+      } else if (RegExp(r'^(19|20)\d{2}$').hasMatch(part)) {
+        year = int.tryParse(part) ?? year;
+      } else if (RegExp(r'^(19|20)\d{2}-\d{2}-\d{2}$').hasMatch(part)) {
+        year = int.tryParse(part.substring(0, 4)) ?? year;
       } else if (part.toLowerCase() == 'song' ||
           part.toLowerCase() == 'video' ||
-          part.toLowerCase() == 'episode') {
+          part.toLowerCase() == 'episode' ||
+          part.toLowerCase() == 'album') {
         continue;
       } else if (artist.isEmpty) {
         artist = part;
@@ -1526,6 +2156,44 @@ class YtMusicApi {
         album = part;
       }
     }
+    var artistId = '';
+    var albumId = '';
+    for (final raw in _findAll(item, 'browseEndpoint')) {
+      final be = _asMap(raw);
+      if (be == null) continue;
+      final id = '${be['browseId'] ?? ''}';
+      final pt = '${be['pageType'] ?? ''}';
+      if (id.isEmpty) continue;
+      if (artistId.isEmpty &&
+          (pt == 'MUSIC_PAGE_TYPE_ARTIST' ||
+              id.startsWith('UC') ||
+              id.startsWith('MPAD'))) {
+        artistId = id;
+      }
+      if (albumId.isEmpty &&
+          (pt == 'MUSIC_PAGE_TYPE_ALBUM' || id.startsWith('MPRE'))) {
+        albumId = id;
+      }
+    }
+    // Some rows carry the two browse ids in flex-column runs without
+    // pageType; fall back to the first UC id and first MPRE id in the tree.
+    if (artistId.isEmpty) {
+      for (final raw in _findAll(item, 'browseId')) {
+        if (raw is String && raw.startsWith('UC')) {
+          artistId = raw;
+          break;
+        }
+      }
+    }
+    if (albumId.isEmpty) {
+      for (final raw in _findAll(item, 'browseId')) {
+        if (raw is String && raw.startsWith('MPRE')) {
+          albumId = raw;
+          break;
+        }
+      }
+    }
+    final trackNo = int.tryParse((_runsText(item['index']) ?? '').trim()) ?? 0;
     return MusicTrack(
       title: title.trim(),
       videoId: videoId,
@@ -1533,6 +2201,10 @@ class YtMusicApi {
       album: album,
       duration: duration,
       thumbnail: _thumbnail(item),
+      artistId: artistId,
+      albumId: albumId,
+      year: year,
+      trackNumber: trackNo,
     );
   }
 
@@ -1567,12 +2239,14 @@ class YtMusicApi {
     }
     if (browseId.isEmpty) return null;
     final kind = subtitle.split('•').first.trim();
+    final pageType = _firstString(item, 'pageType') ?? '';
     return MusicCollection(
       browseId: browseId,
       title: title.trim(),
       subtitle: subtitle,
       thumbnail: _thumbnail(item),
       kind: kind,
+      pageType: pageType,
     );
   }
 
@@ -1588,12 +2262,17 @@ class YtMusicApi {
     final subtitle =
         _runsText(item['subtitle']) ?? _runsText(item['subtitle2']) ?? '';
     final kind = subtitle.split('•').first.trim();
+    final pageType =
+        _firstString(_findFirst(item, 'navigationEndpoint'), 'pageType') ??
+        _firstString(item, 'pageType') ??
+        '';
     return MusicCollection(
       browseId: browseId,
       title: title,
       subtitle: subtitle,
       thumbnail: _thumbnail(item),
       kind: kind,
+      pageType: pageType,
     );
   }
 

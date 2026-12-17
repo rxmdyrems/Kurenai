@@ -474,6 +474,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
             })
         discordPresence = DiscordPresenceBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         ContinueWidget.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        KurenaiAudioPlayer.register(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
 
         // Bridge mega-repo plugins → our repo list: when a plugin's load() calls
         // RepositoryManager.addRepository(...), forward each URL to Dart so it

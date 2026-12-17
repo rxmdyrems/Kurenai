@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/branding/kurenai/logo/kurenai-app-logo.png" alt="Kurenai logo" width="120">
+  <img src="assets/branding/kurenai/logo/kurenai-wordmark.png" alt="Kurenai logo" width="120">
 </p>
 
 # Kurenai

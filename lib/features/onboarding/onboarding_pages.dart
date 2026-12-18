@@ -4,15 +4,23 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
+import '../../core/logging/app_logger.dart';
+import '../../core/logging/diagnostics_prefs.dart';
+import '../../core/mangayomi/mangayomi_manager.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/profiles/viewer_profile_avatar.dart';
+import '../../core/provider/cloudstream_provider.dart';
+import '../music/music_hub.dart';
+import '../music/music_prefs.dart';
 
 /// Fades + lifts its child in once when [active] is true, staggered by
 /// [order].
@@ -344,14 +352,23 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
   String? _photoPath;
   bool _saving = false;
 
+  ViewerProfileStore? get _store =>
+      sl.isRegistered<ViewerProfileStore>() ? sl<ViewerProfileStore>() : null;
+
   @override
   void initState() {
     super.initState();
-    final name = sl<ViewerProfileStore>().activeProfile.name;
-    if (name.isNotEmpty && name != 'Home') _name.text = name;
-    _avatar = sl<ViewerProfileStore>().activeProfile.avatar;
-    final photo = sl<ViewerProfileStore>().activeProfile.photoUrl;
-    if (photo != null && photo.isNotEmpty) _photoPath = photo;
+    final store = _store;
+    if (store == null) return;
+    try {
+      final name = store.activeProfile.name;
+      if (name.isNotEmpty && name != 'Home') _name.text = name;
+      _avatar = store.activeProfile.avatar;
+      final photo = store.activeProfile.photoUrl;
+      if (photo != null && photo.isNotEmpty) _photoPath = photo;
+    } catch (_) {
+      // A missing local profile store must not block onboarding.
+    }
   }
 
   @override
@@ -403,16 +420,18 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      final store = sl<ViewerProfileStore>();
-      final id = store.activeId;
-      final name = _name.text.trim();
-      if (name.isNotEmpty && name != store.activeProfile.name) {
-        await store.rename(id, name);
-      }
-      if (_photoPath != null && _photoPath!.isNotEmpty) {
-        await store.update(id, photoUrl: _photoPath);
-      } else {
-        await store.update(id, avatar: _avatar);
+      final store = _store;
+      if (store != null) {
+        final id = store.activeId;
+        final name = _name.text.trim();
+        if (name.isNotEmpty && name != store.activeProfile.name) {
+          await store.rename(id, name);
+        }
+        if (_photoPath != null && _photoPath!.isNotEmpty) {
+          await store.update(id, photoUrl: _photoPath);
+        } else {
+          await store.update(id, avatar: _avatar);
+        }
       }
     } catch (_) {
       // Local-only: a failed save must not block entering the app.
@@ -540,6 +559,7 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
           child: SizedBox(
             height: 52,
             child: FilledButton(
+              key: const ValueKey('onboarding-account-continue'),
               onPressed: _saving ? null : _saveAndContinue,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.accent,
@@ -577,6 +597,472 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
 }
 
 
+
+/// Onboarding permissions page: notification permission and local media/file
+/// access. Each permission has its own action button and explanation. Users
+/// can skip optional permissions. Uses scoped Android permissions only.
+class OnbPermissionsPage extends StatefulWidget {
+  const OnbPermissionsPage({super.key, required this.onNext});
+  final VoidCallback onNext;
+
+  @override
+  State<OnbPermissionsPage> createState() => _OnbPermissionsPageState();
+}
+
+class _OnbPermissionsPageState extends State<OnbPermissionsPage> {
+  bool _notificationGranted = false;
+  bool _mediaGranted = false;
+  bool _busyNotification = false;
+  bool _busyMedia = false;
+  bool _checking = true;
+
+  bool get _mobile => Platform.isAndroid || Platform.isIOS;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refreshStatus());
+  }
+
+  Future<Permission> _mediaPermission() async {
+    if (Platform.isAndroid) {
+      final sdk = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
+      // Android 13+ uses the scoped audio permission. Older versions use the
+      // legacy storage permission, which the manifest limits to API 32.
+      return sdk >= 33 ? Permission.audio : Permission.storage;
+    }
+    return Permission.photos;
+  }
+
+  Future<void> _refreshStatus() async {
+    var notif = false;
+    var media = !_mobile;
+    try {
+      if (_mobile) {
+        notif = (await Permission.notification.status).isGranted;
+        media = (await (await _mediaPermission()).status).isGranted;
+      }
+    } catch (_) {
+      // A platform without the permission API is treated as not granted.
+    }
+    if (!mounted) return;
+    setState(() {
+      _notificationGranted = notif;
+      _mediaGranted = media;
+      _checking = false;
+    });
+  }
+
+  Future<void> _requestNotification() async {
+    if (_busyNotification) return;
+    setState(() => _busyNotification = true);
+    try {
+      var status = await Permission.notification.request();
+      if (status.isPermanentlyDenied) {
+        await openAppSettings();
+        status = await Permission.notification.status;
+      }
+      if (!mounted) return;
+      setState(() => _notificationGranted = status.isGranted);
+    } catch (_) {
+      if (mounted) setState(() => _notificationGranted = false);
+    } finally {
+      if (mounted) setState(() => _busyNotification = false);
+    }
+  }
+
+  Future<void> _requestMedia() async {
+    if (_busyMedia) return;
+    setState(() => _busyMedia = true);
+    try {
+      if (!_mobile) {
+        if (mounted) setState(() => _mediaGranted = true);
+        return;
+      }
+      final permission = await _mediaPermission();
+      var status = await permission.request();
+      if (status.isPermanentlyDenied) {
+        await openAppSettings();
+        status = await permission.status;
+      }
+      if (!mounted) return;
+      setState(() => _mediaGranted = status.isGranted);
+    } catch (_) {
+      if (mounted) setState(() => _mediaGranted = false);
+    } finally {
+      if (mounted) setState(() => _busyMedia = false);
+    }
+  }
+
+  Widget _permissionCard({
+    required Key key,
+    required IconData icon,
+    required String title,
+    required String explanation,
+    required bool granted,
+    required bool busy,
+    required String actionLabel,
+    required VoidCallback onRequest,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: granted ? AppColors.accent : AppColors.hairline,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                icon,
+                color: granted ? AppColors.accent : AppColors.textSecondary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(title, style: AppText.title),
+              ),
+              if (granted)
+                Row(
+                  key: key,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle_rounded,
+                        color: AppColors.accent, size: 18),
+                    const SizedBox(width: 4),
+                    Text('Done', style: AppText.caption.copyWith(
+                      color: AppColors.accent,
+                      fontWeight: FontWeight.w600,
+                    )),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            explanation,
+            style: AppText.body.copyWith(color: AppColors.textSecondary),
+          ),
+          if (!granted) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: busy ? null : onRequest,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.accent,
+                  foregroundColor: Colors.white,
+                ),
+                child: busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(actionLabel),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bothGranted = _notificationGranted && _mediaGranted;
+    return _PageScroll(
+      children: [
+        const _LogoRow(),
+        const SizedBox(height: 22),
+        OnbReveal(
+          active: true,
+          child: Text('Permissions', style: AppText.title),
+        ),
+        const SizedBox(height: 8),
+        OnbReveal(
+          active: true,
+          order: 1,
+          child: Text(
+            'Kurenai works better with these permissions. Both are optional, '
+            'and you can skip them now and change them later in Settings.',
+            style: AppText.body.copyWith(color: AppColors.textSecondary),
+          ),
+        ),
+        const SizedBox(height: 20),
+        if (_checking)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          )
+        else ...[
+          _permissionCard(
+            key: const ValueKey('permission-notification-done'),
+            icon: Icons.notifications_active_outlined,
+            title: 'Notifications',
+            explanation:
+                'Shows new episode alerts and playback controls in the '
+                'notification shade. You can turn each alert off inside the app.',
+            granted: _notificationGranted,
+            busy: _busyNotification,
+            actionLabel: 'Allow notifications',
+            onRequest: _requestNotification,
+          ),
+          _permissionCard(
+            key: const ValueKey('permission-media-done'),
+            icon: Icons.folder_open_rounded,
+            title: 'Local media and files',
+            explanation:
+                'Lets you pick local audio, video, manga and novel files '
+                'from this device. The app uses scoped access and does not '
+                'request access to all files.',
+            granted: _mediaGranted,
+            busy: _busyMedia,
+            actionLabel: 'Allow local media and files',
+            onRequest: _requestMedia,
+          ),
+        ],
+        const SizedBox(height: 14),
+        OnbReveal(
+          active: true,
+          order: 3,
+          child: SizedBox(
+            height: 52,
+            child: bothGranted
+                ? FilledButton(
+                    key: const ValueKey('permissions-continue'),
+                    onPressed: widget.onNext,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.accent,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(26),
+                      ),
+                    ),
+                    child: Text(
+                      context.l10n.continueLabel,
+                      style: AppText.button.copyWith(color: Colors.white),
+                    ),
+                  )
+                : OutlinedButton(
+                    key: const ValueKey('permissions-skip'),
+                    onPressed: widget.onNext,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.textPrimary,
+                      side: const BorderSide(color: AppColors.hairline),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(26),
+                      ),
+                    ),
+                    child: const Text('Skip for now'),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'You can grant or revoke these permissions at any time in '
+          'Android Settings.',
+          textAlign: TextAlign.center,
+          style: AppText.caption.copyWith(color: AppColors.textTertiary),
+        ),
+      ],
+    );
+  }
+}
+
+/// Real initialization after onboarding. Loads local preferences, local
+/// library data and installed local extensions before Home opens. There is no
+/// artificial delay: the screen leaves as soon as the work is done.
+class OnboardingInitializeScreen extends StatefulWidget {
+  const OnboardingInitializeScreen({super.key, required this.onDone});
+  final VoidCallback onDone;
+
+  @override
+  State<OnboardingInitializeScreen> createState() =>
+      _OnboardingInitializeScreenState();
+}
+
+class _OnboardingInitializeScreenState
+    extends State<OnboardingInitializeScreen> {
+  static const int _done = 1;
+  static const int _failed = 2;
+
+  final List<String> _labels = const [
+    'Loading preferences',
+    'Loading local library',
+    'Loading local extensions',
+    'Loading profile data',
+  ];
+  final List<int> _status = [-1, -1, -1, -1];
+  final List<String> _errors = [];
+  int _current = 0;
+  bool _finished = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_run());
+  }
+
+  Future<void> _step(int index, Future<void> Function() task) async {
+    if (!mounted) return;
+    setState(() => _current = index);
+    try {
+      await task();
+      if (mounted) setState(() => _status[index] = _done);
+    } catch (e, st) {
+      AppLogger.instance.logError(e, st, category: 'onboarding');
+      if (mounted) {
+        setState(() {
+          _status[index] = _failed;
+          _errors.add('${_labels[index]}: $e');
+        });
+      }
+    }
+  }
+
+  Future<void> _run() async {
+    if (mounted) {
+      setState(() {
+        _errors.clear();
+        for (var i = 0; i < _status.length; i++) {
+          _status[i] = -1;
+        }
+        _finished = false;
+      });
+    }
+    await _step(0, () async {
+      await MusicPrefs.init();
+      await DiagnosticsPrefs.init();
+    });
+    await _step(1, () async {
+      final hub = MusicHub.instance;
+      await hub.store.ensureLoaded();
+      if (MusicPrefs.enabled) await hub.downloads.ensureLoaded();
+    });
+    await _step(2, () async {
+      if (sl.isRegistered<MangayomiManager>()) {
+        await sl<MangayomiManager>().init();
+      }
+      if (sl.isRegistered<CloudStreamManager>()) {
+        await sl<CloudStreamManager>().loadInstalled();
+      }
+    });
+    await _step(3, () async {
+      if (sl.isRegistered<ViewerProfileStore>()) {
+        await sl<ViewerProfileStore>().loadForUser(attemptRemote: false);
+      }
+    });
+    if (!mounted) return;
+    setState(() {
+      _current = _labels.length;
+      _finished = true;
+    });
+    if (_errors.isEmpty) widget.onDone();
+  }
+
+  Widget _statusIcon(int index) {
+    if (index == _current && _status[index] == -1) {
+      return const SizedBox(
+        width: 18,
+        height: 18,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      );
+    }
+    return switch (_status[index]) {
+      _done => Icon(Icons.check_circle_rounded,
+          color: AppColors.accent, size: 20),
+      _failed => Icon(Icons.error_outline_rounded,
+          color: AppColors.accent, size: 20),
+      _ => Icon(Icons.radio_button_unchecked_rounded,
+          color: AppColors.textTertiary, size: 20),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _PageScroll(
+      children: [
+        const _LogoRow(),
+        const SizedBox(height: 22),
+        Text('Setting things up', style: AppText.title),
+        const SizedBox(height: 8),
+        Text(
+          'Loading your local data. Nothing leaves this device.',
+          style: AppText.body.copyWith(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.surface.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.hairline),
+          ),
+          child: Column(
+            children: [
+              for (var i = 0; i < _labels.length; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  child: Row(
+                    children: [
+                      _statusIcon(i),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(_labels[i], style: AppText.body)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (_errors.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          for (final error in _errors)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                error,
+                style: AppText.caption.copyWith(color: AppColors.accent),
+              ),
+            ),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _finished ? _run : null,
+                  child: const Text('Retry'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  key: const ValueKey('onboarding-init-continue'),
+                  onPressed: _finished ? widget.onDone : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(
+                    context.l10n.continueLabel,
+                    style: AppText.button.copyWith(color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
 
 /// Trending anime covers for the onboarding backdrop. Best-effort: any failure
 /// returns an empty list and the wall stays as faint dark cards.

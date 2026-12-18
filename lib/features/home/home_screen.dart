@@ -17,6 +17,7 @@ import '../../core/mihon/mihon_extension_service.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/ui/nav_prefs.dart';
 import '../../core/ui/music_mode_pref.dart';
+import '../music/music_prefs.dart';
 import '../music/music_screen.dart';
 import '../../core/mode/content_mode_cubit.dart';
 import '../../core/models/watch_status.dart';
@@ -1563,7 +1564,9 @@ class _HomeViewState extends State<_HomeView> {
       valueListenable: MusicModePref.revision,
       builder: (context, _, _) {
         // Music mode: Home itself shows the music home, not a pushed page.
-        if (MusicModePref.enabled) return const MusicScreen(embedded: true);
+        if (MusicPrefs.enabled && MusicModePref.enabled) {
+          return const MusicScreen(embedded: true);
+        }
         return _buildCatalogueHome(context);
       },
     );

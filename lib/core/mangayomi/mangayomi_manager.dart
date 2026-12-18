@@ -99,17 +99,34 @@ class MangayomiManager extends ChangeNotifier {
 
   Future<List<MangayomiSource>> addRepository(Uri url) async {
     _requireOwnList();
-    final existed = _repositories.contains(url);
-    final sources = await service.addRepository(url);
+    final normalized = service.normalizeRepository(url);
+    final existed = _repositories.contains(normalized);
+    final sources = await service.addRepository(normalized);
     _repositories = await service.repositories();
     await profiles?.addOwner(
       ProfileSources.nsMgRepo,
-      '$url',
+      '$normalized',
       alreadyOnDevice: existed,
     );
-    _catalogues[url] = sources;
+    _catalogues[normalized] = sources;
     notifyListeners();
     return sources;
+  }
+
+  /// Saves a repository URL without a network call so it appears in Sources
+  /// immediately. Its catalogue loads when the user opens the screen.
+  Future<void> seedRepository(Uri url) async {
+    _requireOwnList();
+    final normalized = service.normalizeRepository(url);
+    final existed = _repositories.contains(normalized);
+    await service.ensureRepository(normalized);
+    _repositories = await service.repositories();
+    await profiles?.addOwner(
+      ProfileSources.nsMgRepo,
+      '$normalized',
+      alreadyOnDevice: existed,
+    );
+    notifyListeners();
   }
 
   Future<List<MangayomiSource>> refreshRepository(Uri url) async {

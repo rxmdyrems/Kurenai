@@ -3,6 +3,7 @@ import 'dart:async';
 import 'music_auth.dart';
 import 'music_downloads.dart';
 import 'music_player.dart';
+import 'music_prefs.dart';
 import 'music_room.dart';
 import 'music_service.dart';
 import 'music_store.dart';
@@ -17,7 +18,9 @@ import 'ytmusic_api.dart';
 /// disposed it with the tab, so playback died on a tab switch and no
 /// floating bar outside Music could control it.
 class MusicHub {
-  MusicHub._();
+  MusicHub._() {
+    MusicPrefs.revision.addListener(_onPrefsChanged);
+  }
 
   static final MusicHub instance = MusicHub._();
 
@@ -39,11 +42,23 @@ class MusicHub {
 
   bool _started = false;
 
+  void _onPrefsChanged() {
+    _applyRegion();
+    if (!MusicPrefs.enabled && _started) {
+      unawaited(player.pause());
+    }
+  }
+
+  void _applyRegion() {
+    api.setRegion(MusicPrefs.effectiveCountry);
+  }
+
   /// Starts the store load, queue restore, history recording and the
   /// foreground playback service. Idempotent.
   void ensureStarted() {
     if (_started) return;
     _started = true;
+    _applyRegion();
     store.ensureLoaded();
     player.onTrackStarted = (t) => store.recordHistory(t);
     unawaited(player.restore());

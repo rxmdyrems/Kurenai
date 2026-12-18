@@ -29,6 +29,7 @@ import 'features/auth/auth_connection_screen.dart';
 import 'core/stremio/stremio_sync.dart';
 import 'core/logging/app_logger.dart';
 import 'core/logging/crash_reports.dart';
+import 'core/logging/diagnostics_prefs.dart';
 import 'core/platform/apple_tv.dart';
 import 'core/platform/trusted_certificates.dart';
 import 'core/notify/cs_notify.dart';
@@ -254,8 +255,13 @@ Future<void> main() async {
       if (Environment.firebaseEnabled) {
         try {
           await Firebase.initializeApp().timeout(const Duration(seconds: 8));
-          Analytics.enabled = true;
-          await CrashReports.enable();
+          // Remote reporting is opt-in only. Until the user consents, logs
+          // and crash reports stay local to the device.
+          await DiagnosticsPrefs.init();
+          if (DiagnosticsPrefs.remoteConsent) {
+            Analytics.enabled = true;
+            await CrashReports.enable();
+          }
         } catch (e, st) {
           AppLogger.instance.logError(e, st);
         }

@@ -220,6 +220,7 @@ class PoTokenService {
         options: Options(
           responseType: ResponseType.plain,
           headers: _jnnHeaders(),
+          connectTimeout: const Duration(seconds: 6),
           sendTimeout: const Duration(seconds: 12),
           receiveTimeout: const Duration(seconds: 12),
         ),
@@ -252,6 +253,7 @@ class PoTokenService {
         options: Options(
           responseType: ResponseType.plain,
           headers: _jnnHeaders(),
+          connectTimeout: const Duration(seconds: 6),
           sendTimeout: const Duration(seconds: 12),
           receiveTimeout: const Duration(seconds: 12),
         ),

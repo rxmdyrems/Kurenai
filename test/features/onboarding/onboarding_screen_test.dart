@@ -4,11 +4,10 @@ import 'package:get_it/get_it.dart';
 import 'package:kurenai/core/app_mode.dart';
 import 'package:kurenai/features/onboarding/onboarding_screen.dart';
 
-// First run: a short logo moment, then the account screen (sign in or
-// continue without an account), then hand-off to the profile picker. Here no
-// AuthCubit is registered, so there is nothing to ask and the screen hands
-// off by itself after the intro. The account screen itself needs a real
-// AuthCubit (Supabase) and is covered by on-device checks.
+// First run without a local profile store registered: nothing to ask, so the
+// screen hands off by itself after the intro. The full local profile ->
+// optional permissions -> initialization flow is covered by the widget tests
+// for OnbPermissionsPage / OnboardingInitializeScreen and on-device checks.
 
 void main() {
   setUp(() {

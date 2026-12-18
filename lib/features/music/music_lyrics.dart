@@ -513,6 +513,7 @@ class MusicLyricsApi {
       },
       options: Options(
         headers: {'User-Agent': 'Kurenai/2.3.7 (betterlyrics client)'},
+        connectTimeout: const Duration(seconds: 6),
         sendTimeout: const Duration(seconds: 8),
         receiveTimeout: const Duration(seconds: 12),
       ),
@@ -532,6 +533,7 @@ class MusicLyricsApi {
       queryParameters: q,
       options: Options(
         headers: {'User-Agent': 'Kurenai/2.3.7 (lrclib client)'},
+        connectTimeout: const Duration(seconds: 6),
         sendTimeout: const Duration(seconds: 8),
         receiveTimeout: const Duration(seconds: 10),
       ),

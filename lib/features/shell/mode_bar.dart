@@ -8,6 +8,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/zmode/zmode_prefs.dart';
 import '../../core/ui/circle_music_pref.dart';
 import '../../core/ui/music_mode_pref.dart';
+import '../music/music_prefs.dart';
 import '../../l10n/l10n.dart';
 
 typedef ModeChoice = ({
@@ -104,7 +105,10 @@ class ModeBar extends StatelessWidget {
                 child: ValueListenableBuilder<int>(
                   valueListenable: CircleMusicPref.revision,
                   builder: (_, _, _) {
-                    final showMusic = onMusic != null && CircleMusicPref.shown;
+                    final showMusic =
+                        onMusic != null &&
+                        CircleMusicPref.shown &&
+                        MusicPrefs.enabled;
                     return ValueListenableBuilder<int>(
                       valueListenable: MusicModePref.revision,
                       builder: (_, _, _) {

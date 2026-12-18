@@ -99,8 +99,6 @@ void openMusicRoom(BuildContext context) {
 class MusicMiniPlayer extends StatelessWidget {
   const MusicMiniPlayer({super.key});
 
-  static const Curve _dockEase = Cubic(0.32, 0.72, 0, 1);
-
   void _showMiniMenu(BuildContext context, MusicPlayerController player) {
     showModalBottomSheet<void>(
       context: context,
@@ -143,9 +141,9 @@ class MusicMiniPlayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hub = MusicHub.instance;
-    return ValueListenableBuilder<bool>(
-      valueListenable: dockCollapsedByScroll,
-      builder: (context, collapsed, _) {
+    return ValueListenableBuilder<double>(
+      valueListenable: dockScrollProgress,
+      builder: (context, scrollProgress, _) {
         return AnimatedBuilder(
           animation: hub.player,
           builder: (context, _) {
@@ -158,24 +156,24 @@ class MusicMiniPlayer extends StatelessWidget {
             final frac = maxMs > 0
                 ? (player.position.inMilliseconds / maxMs).clamp(0.0, 1.0)
                 : 0.0;
-            return TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: collapsed ? 1 : 0),
-              duration: const Duration(milliseconds: 340),
-              curve: _dockEase,
-              builder: (context, t, _) {
-                return LayoutBuilder(
+            return LayoutBuilder(
                   builder: (context, constraints) {
                     final available = constraints.maxWidth;
                     final fullWidth = (available - 24).clamp(0.0, available);
-                    // Navbar-style collapse: width narrows and the bar shifts
-                    // to the right while its height gives way.
-                    final shutWidth = (fullWidth * 0.80).clamp(
-                      250.0,
+                    final t = Curves.easeOutCubic.transform(
+                      scrollProgress.clamp(0.0, 1.0),
+                    );
+                    // Expanded: full width, centred. Collapsed: narrow and
+                    // moved slightly right, following the dock's shared
+                    // scroll progress frame by frame.
+                    final shutWidth = (fullWidth * 0.86).clamp(
+                      220.0,
                       fullWidth,
                     );
                     final shrink = fullWidth - shutWidth;
-                    final left = 12 + shrink * 0.85;
-                    final right = 12 - shrink * 0.15;
+                    final shift = 8.0 * t;
+                    final left = 12 + shrink * 0.5 * t + shift;
+                    final right = 12 + shrink * 0.5 * t - shift;
                     final height = 64 - 12 * t;
                     final art = 48 - 12 * t;
                     final padV = 8 - 4 * t;
@@ -377,8 +375,6 @@ class MusicMiniPlayer extends StatelessWidget {
                     );
                   },
                 );
-              },
-            );
           },
         );
       },
@@ -1492,7 +1488,7 @@ class MusicDownloadButton extends StatelessWidget {
               await downloads.delete(id);
               return;
             }
-            final ok = await downloads.download(t, hub.api.audioUrl);
+            final ok = await downloads.download(t, hub.api.resolveAudio);
             if (!ok && context.mounted) {
               ScaffoldMessenger.maybeOf(context)?.showSnackBar(
                 const SnackBar(

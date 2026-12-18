@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'music_prefs.dart';
 import 'dart:convert' show utf8;
+import 'dart:io';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show debugPrint;
@@ -342,19 +346,48 @@ class YtAccount {
 /// asks YouTube Music directly. No account or API key of your own is needed.
 class YtMusicApi {
   YtMusicApi({Dio? dio, String? region}) : _dio = dio ?? Dio() {
-    final code =
-        (region ?? PlatformDispatcher.instance.locale.countryCode ?? '')
-            .trim()
-            .toUpperCase();
-    _gl = code.length == 2 ? code : 'US';
+    setRegion(region);
   }
 
   final Dio _dio;
-  late final String _gl;
+  late String _gl;
+
+  /// Active discovery country (ISO 3166-1 alpha-2).
+  String get region => _gl;
+
+  /// Changes the discovery country. Null or malformed input falls back to the
+  /// device country, then to US.
+  void setRegion(String? region) {
+    var code = (region ?? '').trim().toUpperCase();
+    if (code.length != 2) {
+      code =
+          (PlatformDispatcher.instance.locale.countryCode ?? '')
+              .trim()
+              .toUpperCase();
+    }
+    _gl = code.length == 2 ? code : 'US';
+  }
+
+  CancelToken? _resolveCancel;
+
+  /// Cancels any in-flight [resolveAudio] call (used when the user switches
+  /// songs or stops playback).
+  void cancelResolve() {
+    final token = _resolveCancel;
+    _resolveCancel = null;
+    if (token != null && !token.isCancelled) token.cancel('superseded');
+  }
 
   static const String _host = 'https://music.youtube.com/youtubei/v1';
   static const String _clientVersion = '1.20260707.12.00';
   static const String _clientId = '67';
+
+  /// Connection timeout shared by every request on this client. Without it a
+  /// dead DNS lookup can block a request longer than its read timeout.
+  static const Duration _connectTimeout = Duration(seconds: 6);
+
+  /// Upper bound for one [resolveAudio] call across all fallback stages.
+  static const Duration _resolveBudget = Duration(seconds: 45);
   static const String _userAgent =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) '
       'Gecko/20100101 Firefox/140.0';
@@ -464,6 +497,7 @@ class YtMusicApi {
       },
       options: Options(
         headers: _webHeaders(),
+        connectTimeout: _connectTimeout,
         sendTimeout: const Duration(seconds: 10),
         receiveTimeout: timeout,
       ),
@@ -589,13 +623,14 @@ class YtMusicApi {
   /// Trending songs come from the YouTube Charts "Trending 20" playlist for
   /// the device region, then fall back to a song search.
   Future<MusicShelf?> _trendingShelf() async {
-    final charts = await _searchCollections('Trending 20', limit: 5);
+    final country = MusicPrefs.countryName(_gl);
+    final charts = await _searchCollections('Trending 20 $country', limit: 5);
     for (final c in charts) {
       try {
         final page = await browse(c.browseId);
         if (page.tracks.isNotEmpty) {
           return MusicShelf(
-            title: 'Trending songs',
+            title: 'Trending in $country',
             tracks: page.tracks.take(20).toList(),
           );
         }
@@ -603,9 +638,10 @@ class YtMusicApi {
         // Try the next chart playlist.
       }
     }
-    final tracks = await _searchTracks('trending songs', limit: 12);
+    var tracks = await _safeTracks('trending songs $country', limit: 12);
+    if (tracks.isEmpty) tracks = await _safeTracks('trending songs', limit: 12);
     if (tracks.isEmpty) return null;
-    return MusicShelf(title: 'Trending songs', tracks: tracks);
+    return MusicShelf(title: 'Trending in $country', tracks: tracks);
   }
 
   Future<List<MusicShelf>> home() async {
@@ -614,7 +650,11 @@ class YtMusicApi {
     // Huni.app builds its music home. All requests start together so a slow
     // row never holds back the page.
     final homeFuture = _safeHomeShelves();
+    final country = MusicPrefs.countryName(_gl);
     final trendingFuture = _safeShelf(_trendingShelf);
+    final localFuture = _safeShelf(
+      () => _trackShelf('Popular in $country', '$country top songs', limit: 12),
+    );
     final remixFuture = _safeShelf(
       () => _trackShelf('Remixes', 'remix', limit: 12),
     );
@@ -625,6 +665,8 @@ class YtMusicApi {
     final shelves = <MusicShelf>[];
     final trending = await trendingFuture;
     if (trending != null) shelves.add(trending);
+    final local = await localFuture;
+    if (local != null) shelves.add(local);
     final remixes = await remixFuture;
     if (remixes != null) shelves.add(remixes);
     final playlists = await playlistsFuture;
@@ -1192,24 +1234,50 @@ class YtMusicApi {
   String lastStreamError = '';
   Map<String, String> lastStreamHeaders = const {};
 
-  /// Resolves [videoId] to a direct audio stream URL. These URLs are
-  /// short-lived, so resolve fresh for every play — never store them.
+  /// Resolves [videoId] to an audio stream and the headers that match it.
   ///
-  /// It asks YouTube's player API with the same clients Metrolist uses
-  /// (Web Remix first, then Android VR, visionOS, iOS/Android/mWeb), solves
-  /// the `n`/`sig` cipher with the player JS, and falls back to the extractor
-  /// used for trailers. Each failure is recorded in [lastStreamError].
-  Future<String?> audioUrl(String videoId) async {
-    lastStreamError = '';
-    lastStreamHeaders = const {};
-    if (videoId.isEmpty) {
-      lastStreamError = 'No video ID for this track.';
-      return null;
+  /// Returns its own result instead of shared fields, so two playback actions
+  /// that overlap cannot attach one track's headers to another track's URL.
+  Future<({String? url, Map<String, String> headers, String error})>
+  resolveAudio(String videoId) async {
+    _resolveCancel?.cancel('superseded');
+    final cancel = CancelToken();
+    _resolveCancel = cancel;
+    try {
+      return await _resolveAudioBody(videoId, cancel);
+    } on DioException catch (e) {
+      if (CancelToken.isCancel(e)) {
+        return (
+          url: null,
+          headers: const <String, String>{},
+          error: 'Resolve cancelled',
+        );
+      }
+      rethrow;
+    } finally {
+      if (identical(_resolveCancel, cancel)) _resolveCancel = null;
     }
+  }
+
+  Future<({String? url, Map<String, String> headers, String error})>
+  _resolveAudioBody(String videoId, CancelToken cancel) async {
+    if (videoId.isEmpty) {
+      return (
+        url: null,
+        headers: const <String, String> {},
+        error: 'No video ID for this track.',
+      );
+    }
+    ({String? url, Map<String, String> headers, String error}) cancelled() => (
+      url: null,
+      headers: const <String, String>{},
+      error: 'Resolve cancelled',
+    );
     final notes = <String>[];
     final sw = Stopwatch()..start();
     void stage(String s) =>
         debugPrint('[music-resolve] $s ms=${sw.elapsedMilliseconds}');
+    bool overBudget() => sw.elapsed > _resolveBudget;
     stage('start');
     // 1) WEB_REMIX with the player script solved (sig + n).
     //
@@ -1221,10 +1289,12 @@ class YtMusicApi {
     // the full file. A PO token is tried only if the tokenless URL fails.
     ({String js, int signatureTimestamp})? config;
     try {
-      config = await _playerConfig(videoId);
+      config = await _playerConfig(videoId, cancel: cancel);
     } catch (e) {
+      if (cancel.isCancelled) return cancelled();
       notes.add('player config: ${_shortError(e)}');
     }
+    if (cancel.isCancelled) return cancelled();
     if (_visitorData.isEmpty) {
       try {
         await _post('browse', {
@@ -1234,6 +1304,7 @@ class YtMusicApi {
         // The player requests below still try without a visitor id.
       }
     }
+    if (cancel.isCancelled) return cancelled();
     stage('config ${config != null ? 'ok' : 'miss'}');
     if (config != null) {
       try {
@@ -1247,7 +1318,7 @@ class YtMusicApi {
         );
         if (remix != null) {
           stage('web_remix_ok');
-          return remix;
+          return (url: remix.url, headers: remix.headers, error: '');
         }
         stage('web_remix_miss');
       } catch (e) {
@@ -1256,45 +1327,60 @@ class YtMusicApi {
       }
       // Some tracks answer only with a visitor-bound PO token. Mint one in
       // the WebView (BotGuard) and retry WEB_REMIX, then the other clients.
-      PoTokenResult? tokens;
-      if (_visitorData.isNotEmpty) {
-        tokens = await PoTokenService.instance.tokens(
-          videoId: videoId,
-          visitorData: _visitorData,
-        );
-        if (tokens == null) {
-          final why = PoTokenService.instance.lastError;
-          notes.add('PO token: ${why.isEmpty ? 'unavailable' : why}');
-        }
+      if (overBudget()) {
+        notes.add('resolve budget reached before PO token');
       } else {
-        notes.add('PO token skipped (no visitor data)');
-      }
-      if (tokens != null) {
-        try {
-          final remixPot = await _urlFromPlayerResponse(
-            label: 'WEB_REMIX+pot',
+        PoTokenResult? tokens;
+        if (_visitorData.isNotEmpty) {
+          tokens = await PoTokenService.instance.tokens(
             videoId: videoId,
-            client: _playerClients.first,
-            config: config,
-            tokens: tokens,
-            notes: notes,
+            visitorData: _visitorData,
           );
-          if (remixPot != null) {
-            stage('web_remix_pot_ok');
-            return remixPot;
+          if (tokens == null) {
+            final why = PoTokenService.instance.lastError;
+            notes.add('PO token: ${why.isEmpty ? 'unavailable' : why}');
           }
-        } catch (e) {
-          notes.add('WEB_REMIX+pot: ${_shortError(e)}');
+        } else {
+          notes.add('PO token skipped (no visitor data)');
         }
-        stage('web_remix_pot_miss');
+        if (tokens != null) {
+          try {
+            final remixPot = await _urlFromPlayerResponse(
+              label: 'WEB_REMIX+pot',
+              videoId: videoId,
+              client: _playerClients.first,
+              config: config,
+              tokens: tokens,
+              notes: notes,
+            );
+            if (remixPot != null) {
+              stage('web_remix_pot_ok');
+              return (
+                url: remixPot.url,
+                headers: remixPot.headers,
+                error: '',
+              );
+            }
+          } catch (e) {
+            notes.add('WEB_REMIX+pot: ${_shortError(e)}');
+          }
+          stage('web_remix_pot_miss');
+        }
       }
     } else {
       notes.add('WEB_REMIX skipped (no player config)');
     }
     // 2) Direct clients. Accepted only when the URL passes the sustained
     // range check (a probe beyond the first megabyte), so a capped
-    // probe-only URL is never handed to the player.
+    // probe-only URL is never handed to the player. Stop when the total
+    // resolve budget is used up instead of walking every client.
     for (final client in _playerClients.skip(1)) {
+      if (cancel.isCancelled) return cancelled();
+      if (overBudget()) {
+        notes.add('resolve budget reached before ${client.name}');
+        break;
+      }
+      stage('client_${client.name}_try');
       try {
         final url = await _urlFromPlayerResponse(
           label: client.name,
@@ -1306,7 +1392,7 @@ class YtMusicApi {
         );
         if (url != null) {
           stage('client_${client.name}_ok');
-          return url;
+          return (url: url.url, headers: url.headers, error: '');
         }
       } catch (e) {
         notes.add('${client.name}: ${_shortError(e)}');
@@ -1323,6 +1409,11 @@ class YtMusicApi {
       [YoutubeApiClient.mweb],
     ];
     for (final clients in clientSets) {
+      if (cancel.isCancelled) return cancelled();
+      if (overBudget()) {
+        notes.add('resolve budget reached before extractor');
+        break;
+      }
       final yt = YoutubeExplode(jsSolver: YtCipherSolver.shared);
       try {
         final manifest = await yt.videos.streamsClient
@@ -1337,9 +1428,8 @@ class YtMusicApi {
         if (url != null && url.isNotEmpty) {
           final code = await _probeUrl(url);
           if (code == 200 || code == 206) {
-            lastStreamHeaders = const {};
             stage('extractor_ok');
-            return url;
+            return (url: url, headers: const <String, String> {}, error: '');
           }
           notes.add('extractor media HTTP ${code ?? 'no response'}');
         }
@@ -1350,16 +1440,30 @@ class YtMusicApi {
       }
     }
     stage('failed');
-    lastStreamError = notes.isEmpty
-        ? 'Could not get an audio stream for this track.'
-        : 'Could not load audio: ${notes.join('; ')}';
-    return null;
+    return (
+      url: null,
+      headers: const <String, String> {},
+      error: notes.isEmpty
+          ? 'Could not get an audio stream for this track.'
+          : 'Could not load audio: ${notes.join('; ')}',
+    );
+  }
+
+  /// Resolves [videoId] to a direct audio stream URL. These URLs are
+  /// short-lived, so resolve fresh for every play — never store them.
+  /// The result is also stored in [lastStreamError] / [lastStreamHeaders]
+  /// for callers that only need one request at a time.
+  Future<String?> audioUrl(String videoId) async {
+    final result = await resolveAudio(videoId);
+    lastStreamError = result.url == null ? result.error : '';
+    lastStreamHeaders = result.url == null ? const {} : result.headers;
+    return result.url;
   }
 
   /// Fetches one player response, turns its audio formats into playable URLs
   /// (solving the cipher when needed), adds the PO token, and checks that the
   /// media URL answers before returning it.
-  Future<String?> _urlFromPlayerResponse({
+  Future<({String url, Map<String, String> headers})?> _urlFromPlayerResponse({
     required String label,
     required String videoId,
     required _PlayerClient client,
@@ -1462,8 +1566,7 @@ class YtMusicApi {
         '[music-resolve] $label probe code=$code ms=${probeSw.elapsedMilliseconds}',
       );
       if (code == 200 || code == 206) {
-        lastStreamHeaders = headers;
-        return url;
+        return (url: url, headers: headers);
       }
       notes.add(
         code == -1
@@ -1507,13 +1610,16 @@ class YtMusicApi {
     Map<String, String> headers = const {},
     String range = 'bytes=0-1023',
   }) async {
+    final host = Uri.tryParse(url)?.host ?? '?';
     try {
       final res = await _dio.getUri<ResponseBody>(
         Uri.parse(url),
+        cancelToken: _resolveCancel,
         options: Options(
           headers: {...headers, 'Range': range},
           responseType: ResponseType.stream,
           validateStatus: (_) => true,
+          connectTimeout: _connectTimeout,
           sendTimeout: const Duration(seconds: 8),
           receiveTimeout: const Duration(seconds: 8),
         ),
@@ -1527,13 +1633,72 @@ class YtMusicApi {
         }
       }
       return res.statusCode;
-    } catch (_) {
+    } catch (e) {
+      // Do not report a DNS or connection failure as a bad HTTP response.
+      _logNetFailure('probe', host, e);
       return null;
     }
   }
 
+  /// Logs the stage, host, exception type and recovery hint for a failed
+  /// request. URLs are stripped so stream signatures never reach the log.
+  void _logNetFailure(String stage, String host, Object e) {
+    String kind;
+    if (e is DioException) {
+      kind = 'DioException.${e.type.name}';
+      if (e.error != null) kind += '/${e.error.runtimeType}';
+    } else {
+      kind = e.runtimeType.toString();
+    }
+    debugPrint(
+      '[music-net] stage=$stage host=$host type=$kind msg=${_safeNetError(e)}',
+    );
+    final lower = '$e'.toLowerCase();
+    if (lower.contains('failed host lookup') ||
+        lower.contains('nodename') ||
+        lower.contains('no address associated')) {
+      unawaited(_diagnoseDns(host));
+    }
+  }
+
+  /// Independent DNS check after a lookup failure: separates a device DNS
+  /// problem from an endpoint or HTTP client problem.
+  Future<void> _diagnoseDns(String host) async {
+    final sw = Stopwatch()..start();
+    try {
+      final addrs = await InternetAddress.lookup(
+        host,
+      ).timeout(const Duration(seconds: 4));
+      final v4 = addrs.where((a) => a.type == InternetAddressType.IPv4).length;
+      debugPrint(
+        '[music-net] dns host=$host ok=${addrs.isNotEmpty} '
+        'v4=$v4 total=${addrs.length} ms=${sw.elapsedMilliseconds}',
+      );
+    } catch (e) {
+      debugPrint(
+        '[music-net] dns host=$host ok=false type=${e.runtimeType} '
+        'ms=${sw.elapsedMilliseconds} msg=${_safeNetError(e)}',
+      );
+    }
+  }
+
+  static String _stripUrls(String s) =>
+      s.replaceAll(RegExp(r'https?://[^\s]+'), '<url>');
+
+  static String _safeNetError(Object e) {
+    if (e is DioException) {
+      String message = e.message ?? '';
+      final inner = e.error;
+      if (inner != null) {
+        message = '$message (${inner.runtimeType}: $inner)';
+      }
+      return _shortError(_stripUrls(message));
+    }
+    return _shortError(_stripUrls('$e'));
+  }
+
   static String _shortError(Object e) {
-    final s = '$e'.replaceAll('\n', ' ').trim();
+    final s = _stripUrls('$e').replaceAll('\n', ' ').trim();
     return s.length <= 120 ? s : '${s.substring(0, 117)}...';
   }
 
@@ -1547,17 +1712,26 @@ class YtMusicApi {
   /// page for [videoId]. The `ias` player file is the one whose solved URLs
   /// are accepted (the `es6_tcl` variant 403s), so swap that segment in.
   Future<({String js, int signatureTimestamp})> _playerConfig(
-    String videoId,
-  ) async {
-    final page = await _dio.get<String>(
-      'https://www.youtube.com/watch?v=$videoId&bpctr=9999999999&has_verified=1',
-      options: Options(
-        headers: {'User-Agent': _userAgent},
-        responseType: ResponseType.plain,
-        sendTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 20),
-      ),
-    );
+    String videoId, {
+    CancelToken? cancel,
+  }) async {
+    late final Response<String> page;
+    try {
+      page = await _dio.get<String>(
+        'https://www.youtube.com/watch?v=$videoId&bpctr=9999999999&has_verified=1',
+        cancelToken: cancel,
+        options: Options(
+          headers: {'User-Agent': _userAgent},
+          responseType: ResponseType.plain,
+          connectTimeout: _connectTimeout,
+          sendTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 20),
+        ),
+      );
+    } catch (e) {
+      _logNetFailure('watch_page', 'www.youtube.com', e);
+      rethrow;
+    }
     final html = page.data ?? '';
     if (html.isEmpty) throw StateError('empty watch page');
     // Keep the visitor id from the music session when there is one, so the
@@ -1581,15 +1755,23 @@ class YtMusicApi {
         _signatureTimestamp != null) {
       return (js: _playerJs!, signatureTimestamp: _signatureTimestamp!);
     }
-    final jsRes = await _dio.get<String>(
-      jsUrl,
-      options: Options(
-        headers: {'User-Agent': _userAgent},
-        responseType: ResponseType.plain,
-        sendTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 30),
-      ),
-    );
+    late final Response<String> jsRes;
+    try {
+      jsRes = await _dio.get<String>(
+        jsUrl,
+        cancelToken: cancel,
+        options: Options(
+          headers: {'User-Agent': _userAgent},
+          responseType: ResponseType.plain,
+          connectTimeout: _connectTimeout,
+          sendTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 30),
+        ),
+      );
+    } catch (e) {
+      _logNetFailure('player_js', 'www.youtube.com', e);
+      rethrow;
+    }
     final js = jsRes.data ?? '';
     if (js.isEmpty) throw StateError('empty player script');
     var sts = _stsFrom(html);
@@ -1676,8 +1858,11 @@ class YtMusicApi {
     final origin = client.musicEndpoint
         ? 'https://music.youtube.com'
         : 'https://www.youtube.com';
-    final res = await _dio.post<Map<String, dynamic>>(
+    late final Response<Map<String, dynamic>> res;
+    try {
+      res = await _dio.post<Map<String, dynamic>>(
       '$host/youtubei/v1/player',
+      cancelToken: _resolveCancel,
       queryParameters: const {'prettyPrint': 'false'},
       data: {
         'context': {
@@ -1717,10 +1902,15 @@ class YtMusicApi {
           if (_visitorData.isNotEmpty) 'X-Goog-Visitor-Id': _visitorData,
           if (client.musicEndpoint && _cookie.isNotEmpty) ..._authHeaders(),
         },
+        connectTimeout: _connectTimeout,
         sendTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 15),
       ),
-    );
+      );
+    } catch (e) {
+      _logNetFailure('player_${client.name}', host, e);
+      rethrow;
+    }
     final data = res.data ?? const <String, dynamic>{};
     _rememberVisitor(data);
     return data;

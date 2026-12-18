@@ -31,6 +31,10 @@ final ValueNotifier<bool> shellBackIntercepted = ValueNotifier<bool>(false);
 /// little more room without putting navigation behind a scroll-up first.
 final ValueNotifier<bool> dockCollapsedByScroll = ValueNotifier<bool>(false);
 
+/// Continuous scroll progress shared by the dock and the music mini-player.
+/// 0 means fully expanded, 1 means fully collapsed.
+final ValueNotifier<double> dockScrollProgress = ValueNotifier<double>(0);
+
 /// Turns a tab's vertical scrolling into [dockCollapsedByScroll].
 ///
 /// Wired once, at the shell, around the whole tab body — so every tab feeds it
@@ -44,13 +48,24 @@ class DockScrollCollapse {
   static const double threshold = 60;
 
   static double _acc = 0;
+  static double _progress = 0;
+
+  static void _setProgress(double value) {
+    final next = value.clamp(0.0, 1.0).toDouble();
+    _progress = next;
+    if (dockScrollProgress.value != next) dockScrollProgress.value = next;
+    final collapsed = next >= 1.0;
+    if (dockCollapsedByScroll.value != collapsed) {
+      dockCollapsedByScroll.value = collapsed;
+    }
+  }
 
   /// Feed a [ScrollNotification]. Always returns false — this observes the
   /// scroll, it never consumes it.
   static bool onNotification(ScrollNotification n, {bool enabled = true}) {
     if (!enabled) {
       _acc = 0;
-      dockCollapsedByScroll.value = false;
+      _setProgress(0);
       return false;
     }
 
@@ -66,7 +81,7 @@ class DockScrollCollapse {
     // ends mid-scroll leaves it collapsed with nothing left to scroll.
     if (n.metrics.pixels <= 8) {
       _acc = 0;
-      dockCollapsedByScroll.value = false;
+      _setProgress(0);
       return false;
     }
 
@@ -75,12 +90,16 @@ class DockScrollCollapse {
     if ((d > 0 && _acc < 0) || (d < 0 && _acc > 0)) _acc = 0;
     _acc += d;
 
-    if (_acc > threshold && !dockCollapsedByScroll.value) {
-      dockCollapsedByScroll.value = true;
-      _acc = 0;
-    } else if (_acc < -threshold && dockCollapsedByScroll.value) {
-      dockCollapsedByScroll.value = false;
-      _acc = 0;
+    if (d > 0) {
+      if (_progress < 1.0) {
+        _setProgress(_progress + d / threshold);
+      }
+      if (_acc >= threshold) _acc = 0;
+    } else {
+      if (_progress > 0.0) {
+        _setProgress(_progress + d / threshold);
+      }
+      if (_acc <= -threshold) _acc = 0;
     }
     return false;
   }
@@ -89,6 +108,6 @@ class DockScrollCollapse {
   /// scroll position has nothing to do with the one you left.
   static void reset() {
     _acc = 0;
-    dockCollapsedByScroll.value = false;
+    _setProgress(0);
   }
 }

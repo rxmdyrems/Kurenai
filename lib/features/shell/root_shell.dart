@@ -44,6 +44,7 @@ import '../home/cubit/home_cubit.dart';
 import '../home/home_screen.dart';
 import '../home/my_list_screen.dart';
 import '../home/search_screen.dart';
+import '../music/music_prefs.dart';
 import '../music/music_screen.dart';
 import '../music/music_player_ui.dart';
 import '../settings/settings_route.dart';
@@ -199,6 +200,7 @@ class _RootShellState extends State<RootShell>
     );
     _switch = CurvedAnimation(parent: _switchCtrl, curve: Curves.easeOutCubic);
     _navPrefs.addListener(_onTabsChanged);
+    MusicPrefs.revision.addListener(_onMusicPrefsChanged);
     ZModePrefs.revision.addListener(_onZMode);
     if (sl.isRegistered<ViewerProfileStore>()) {
       sl<ViewerProfileStore>().active.addListener(_onProfileChanged);
@@ -283,14 +285,27 @@ class _RootShellState extends State<RootShell>
     });
   }
 
+  void _onMusicPrefsChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (!MusicPrefs.enabled && _tab == DockTab.music) {
+        _selectedTab.value = _visibleTabs().first;
+      }
+    });
+  }
+
   /// The dock as actually rendered. Every tab suits every content mode now
   /// that Schedule lives on Home instead (see `_scheduleCard` there), so this
-  /// is just the user's order.
-  List<DockTab> _visibleTabs() => _navPrefs.tabs;
+  /// is just the user's order, minus Music while the BETA feature is off.
+  List<DockTab> _visibleTabs() => [
+    for (final t in _navPrefs.tabs)
+      if (t != DockTab.music || MusicPrefs.enabled) t,
+  ];
 
   @override
   void dispose() {
     _navPrefs.removeListener(_onTabsChanged);
+    MusicPrefs.revision.removeListener(_onMusicPrefsChanged);
     ZModePrefs.revision.removeListener(_onZMode);
     if (sl.isRegistered<ViewerProfileStore>()) {
       sl<ViewerProfileStore>().active.removeListener(_onProfileChanged);
@@ -526,7 +541,7 @@ class _RootShellState extends State<RootShell>
                   // tab while a song is loaded. Tap or swipe up → full player,
                   // swipe left/right → prev/next. Hidden on the Music tab
                   // itself, which has the track in front of it already.
-                  const MusicMiniPlayer(),
+                  if (MusicPrefs.enabled) const MusicMiniPlayer(),
                   if (modesEnabled && _navPrefs.style == NavBarStyle.dock)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -642,7 +657,9 @@ class _RootShellState extends State<RootShell>
                                             bloc: sl<ContentModeCubit>(),
                                             builder: (_, mode) => ModeFab(
                                               open: _modeBarOpen,
-                                              icon: MusicModePref.enabled
+                                              icon:
+                                                  MusicPrefs.enabled &&
+                                                      MusicModePref.enabled
                                                   ? musicChoiceIcon
                                                   : iconForMode(
                                                       mode,
@@ -812,7 +829,8 @@ class _LiquidNavDock extends StatelessWidget {
                   child: ValueListenableBuilder<int>(
                     valueListenable: MusicModePref.revision,
                     builder: (context, _, _) {
-                      final musicSelected = MusicModePref.enabled;
+                      final musicSelected =
+                          MusicPrefs.enabled && MusicModePref.enabled;
                       final currentMode = sl<ContentModeCubit>().state;
                       bool choiceSelected(ModeChoice choice) =>
                           !musicSelected &&
@@ -844,7 +862,7 @@ class _LiquidNavDock extends StatelessWidget {
                           isStationary: true,
                         ),
                         items: [
-                          if (CircleMusicPref.shown)
+                          if (CircleMusicPref.shown && MusicPrefs.enabled)
                             GlassMenuItem(
                               title: musicChoiceLabel,
                               icon: const Icon(musicChoiceIcon),

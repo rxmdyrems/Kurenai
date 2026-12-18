@@ -117,6 +117,25 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     }
   }
 
+  Future<void> _setRemoteDiagnosticConsent(bool value) async {
+    await DiagnosticsPrefs.setRemoteConsent(value);
+    if (value) {
+      if (Environment.firebaseEnabled) {
+        try {
+          await Firebase.initializeApp();
+          Analytics.enabled = true;
+          await CrashReports.enable();
+        } catch (_) {
+          Analytics.enabled = false;
+        }
+      }
+    } else {
+      Analytics.enabled = false;
+      await CrashReports.disable();
+    }
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -148,6 +167,37 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
             child: Text(
               context.l10n.incognitoModeBlurb,
+              style: AppText.caption,
+            ),
+          ),
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.bug_report_outlined,
+                title: 'Send remote diagnostics',
+                subtitle:
+                    'Optional. Shares crash reports and diagnostic logs. '
+                    'Off by default; logs stay on this device.',
+                onTap: () =>
+                    _setRemoteDiagnosticConsent(!DiagnosticsPrefs.remoteConsent),
+                trailing: ValueListenableBuilder<int>(
+                  valueListenable: DiagnosticsPrefs.revision,
+                  builder: (_, _, _) => Switch.adaptive(
+                    key: const ValueKey('remote-diagnostics-switch'),
+                    value: DiagnosticsPrefs.remoteConsent,
+                    activeThumbColor: AppColors.accent,
+                    onChanged: _setRemoteDiagnosticConsent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              'Share logs always exports a local file. Nothing is sent to a '
+              'remote server unless you turn this on. Passwords, cookies and '
+              'tokens are removed from logs.',
               style: AppText.caption,
             ),
           ),

@@ -57,17 +57,23 @@ class MangayomiExtensionService {
   Future<List<MangayomiSource>> addRepository(Uri url) async {
     url = _validateRepository(url);
     final sources = await refreshRepository(url);
-    await repositories();
-    if (!_repositories!.contains(url)) {
-      _repositories!.add(url);
-      try {
-        await _saveRepositories();
-      } catch (_) {
-        _repositories!.remove(url);
-        rethrow;
-      }
-    }
+    await ensureRepository(url);
     return sources;
+  }
+
+  /// Saves [url] locally without fetching its index. Used to seed default
+  /// repositories so they show in Sources even before the network answers.
+  Future<void> ensureRepository(Uri url) async {
+    url = _validateRepository(url);
+    await repositories();
+    if (_repositories!.contains(url)) return;
+    _repositories!.add(url);
+    try {
+      await _saveRepositories();
+    } catch (_) {
+      _repositories!.remove(url);
+      rethrow;
+    }
   }
 
   Future<void> removeRepository(Uri url) async {
@@ -97,33 +103,58 @@ class MangayomiExtensionService {
                     '${url.path.endsWith('/') ? url.path : '${url.path}/'}$name',
               ),
           ];
+    final legacyIndexes = url.path.endsWith('.json')
+        ? const <Uri>[]
+        : [
+            for (final name in ['anime.json', 'manga.json', 'novel.json'])
+              url.replace(
+                path:
+                    '${url.path.endsWith('/') ? url.path : '${url.path}/'}$name',
+              ),
+          ];
     final sources = <String, MangayomiSource>{};
     var foundIndex = false;
-    for (final index in indexes) {
-      try {
-        final entries = await fetchIndex(index);
-        foundIndex = true;
-        for (final source in entries) {
-          // Repos overlap: index.json often repeats sources that also live in
-          // the per-type index files. Identical repeats merge silently; a
-          // genuinely different manifest under the same key is a broken repo.
-          final existing = sources[source.key];
-          if (existing == null) {
-            sources[source.key] = source;
-          } else if (jsonEncode(existing.toManifest()) !=
-              jsonEncode(source.toManifest())) {
-            throw FormatException('Conflicting source ${source.name}');
-          }
-        }
-      } on HttpException catch (error) {
-        if (error.message != 'Download failed (404)' || indexes.length == 1) {
-          rethrow;
+
+    void merge(List<MangayomiSource> entries) {
+      for (final source in entries) {
+        // Repos overlap: index.json often repeats sources that also live in
+        // the per-type index files. Identical repeats merge silently; a
+        // genuinely different manifest under the same key is a broken repo.
+        final existing = sources[source.key];
+        if (existing == null) {
+          sources[source.key] = source;
+        } else if (jsonEncode(existing.toManifest()) !=
+            jsonEncode(source.toManifest())) {
+          throw FormatException('Conflicting source ${source.name}');
         }
       }
+    }
+
+    Future<void> loadIndexes(List<Uri> list) async {
+      for (final index in list) {
+        try {
+          merge(await fetchIndex(index));
+          foundIndex = true;
+        } on HttpException catch (error) {
+          if (error.message != 'Download failed (404)' || list.length == 1) {
+            rethrow;
+          }
+        }
+      }
+    }
+
+    await loadIndexes(indexes);
+    // Some older Mangayomi repositories publish anime.json / manga.json /
+    // novel.json instead of the newer *_index.json names.
+    if (!foundIndex && legacyIndexes.isNotEmpty) {
+      await loadIndexes(legacyIndexes);
     }
     if (!foundIndex) throw const FormatException('No repository index found');
     return List.unmodifiable(sources.values);
   }
+
+  /// Normalizes an index URL to its repository directory.
+  Uri normalizeRepository(Uri url) => _validateRepository(url);
 
   Uri _validateRepository(Uri url) {
     if (url.scheme != 'https' ||

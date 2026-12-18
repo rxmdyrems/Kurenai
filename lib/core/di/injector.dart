@@ -47,6 +47,8 @@ import '../ui/nav_prefs.dart';
 import '../ui/circle_music_pref.dart';
 import '../ui/music_mode_pref.dart';
 import '../default_repos.dart';
+import '../logging/diagnostics_prefs.dart';
+import '../../features/music/music_prefs.dart';
 import '../playback/search_source_prefs.dart';
 import '../playback/source_health_store.dart';
 import '../../features/player/mpv_player_pool.dart';
@@ -538,6 +540,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await CircleMusicPref.init();
   await MusicModePref.init();
   if (!Hive.isBoxOpen('app_prefs')) await openBoxSafely<dynamic>('app_prefs');
+  await MusicPrefs.init();
+  await DiagnosticsPrefs.init();
   sl.registerSingleton<NavPrefs>(NavPrefs());
   // Per-source reliability: orders search healthy-first, recoverably skips dead
   // sources, and backs the "Source health" test screen.
@@ -1340,8 +1344,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     await DefaultRepos.seedFetchedRepos(
       addJsRepo: (url) => repos.fetchAndCache(url).then((_) {}),
       addCloudStreamRepo: (url) => csManager.addRepo(url).then((_) {}),
-      addMangayomiRepo: (url) =>
-          mangayomiManager.addRepository(url).then((_) {}),
+      seedMangayomiRepo: mangayomiManager.seedRepository,
       hasJsRepo: repos.has,
       hasCloudStreamRepo: (url) => csManager.hasRepo(url),
       hasMangayomiRepo: (url) => mangayomiManager.repositories.contains(url),

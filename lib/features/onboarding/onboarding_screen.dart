@@ -9,6 +9,7 @@ import 'package:hive/hive.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/state/active_source_cubit.dart';
 import '../../core/theme/app_colors.dart';
 import 'onboarding_pages.dart';
@@ -180,13 +181,15 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _introDone = false;
+  bool _showPermissions = false;
+  bool _showInit = false;
   bool _finished = false;
   Timer? _introTimer;
   List<String> _posters = const [];
 
   /// The local profile page always shows (first run and replay): the app is
   /// sign-in-free first. Google/Spotify login lives inside Music only.
-  bool get _needsAccount => true;
+  bool get _needsAccount => sl.isRegistered<ViewerProfileStore>();
 
   @override
   void initState() {
@@ -245,7 +248,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: IgnorePointer(
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 450),
-                color: AppColors.bg.withValues(alpha: _introDone ? 0.75 : 0.15),
+                color: AppColors.bg.withValues(
+                  alpha: (_introDone || _showPermissions || _showInit)
+                      ? 0.92
+                      : 0.15,
+                ),
               ),
             ),
           ),
@@ -293,13 +300,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 fit: StackFit.expand,
                 children: [...previous, ?current],
               ),
-              child: _introDone
-                  ? OnbAccountPage(
+              child: !_introDone
+                  ? const OnbBrandPage(key: ValueKey('intro'), active: true)
+                  : _showInit
+                  ? OnboardingInitializeScreen(
+                      key: const ValueKey('initialize'),
+                      onDone: _complete,
+                    )
+                  : _showPermissions
+                  ? OnbPermissionsPage(
+                      key: const ValueKey('permissions'),
+                      onNext: () => setState(() => _showInit = true),
+                    )
+                  : OnbAccountPage(
                       key: const ValueKey('account'),
                       active: true,
-                      onNext: _complete,
-                    )
-                  : const OnbBrandPage(key: ValueKey('intro'), active: true),
+                      onNext: () => setState(() => _showPermissions = true),
+                    ),
             ),
           ),
         ],

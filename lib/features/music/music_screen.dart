@@ -383,7 +383,7 @@ class _MusicScreenState extends State<MusicScreen> {
               return;
             }
             Navigator.of(context).pop();
-            final ok = await _hub.downloads.download(track, _api.audioUrl);
+            final ok = await _hub.downloads.download(track, _api.resolveAudio);
             if (!ok) {
               messenger?.showSnackBar(
                 const SnackBar(

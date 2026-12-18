@@ -8,6 +8,7 @@ import 'package:hive/hive.dart';
 import '../player/engine/z_player.dart';
 import '../player/engine/exo_audio_player.dart';
 import 'music_downloads.dart';
+import 'music_prefs.dart';
 import 'queue.dart';
 import 'ytmusic_api.dart';
 
@@ -111,6 +112,8 @@ class MusicPlayerController extends ChangeNotifier {
   bool _engineStarted = false;
   bool _retryingStream = false;
   String _openedKey = '';
+  int _openGen = 0;
+  int _errorSeq = 0;
   bool _restored = false;
   final Map<String, int> _retryCounts = {};
   static const int _maxAutoRetries = 1;
@@ -187,6 +190,7 @@ class MusicPlayerController extends ChangeNotifier {
       ..add(
         _player.stream.error.listen((message) {
           if (_disposed || message.isEmpty) return;
+          _errorSeq++;
           error = message;
           loading = false;
           playing = false;
@@ -200,7 +204,7 @@ class MusicPlayerController extends ChangeNotifier {
           if (track != null &&
               !track.isLocal &&
               !_retryingStream &&
-              _isExpiredStreamError(message) &&
+              _isRetryableStreamError(message) &&
               (_retryCounts[track.key] ?? 0) < _maxAutoRetries) {
             _retryCounts[track.key] = (_retryCounts[track.key] ?? 0) + 1;
             unawaited(_retryWithFreshStream(track.key));
@@ -407,6 +411,9 @@ class MusicPlayerController extends ChangeNotifier {
     final track = current;
     if (track == null) return;
     _init();
+    // A new selection makes every older network resolve obsolete.
+    _api.cancelResolve();
+    final myGen = ++_openGen;
     _engineStarted = true;
     loading = true;
     playing = false;
@@ -428,6 +435,8 @@ class MusicPlayerController extends ChangeNotifier {
     );
     try {
       String? uri;
+      var streamHeaders = const <String, String>{};
+      var resolveError = '';
       var isRemote = false;
       if (track.isLocal) {
         uri = track.localPath.startsWith('content://')
@@ -436,6 +445,7 @@ class MusicPlayerController extends ChangeNotifier {
       } else {
         // Offline cache first; ignore a missing/corrupt file and stream.
         await downloads.discardIfMissing(track.videoId);
+        if (myGen != _openGen || _disposed || current?.key != track.key) return;
         final local = downloads.localPath(track.videoId);
         if (local != null) {
           uri = Uri.file(local).toString();
@@ -447,27 +457,32 @@ class MusicPlayerController extends ChangeNotifier {
           final cachedHeaders = _streamCache.headers(track.videoId);
           if (cachedUrl != null) {
             uri = cachedUrl;
+            streamHeaders = Map<String, String>.from(
+              cachedHeaders ?? const {},
+            );
             debugPrint(
               '[music-timing] cache_hit q=$qid ageMs='
               '${_streamCache.ageOf(track.videoId)?.inMilliseconds ?? 0}',
             );
-            // Restore the headers that match this cached URL.
-            if (cachedHeaders != null && cachedHeaders.isNotEmpty) {
-              _api.lastStreamHeaders = cachedHeaders;
-            }
           } else {
             debugPrint('[music-timing] cache_miss q=$qid');
             final resolveSw = Stopwatch()..start();
-            uri = await _api.audioUrl(track.videoId);
+            final resolved = await _api.resolveAudio(track.videoId);
+            uri = resolved.url;
+            streamHeaders = Map<String, String>.from(resolved.headers);
+            resolveError = resolved.error;
             debugPrint(
               '[music-timing] resolve q=$qid ms=${resolveSw.elapsedMilliseconds} '
               'ok=${uri != null && uri.isNotEmpty}',
             );
+            if (myGen != _openGen || _disposed || current?.key != track.key) {
+              return;
+            }
             if (uri != null && uri.isNotEmpty) {
               _streamCache.putUrl(
                 track.videoId,
                 uri,
-                headers: Map<String, String>.from(_api.lastStreamHeaders),
+                headers: streamHeaders,
               );
             }
           }
@@ -477,33 +492,35 @@ class MusicPlayerController extends ChangeNotifier {
         }
         isRemote = true;
       }
+      if (myGen != _openGen || _disposed || current?.key != track.key) return;
       if (uri == null || uri.isEmpty) {
         // Do not leave the previous track's audio running behind a failed
         // track: stop the engine, then report the failure.
         try {
           await _player.stop();
         } catch (_) {}
+        if (myGen != _openGen || _disposed || current?.key != track.key) return;
         loading = false;
         playing = false;
         playbackState = MusicPlaybackState.failed;
-        final why = _api.lastStreamError;
-        error = why.isNotEmpty
-            ? why
-            : 'Could not get an audio stream for this track.';
+        error = resolveError.isNotEmpty
+            ? resolveError
+            : (_api.lastStreamError.isNotEmpty
+                ? _api.lastStreamError
+                : 'Could not get an audio stream for this track.');
         notifyListeners();
         return;
       }
       final openSw = Stopwatch()..start();
       _openWallMs = DateTime.now().millisecondsSinceEpoch;
+      final errSeq = _errorSeq;
       await _player.open(
         Media(
           uri,
           // YouTube media URLs only play with browser-like headers from a
           // YouTube origin; local files ignore this.
           httpHeaders: isRemote && !uri.startsWith('file:')
-              ? (_api.lastStreamHeaders.isEmpty
-                  ? null
-                  : Map<String, String>.from(_api.lastStreamHeaders))
+              ? (streamHeaders.isEmpty ? null : Map<String, String>.from(streamHeaders))
               : null,
         ),
         play: true,
@@ -512,10 +529,18 @@ class MusicPlayerController extends ChangeNotifier {
         '[music-timing] native_open q=$qid ms=${openSw.elapsedMilliseconds} '
         'totalMs=${sw.elapsedMilliseconds}',
       );
+      if (myGen != _openGen ||
+          _errorSeq != errSeq ||
+          _disposed ||
+          current?.key != track.key) {
+        return;
+      }
       _openedKey = track.key;
       if (startAt != null && startAt > Duration.zero) {
         await _player.seek(startAt);
+        if (myGen != _openGen || _disposed || current?.key != track.key) return;
       }
+      if (myGen != _openGen || _disposed || current?.key != track.key) return;
       loading = false;
       // Mark playing now instead of waiting for the first engine event.
       playing = true;
@@ -526,6 +551,7 @@ class MusicPlayerController extends ChangeNotifier {
       onTrackStarted?.call(track);
       _schedulePreload();
     } catch (e) {
+      if (myGen != _openGen || _disposed || current?.key != track.key) return;
       loading = false;
       playing = false;
       playbackState = MusicPlaybackState.failed;
@@ -536,13 +562,26 @@ class MusicPlayerController extends ChangeNotifier {
 
   /// HTTP 403 / 410 / expired-URL errors mean the resolved googlevideo link
   /// went stale. Resolve a fresh one once instead of leaving the track dead.
-  static bool _isExpiredStreamError(String message) {
+  static bool _isRetryableStreamError(String message) {
     final lower = message.toLowerCase();
-    return lower.contains('403') ||
-        lower.contains('410') ||
-        lower.contains('401') ||
-        lower.contains('expired') ||
-        lower.contains('forbidden');
+    final codeMatch = RegExp(r'http (\d{3})').firstMatch(lower);
+    if (codeMatch != null) {
+      final code = int.tryParse(codeMatch.group(1)!) ?? 0;
+      if (code == 401 ||
+          code == 403 ||
+          code == 408 ||
+          code == 410 ||
+          code == 429 ||
+          (code >= 500 && code <= 599)) {
+        return true;
+      }
+      return false;
+    }
+    return lower.contains('error_code_io') ||
+        lower.contains('timeout') ||
+        lower.contains('connection') ||
+        lower.contains('failed host lookup') ||
+        lower.contains('socketexception');
   }
 
   MusicTrack? _nextPreloadTrack() {
@@ -580,17 +619,19 @@ class MusicPlayerController extends ChangeNotifier {
   ) async {
     final sw = Stopwatch()..start();
     try {
-      final url = await _preloadApi.audioUrl(videoId);
+      _preloadApi.setRegion(MusicPrefs.effectiveCountry);
+      final resolved = await _preloadApi.resolveAudio(videoId);
       if (_disposed || gen != _queueGeneration) return;
       if (current?.key != currentKey) return;
       if (_nextPreloadTrack()?.key != trackKey) return;
+      final url = resolved.url;
       if (url == null || url.isEmpty) {
         debugPrint(
           '[music-timing] preload_fail ms=${sw.elapsedMilliseconds}',
         );
         return;
       }
-      final headers = Map<String, String>.from(_preloadApi.lastStreamHeaders);
+      final headers = Map<String, String>.from(resolved.headers);
       _streamCache.putUrl(videoId, url, headers: headers);
       debugPrint('[music-timing] preload_ok ms=${sw.elapsedMilliseconds}');
       // Warm the native side in a separate silent player. If this fails or
@@ -609,7 +650,8 @@ class MusicPlayerController extends ChangeNotifier {
 
   Future<void> _retryWithFreshStream(String key) async {
     _retryingStream = true;
-    _streamCache.clear();
+    final t = current;
+    if (t != null) _streamCache.remove(t.videoId);
     try {
       await Future<void>.delayed(const Duration(milliseconds: 400));
       if (_disposed || current?.key != key) return;
@@ -786,6 +828,9 @@ class MusicPlayerController extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    _openGen++;
+    _errorSeq++;
+    _api.cancelResolve();
     await _player.stop();
     playing = false;
     loading = false;

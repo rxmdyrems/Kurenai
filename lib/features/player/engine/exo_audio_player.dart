@@ -125,8 +125,9 @@ class ExoAudioPlayer implements ZPlayer {
         'headers': media.httpHeaders,
       });
     } on PlatformException catch (e) {
-      _emitError(e.message ?? 'open failed');
-      return;
+      final msg = e.message ?? 'open failed';
+      _emitError(msg);
+      throw StateError(msg);
     }
     debugPrint('[music-timing] native_open_ack ms=${sw.elapsedMilliseconds}');
     if (!play) {

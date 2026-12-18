@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/nav_prefs.dart';
 import '../../core/ui/circle_music_pref.dart';
+import '../music/music_prefs.dart';
 import '../../core/ui/liquid_nav_glass.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
@@ -276,25 +277,26 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
                 ? 'Navigation behaviour'
                 : l10n.navDockBehavior,
           ),
-          SettingsCard(
-            children: [
-              SettingsTile(
-                icon: Icons.music_note_rounded,
-                title: 'Music in the circle menu',
-                subtitle:
-                    'Show Music above Anime in the centre circle menu',
-                trailing: Switch.adaptive(
-                  key: const ValueKey('circle-music-switch'),
-                  value: _musicInCircle,
-                  activeThumbColor: AppColors.accent,
-                  onChanged: (v) async {
-                    setState(() => _musicInCircle = v);
-                    await CircleMusicPref.setShown(v);
-                  },
+          if (MusicPrefs.enabled)
+            SettingsCard(
+              children: [
+                SettingsTile(
+                  icon: Icons.music_note_rounded,
+                  title: 'Music in the circle menu (BETA)',
+                  subtitle:
+                      'Show Music above Anime in the centre circle menu',
+                  trailing: Switch.adaptive(
+                    key: const ValueKey('circle-music-switch'),
+                    value: _musicInCircle,
+                    activeThumbColor: AppColors.accent,
+                    onChanged: (v) async {
+                      setState(() => _musicInCircle = v);
+                      await CircleMusicPref.setShown(v);
+                    },
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           SettingsCard(
             children: [
               SettingsTile(

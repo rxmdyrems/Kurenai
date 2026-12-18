@@ -99,6 +99,9 @@ class PlayerCache {
   }
 
   void clear() => _urls.clear();
+
+  /// Drop one cached stream URL so an expired link can be re-resolved.
+  void remove(String videoId) => _urls.remove(videoId);
 }
 
 /// Persistent offline cache + per-track download manager.
@@ -128,8 +131,9 @@ class DownloadCache extends ChangeNotifier {
           if (entry.value is! Map) continue;
           final d = MusicDownload.fromMap(entry.value as Map);
           if (d.path.isEmpty) continue;
-          // Ignore entries whose file disappeared: the player then streams.
-          if (await File(d.path).exists()) _done[entry.key] = d;
+          // Ignore entries whose file disappeared or is not valid audio: the
+          // player then streams instead of opening a broken local file.
+          if (await _validAudioFile(File(d.path))) _done[entry.key] = d;
         }
       }
     } catch (_) {
@@ -178,11 +182,37 @@ class DownloadCache extends ChangeNotifier {
   List<MusicDownload> get all =>
       _done.values.toList()..sort((a, b) => b.savedAt.compareTo(a.savedAt));
 
-  /// Download [track] using a fresh stream URL from [resolveUrl].
-  /// Returns true when the file is saved.
+  static Future<bool> _validAudioFile(File file) async {
+    try {
+      if (!await file.exists()) return false;
+      final len = await file.length();
+      if (len <= 0) return false;
+      final raf = await file.open();
+      try {
+        final head = await raf.read(64);
+        final text = String.fromCharCodes(head).toLowerCase();
+        if (text.contains('<html') ||
+            text.contains('<!doctype') ||
+            text.startsWith('<?xml')) {
+          return false;
+        }
+      } finally {
+        await raf.close();
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Download [track] using a fresh stream URL and matching headers from
+  /// [resolve]. Retries with a new resolve up to three times and validates the
+  /// saved file before moving it into place. Returns true when the file is saved.
   Future<bool> download(
     MusicTrack track,
-    Future<String?> Function(String videoId) resolveUrl, {
+    Future<({String? url, Map<String, String> headers, String error})>
+    Function(String videoId)
+    resolve, {
     Map<String, String> Function()? resolveHeaders,
   }) async {
     final id = track.videoId;
@@ -195,65 +225,86 @@ class DownloadCache extends ChangeNotifier {
     final cancel = CancelToken();
     _cancels[id] = cancel;
     File? temp;
-    try {
-      final url = await resolveUrl(id);
-      if (url == null || url.isEmpty) throw StateError('no audio url');
-      final dir = await _musicDir();
-      final ext =
-          url.contains('mime=audio%2Fwebm') || url.contains('mime=audio/webm')
-          ? 'webm'
-          : 'm4a';
-      final safeId = id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-      final target = File('${dir.path}/$safeId.$ext');
-      temp = File('${dir.path}/$safeId.part');
-      if (await temp.exists()) await temp.delete();
-      await _dio.download(
-        url,
-        temp.path,
-        cancelToken: cancel,
-        options: Options(
-          headers: {
-            ...YtMusicApi.streamHeaders,
-            ...?resolveHeaders?.call(),
-          },
-          followRedirects: true,
-          maxRedirects: 5,
-          sendTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(minutes: 10),
-        ),
-        onReceiveProgress: (received, total) {
-          if (total > 0) {
-            _progress[id] = (received / total).clamp(0.0, 1.0);
-            notifyListeners();
-          }
-        },
-      );
-      final len = await temp.length();
-      if (len <= 0) throw StateError('empty download');
-      if (await target.exists()) await target.delete();
-      await temp.rename(target.path);
-      temp = null;
-      _done[id] = MusicDownload(
-        track: track,
-        path: target.path,
-        bytes: len,
-        savedAt: DateTime.now().millisecondsSinceEpoch,
-      );
-      _progress.remove(id);
-      _cancels.remove(id);
-      await _save();
-      notifyListeners();
-      return true;
-    } catch (_) {
-      _progress.remove(id);
-      _cancels.remove(id);
-      _failed.add(id);
+    const maxAttempts = 3;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        if (temp != null && await temp.exists()) await temp.delete();
-      } catch (_) {}
-      notifyListeners();
-      return false;
+        _progress[id] = 0;
+        final resolved = await resolve(id);
+        if (cancel.isCancelled) break;
+        final url = resolved.url ?? '';
+        if (url.isEmpty) {
+          throw StateError(
+            resolved.error.isEmpty ? 'no audio url' : resolved.error,
+          );
+        }
+        final dir = await _musicDir();
+        final ext =
+            url.contains('mime=audio%2Fwebm') ||
+                url.contains('mime=audio/webm')
+            ? 'webm'
+            : 'm4a';
+        final safeId = id.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+        final target = File('${dir.path}/$safeId.$ext');
+        temp = File('${dir.path}/$safeId.part');
+        if (await temp.exists()) await temp.delete();
+        await _dio.download(
+          url,
+          temp.path,
+          cancelToken: cancel,
+          options: Options(
+            headers: {
+              ...YtMusicApi.streamHeaders,
+              ...resolved.headers,
+              ...?resolveHeaders?.call(),
+            },
+            followRedirects: true,
+            maxRedirects: 5,
+            connectTimeout: const Duration(seconds: 6),
+            sendTimeout: const Duration(seconds: 15),
+            receiveTimeout: const Duration(minutes: 10),
+          ),
+          onReceiveProgress: (received, total) {
+            if (total > 0) {
+              _progress[id] = (received / total).clamp(0.0, 1.0);
+              notifyListeners();
+            }
+          },
+        );
+        if (cancel.isCancelled) break;
+        if (!await _validAudioFile(temp)) {
+          throw StateError('download is not valid audio');
+        }
+        final len = await temp.length();
+        if (await target.exists()) await target.delete();
+        await temp.rename(target.path);
+        temp = null;
+        _done[id] = MusicDownload(
+          track: track,
+          path: target.path,
+          bytes: len,
+          savedAt: DateTime.now().millisecondsSinceEpoch,
+        );
+        _progress.remove(id);
+        _cancels.remove(id);
+        await _save();
+        notifyListeners();
+        return true;
+      } catch (e) {
+        debugPrint(
+          '[music-download] attempt=$attempt/$maxAttempts id=$id failed: $e',
+        );
+        try {
+          if (temp != null && await temp.exists()) await temp.delete();
+        } catch (_) {}
+        if (cancel.isCancelled || attempt >= maxAttempts) break;
+        await Future<void>.delayed(Duration(milliseconds: 350 * attempt));
+      }
     }
+    _progress.remove(id);
+    _cancels.remove(id);
+    _failed.add(id);
+    notifyListeners();
+    return false;
   }
 
   void cancel(String videoId) {

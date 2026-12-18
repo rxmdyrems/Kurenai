@@ -6,7 +6,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import '../../core/environment.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -18,7 +20,12 @@ import '../../core/ui/streaming_prefs.dart';
 import '../../core/zmode/metadata_provider_prefs.dart';
 import '../../core/cache/media_cache.dart';
 import '../../core/logging/app_logger.dart';
+import '../../core/logging/crash_reports.dart';
+import '../../core/logging/diagnostics_prefs.dart';
 import '../../core/logging/log_report_service.dart';
+import '../../core/analytics/analytics.dart';
+import '../music/music_prefs.dart';
+import 'music_country_screen.dart';
 import '../player/in_app_mini_player.dart';
 import '../player/player_screen.dart' show openSubtitleStyleSheet;
 import '../player/shader_presets.dart';
@@ -158,6 +165,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     MetadataProviderPrefs.revision.addListener(_onProviderChanged);
+    MusicPrefs.revision.addListener(_onProviderChanged);
     if (Platform.isAndroid) {
       CsDns.get().then((c) {
         if (mounted) setState(() => _dnsChoice = c);
@@ -168,6 +176,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     MetadataProviderPrefs.revision.removeListener(_onProviderChanged);
+    MusicPrefs.revision.removeListener(_onProviderChanged);
     _searchCtrl.dispose();
     _settingsCubit.close();
     for (final leaf in _tvLeaves) {
@@ -409,9 +418,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// The fallback matters: the upload needs the Worker deployed AND a network,
   /// and where it can't reach (blocked networks, offline) the old behaviour is
   /// still there rather than a dead button.
+  Future<void> _setMusicEnabled(bool value) async {
+    await MusicPrefs.setEnabled(value);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _sendLogReport() async {
     final reporter = sl<LogReportService>();
-    if (!reporter.configured) return _shareLogs();
+    if (!DiagnosticsPrefs.remoteConsent || !reporter.configured) {
+      return _shareLogs();
+    }
 
     final messenger = ScaffoldMessenger.of(context);
     messenger
@@ -1048,18 +1064,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     ],
     // Playback & downloads
-    if (!_isTv)
+    if (!_isTv) ...[
       _SettingsEntry(
         section: SettingsSection.playback,
         icon: Icons.library_music_rounded,
-        title: 'Music',
-        subtitle: 'Play audio files or continue in YouTube Music',
-        keywords: 'music songs audio local files youtube youtube music',
-        onTapContext: (rowContext) => _push(
-          const MusicScreen(),
-          originRect: _originFor(rowContext),
+        title: 'Music BETA',
+        subtitle: MusicPrefs.enabled
+            ? 'On · Play audio files and discover music online'
+            : 'Beta feature. Turn on to enable music, discovery and downloads.',
+        keywords:
+            'music beta songs audio local files youtube youtube music enable',
+        trailing: Switch.adaptive(
+          key: const ValueKey('music-beta-switch'),
+          value: MusicPrefs.enabled,
+          activeThumbColor: AppColors.accent,
+          onChanged: _setMusicEnabled,
         ),
+        onTap: () => _setMusicEnabled(!MusicPrefs.enabled),
       ),
+      if (MusicPrefs.enabled) ...[
+        _SettingsEntry(
+          section: SettingsSection.playback,
+          icon: Icons.queue_music_rounded,
+          title: 'Music',
+          subtitle: 'Open music home and player',
+          keywords: 'music songs home player youtube music',
+          onTapContext: (rowContext) => _push(
+            const MusicScreen(),
+            originRect: _originFor(rowContext),
+          ),
+        ),
+        _SettingsEntry(
+          section: SettingsSection.playback,
+          icon: Icons.public_rounded,
+          title: 'Music discovery country',
+          subtitle: MusicPrefs.labelFor(MusicPrefs.country),
+          keywords:
+              'music country region trending local discovery charts beta',
+          onTapContext: (rowContext) => _push(
+            const MusicCountryScreen(),
+            originRect: _originFor(rowContext),
+          ),
+        ),
+      ],
+    ],
     _SettingsEntry(
       section: SettingsSection.playback,
       id: LeafParent.playback,

@@ -115,6 +115,22 @@ void main() {
     expect(dockCollapsedByScroll.value, isFalse);
   });
 
+  testWidgets('scroll progress is continuous and shared', (t) async {
+    final c = await boot(t);
+    expect(dockScrollProgress.value, 0);
+    drag(c, 30);
+    expect(dockScrollProgress.value, closeTo(0.5, 0.001));
+    expect(dockCollapsedByScroll.value, isFalse);
+    drag(c, 30);
+    expect(dockScrollProgress.value, 1);
+    expect(dockCollapsedByScroll.value, isTrue);
+    drag(c, -30);
+    expect(dockScrollProgress.value, closeTo(0.5, 0.001));
+    expect(dockCollapsedByScroll.value, isFalse);
+    drag(c, -30);
+    expect(dockScrollProgress.value, 0);
+  });
+
   testWidgets('reset puts it back whole', (t) async {
     final c = await boot(t);
     drag(c, 70);

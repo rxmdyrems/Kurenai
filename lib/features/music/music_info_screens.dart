@@ -1815,8 +1815,7 @@ Widget _downloadActionTile(BuildContext context, MusicTrack track) {
           if (context.mounted) Navigator.of(context).pop();
           final ok = await hub.downloads.download(
             track,
-            hub.api.audioUrl,
-            resolveHeaders: () => hub.api.lastStreamHeaders,
+            hub.api.resolveAudio,
           );
           if (!ok) {
             messenger?.showSnackBar(

@@ -12,6 +12,7 @@ import '../mode/content_mode_cubit.dart';
 import '../repository/source_repository.dart';
 import '../zmode/zmode_prefs.dart';
 import 'app_logger.dart';
+import 'diagnostics_prefs.dart';
 
 /// Sends the in-app diagnostic log to the intake Worker
 ///
@@ -33,7 +34,8 @@ class LogReportService {
   /// Uploads the current log. Returns the short reference to show the user, or
   /// null if it couldn't be sent.
   Future<String?> send({String note = ''}) async {
-    if (!configured) return null;
+    // Uploading logs is optional and requires explicit consent.
+    if (!configured || !DiagnosticsPrefs.remoteConsent) return null;
     final text = AppLogger.instance.contents;
     if (text.trim().isEmpty) return null;
 

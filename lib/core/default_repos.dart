@@ -9,8 +9,8 @@ import './profiles/profile_sources.dart';
 /// remove it from its Sources screen and it stays removed.
 abstract final class DefaultRepos {
   /// How many default extension repos the app seeds (2 JS, 2 CloudStream,
-  /// 1 Aniyomi, 1 Mihon, 1 LNReader, 1 Mangayomi). Shown on the Profile page.
-  static const int defaultExtensionCount = 8;
+  /// 1 Aniyomi, 1 Mihon, 1 LNReader, 9 Mangayomi). Shown on the Profile page.
+  static const int defaultExtensionCount = 16;
 
   /// Zangetsu JS repos (anime + movie sources for the Kurenai JS engine).
   static const String zangetsuOfficial =
@@ -36,11 +36,44 @@ abstract final class DefaultRepos {
   static const String lnreader =
       'https://raw.githubusercontent.com/LNReader/lnreader-plugins/plugins/v3.0.0/.dist/plugins.min.json';
 
-  /// Mangayomi index that also works in this app.
+  /// Mangayomi repositories shown by default on the Sources page.
+  ///
+  /// Each is only a repository entry: nothing is installed automatically. A
+  /// repository that is offline or gone shows its own error without hiding
+  /// the others.
   static const String mangayomiM2k3a =
-      'https://m2k3a.github.io/mangayomi-extensions/index.json';
+      'https://m2k3a.github.io/mangayomi-extensions/';
+  static const String mangayomiMallyd11 =
+      'https://raw.githubusercontent.com/Mallyd11/mangayomi-anime-extensions/main/';
+  static const String mangayomiSwakshan =
+      'https://raw.githubusercontent.com/Swakshan/mangayomi-swak-extensions/refs/heads/main/';
+  static const String mangayomiForked =
+      'https://raw.githubusercontent.com/mangayomi-forked/mangayomi-extensions/main/';
+  static const String mangayomiMrandhawa14 =
+      'https://raw.githubusercontent.com/mrandhawa14/mangayomi-extensions/main/';
+  static const String mangayomiQuillDev =
+      'https://raw.githubusercontent.com/QuillDev/mangayomi-extensions/main/anime_index.json';
+  static const String mangayomiTympanicblock61 =
+      'https://raw.githubusercontent.com/tympanicblock61/mangayomi-extensions/main/';
+  static const String mangayomiVzpyr =
+      'https://raw.githubusercontent.com/vzpyr/mangayomi/main/';
+  static const String mangayomiIlNinja =
+      'https://IlNinjaDiBattipaglia.github.io/mangayomi-extensions/index.json';
+
+  static const List<String> mangayomiRepositories = [
+    mangayomiM2k3a,
+    mangayomiMallyd11,
+    mangayomiSwakshan,
+    mangayomiForked,
+    mangayomiMrandhawa14,
+    mangayomiQuillDev,
+    mangayomiTympanicblock61,
+    mangayomiVzpyr,
+    mangayomiIlNinja,
+  ];
 
   static const String _seededKey = 'defaultReposSeededV1';
+  static const String _mangayomiSeededKey = 'defaultMangayomiReposSeededV2';
   static const String _prefsBox = 'app_prefs';
 
   /// Seed the URL-only repos (Aniyomi, Mihon, LNReader) synchronously into
@@ -88,7 +121,7 @@ abstract final class DefaultRepos {
   static Future<void> seedFetchedRepos({
     required Future<void> Function(String url) addJsRepo,
     required Future<void> Function(String url) addCloudStreamRepo,
-    required Future<void> Function(Uri url) addMangayomiRepo,
+    required Future<void> Function(Uri url) seedMangayomiRepo,
     required bool Function(String url) hasJsRepo,
     required bool Function(String url) hasCloudStreamRepo,
     required bool Function(Uri url) hasMangayomiRepo,
@@ -107,7 +140,20 @@ abstract final class DefaultRepos {
     for (final url in const [cloudstreamPhisher, cloudstreamCncverse]) {
       if (!hasCloudStreamRepo(url)) await one(() => addCloudStreamRepo(url));
     }
-    final mg = Uri.parse(mangayomiM2k3a);
-    if (!hasMangayomiRepo(mg)) await one(() => addMangayomiRepo(mg));
+    // Mangayomi default repositories are saved locally without a network
+    // call, so the Sources page shows them immediately. A one-time marker
+    // keeps a repository the user removed from coming back.
+    if (Hive.isBoxOpen(_prefsBox)) {
+      final prefs = Hive.box<dynamic>(_prefsBox);
+      if (prefs.get(_mangayomiSeededKey) != true) {
+        for (final raw in mangayomiRepositories) {
+          final uri = Uri.parse(raw);
+          if (!hasMangayomiRepo(uri)) {
+            await one(() => seedMangayomiRepo(uri));
+          }
+        }
+        await one(() => prefs.put(_mangayomiSeededKey, true).then((_) {}));
+      }
+    }
   }
 }

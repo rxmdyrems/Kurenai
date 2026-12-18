@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:path_provider/path_provider.dart';
 
 import '../platform/app_paths.dart';
@@ -57,10 +58,14 @@ class AppLogger {
     }
   }
 
-  void log(String message, {String level = 'I'}) {
+  /// Writes a diagnostic line. [category] tags the subsystem (music, media3,
+  /// network, extraction, extensions, kotlin) so exported logs are easy to
+  /// filter. Secrets are always redacted.
+  void log(String message, {String level = 'I', String? category}) {
     final fresh = <String>[];
+    final prefix = category == null || category.isEmpty ? '' : '[$category] ';
     for (final raw in redact(message).split('\n')) {
-      final line = '${_stamp()} $level $raw';
+      final line = '${_stamp()} $level $prefix$raw';
       fresh.add(line);
       _buffer.add(line);
       // Errors also go to the console. Until now they went ONLY here, so a
@@ -75,21 +80,44 @@ class AppLogger {
     _persist(fresh);
   }
 
-  void logError(Object error, StackTrace? stack) {
-    log('$error', level: 'E');
+  void logError(
+    Object error,
+    StackTrace? stack, {
+    String? category,
+    int stackFrames = 20,
+  }) {
+    log('$error', level: 'E', category: category);
     if (stack != null) {
-      log(stack.toString().split('\n').take(12).join('\n'), level: 'E');
+      log(
+        stack.toString().split('\n').take(stackFrames).join('\n'),
+        level: 'E',
+        category: category,
+      );
     }
   }
 
   String get contents => _buffer.join('\n');
 
   /// Write the current buffer to a shareable temp file; returns null on failure.
+  /// On Android this also appends the native Kotlin/Media3 diagnostic ring.
   Future<File?> exportFile() async {
     try {
+      var native = '';
+      try {
+        native =
+            await const MethodChannel(
+              'kurenai/diagnostics',
+            ).invokeMethod<String>('getLogs') ??
+            '';
+      } catch (_) {
+        // Native diagnostics are optional (tests, other platforms).
+      }
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/kurenai-logs.txt');
-      await f.writeAsString('Kurenai logs\n\n$contents\n');
+      final nativeBlock = native.trim().isEmpty
+          ? ''
+          : '\n\n--- Native (Kotlin / Media3) ---\n$native\n';
+      await f.writeAsString('Kurenai logs\n\n$contents$nativeBlock\n');
       return f;
     } catch (_) {
       return null;
@@ -172,10 +200,16 @@ class AppLogger {
         '<jwt>');
     out = out.replaceAllMapped(
       RegExp(
-        r'\b(authorization|bearer|token|password|passwd|session|api[_-]?key)\b(["\s:=]+)(\S+)',
+        r'\b(authorization|bearer|token|password|passwd|session|cookie|'
+        r'apikey|api[_-]?key|anon[_-]?key|sapisid|visitor[_-]?data|'
+        r'po[_-]?token)\b(["\s:=]+)(\S+)',
         caseSensitive: false,
       ),
       (m) => '${m[1]}${m[2]}<redacted>',
+    );
+    out = out.replaceAllMapped(
+      RegExp(r'([?&](?:sig|lsig|n|pot|expire|ei|ip)=)([^&\s]+)'),
+      (m) => '${m[1]}<redacted>',
     );
     return out;
   }
